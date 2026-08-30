@@ -3,7 +3,9 @@
 </script>
 
 <template>
-  NOME_DO_ARQUIVO
+  <button>
+    TESTE 456567
+  </button>
 </template>
 
 <style lang="scss">

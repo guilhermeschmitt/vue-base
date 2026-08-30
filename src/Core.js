@@ -1,6 +1,4 @@
-import { ApiService } from "./services/ApiService";
-import { AuthService } from "./services/AuthService";
-
+import { registerRouterGuards } from './router/guards';
 import { registerComponents } from './plugins/components';
 
 export class Core {
@@ -17,22 +15,11 @@ export class Core {
   }
 
   initialize(app, router, options) {
-    this.router = router;
+    // this.router = router;
 
-    this.configureApi(options);
-    this.registerComponents(app);
-    this.registerComposables();
+    // this.configureApi(options);
+    registerComponents(app);
+    registerRouterGuards(router);
+    // this.registerComposables();
   }
-
-    //   init(app, router, options = {}) {
-
-  //     this.api = new ApiService({
-  //       baseURL: options.baseURL,
-  //     });
-
-  //     this.auth = new AuthService({
-  //       api: this.api,
-  //     });
-  //     return this;
-  //   }
 }
