@@ -8,6 +8,12 @@
   </button>
 </template>
 
+<!-- 
+doc string
+/compact compactar a conversa
+/clear perde todo o contexto da conversa
+-->
+
 <style lang="scss">
 
 </style>

@@ -1,25 +1,89 @@
-import axios from "axios";
+export default class ApiService {
+  _config;
+  _request;
 
-export class ApiService {
-  constructor(options = {}) {
-    this.client = axios.create({
-      baseURL: options.baseURL,
-    });
+  constructor() {
+    this.setConfig();
   }
 
-  get(url, config) {
-    return this.client.get(url, config);
+  setConfig() {
+    this._config = this.config();
+    this._request = HttpRequest(this.resource, this.baseURL, this.params);
   }
 
-  post(url, data, config) {
-    return this.client.post(url, data, config);
+  get request() {
+    return this._request;
   }
 
-  put(url, data, config) {
-    return this.client.put(url, data, config);
+  get baseURL() {
+    return this._config.baseURL;
   }
 
-  delete(url, config) {
-    return this.client.delete(url, config);
+  get resource() {
+    return this._config.resource;
+  }
+
+  get pageSize() {
+    return this._config.pageSize;
+  }
+
+  get pageSort() {
+    return this._config.pageSort;
+  }
+
+  get silent() {
+    return this._config.silent;
+  }
+
+  get useSimpleResearch() {
+    return this._config.useSimpleResearch;
+  }
+
+  get params() {
+    return this._config.params;
+  }
+
+  get withResponseBody() {
+    return this._config.withResponseBody;
+  }
+
+  get withResponseId() {
+    return this._config.withResponseId;
+  }
+
+  set pageSort(value) {
+    return (this._config.pageSort = value);
+  }
+
+  formatUrlParams(page, sort, filters, size, options = {}) {
+    return queryParamsHelper.collectionURL(page, sort, filters, size, options);
+  }
+
+  checkSortConfig(sort) {
+    return sort || this.pageSort;
+  }
+
+  checkSizeConfig(size) {
+    return size || this.pageSize;
+  }
+
+  beforeFilter(filters) {
+    return filters;
+  }
+
+  beforeSave(attributes) {
+    return attributes;
+  }
+
+  prepareCollectionOnLoad(collection) {
+    return collection;
+  }
+
+  prepareRecordOnLoad(record) {
+    return record;
+  }
+
+  afterSave(attributes, record) {
+    return record;
   }
 }
