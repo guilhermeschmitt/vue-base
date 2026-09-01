@@ -1,9 +1,15 @@
-import EButton from "../components/button/EButton.vue";
-import EModal from "../components/modal/EModal.vue";
+import FormComponents from '../components/form';
+import MiscComponents from '../components/misc';
+import PanelComponents from '../components/panel';
+import ButtonComponents from '../components/button';
+import OverlayComponents from '../components/overlay';
 
 const components = {
-  EButton,
-  EModal,
+  ...FormComponents,
+  ...MiscComponents,
+  ...PanelComponents,
+  ...ButtonComponents,
+  ...OverlayComponents,
 };
 
 export function registerComponents(app) {
