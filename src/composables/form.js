@@ -1,6 +1,7 @@
 import { onBeforeMount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useValidation } from "./validation";
-import { isFunction } from "lodash";
+import { get, isFunction } from "lodash";
 
 export function useForm({
   structure,
@@ -15,8 +16,8 @@ export function useForm({
   beforeSubmit,
   afterSubmit,
 }) {
-  const useRoute = useRoute();
-  const useRouter = useRouter();
+  const route = useRoute();
+  const router = useRouter();
 
   const state = ref(null);
   const title = ref(null);

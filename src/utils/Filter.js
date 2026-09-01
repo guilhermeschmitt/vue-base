@@ -1,6 +1,23 @@
-const { isArray, clone, isDate, isNil, isEmpty, isNumber } = require("lodash");
+import { isArray, clone, isDate, isNil, isEmpty, isNumber, mapKeys } from "lodash";
+import { formatDate } from "./formatDate";
 
 const DATE_FORMAT = "YYYY-MM-DD";
+
+const FILTER_TYPE = {
+  EQUAL: "equal",
+  NOT_EQUAL: "notEqual",
+  GREATER_THAN_OR_EQUAL: "greaterThanOrEqual",
+  GREATER_THAN: "greaterThan",
+  LESS_THAN_OR_EQUAL: "lessThanOrEqual",
+  LESS_THAN: "lessThan",
+  LIKE: "like",
+  CONTAINS: "contains",
+  IN: "in",
+  NOT_IN: "notIn",
+  BETWEEN: "between",
+  STARTS_WITH: "startsWith",
+  END_WITH: "endWith",
+};
 
 const Filter = class {
   _searchs = [];
@@ -72,7 +89,7 @@ const Filter = class {
           return day;
         }
 
-        return formatDate(value, DATE_FORMAT);
+        return formatDate(dt, DATE_FORMAT);
       });
     }
 

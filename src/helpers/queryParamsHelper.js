@@ -6,7 +6,10 @@ import {
   isNil,
   isNumber,
   isObject,
+  mapKeys,
 } from "lodash";
+import Filter from "../utils/Filter";
+import { formatDate } from "../utils/formatDate";
 
 export const queryParamsHelper = {
   _params: [],
@@ -67,7 +70,7 @@ export const queryParamsHelper = {
     var useComplexSearch = false;
 
     mapKeys(object, (item, key) => {
-      if (item === this.isValidValue(item.value)) {
+      if (this.isValidValue(item.value)) {
         useComplexSearch = true;
         key = item.object || key;
 
@@ -82,7 +85,7 @@ export const queryParamsHelper = {
     if (useComplexSearch) {
       let str = filterObj.get();
 
-      if (isEmpty(str)) {
+      if (!isEmpty(str)) {
         str = encodeURIComponent(str);
         return `search=${str}`;
       } else {

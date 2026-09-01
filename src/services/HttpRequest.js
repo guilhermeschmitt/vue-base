@@ -1,4 +1,5 @@
 import axios from "axios";
+import { queryParamsHelper } from "../helpers/queryParamsHelper";
 
 const HttpRequest = (resource = "", baseURL = "", params = null) => {
   let URL = `${baseURL}/${resource}`;
@@ -26,6 +27,8 @@ const HttpRequest = (resource = "", baseURL = "", params = null) => {
   }
 
   // TODO: MIDDLEWARES Auth, Error, Form
+
+  return axiosInstance;
 };
 
 export default HttpRequest;

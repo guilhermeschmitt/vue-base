@@ -1,9 +1,16 @@
+import HttpRequest from "./HttpRequest";
+import { queryParamsHelper } from "../helpers/queryParamsHelper";
+
 export default class ApiService {
   _config;
   _request;
 
   constructor() {
     this.setConfig();
+  }
+
+  config() {
+    return {};
   }
 
   setConfig() {
@@ -35,8 +42,8 @@ export default class ApiService {
     return this._config.silent;
   }
 
-  get useSimpleResearch() {
-    return this._config.useSimpleResearch;
+  get useSimpleSearch() {
+    return this._config.useSimpleSearch;
   }
 
   get params() {

@@ -84,11 +84,11 @@ export default class CrudService extends ApiService {
   }
 
   async updateRecord(id, attributes) {
-    const response = null;
+    let response = null;
     const originalAttributes = { ...attributes };
 
     try {
-      attributes = this.beforeSave(attributes);
+      attributes = await this.beforeSave(attributes);
 
       let params = {};
 
