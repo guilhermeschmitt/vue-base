@@ -1,0 +1,62 @@
+import ERadioButtonGroup from './ERadioButtonGroup.vue';
+
+const plans = [
+  { label: 'Mensal', value: 'monthly' },
+  { label: 'Anual', value: 'yearly' },
+];
+
+/** @type { import('@storybook/vue3-vite').Meta<typeof ERadioButtonGroup> } */
+export default {
+  title: 'Components/Form/ERadioButtonGroup',
+  component: ERadioButtonGroup,
+  tags: ['autodocs'],
+  argTypes: {
+    id: { control: 'text' },
+    label: { control: 'text' },
+    required: { control: 'boolean' },
+    error: { control: 'text' },
+    help: { control: 'text' },
+    disabled: { control: 'boolean' },
+    horizontal: { control: 'boolean' },
+    options: { control: false },
+    modelValue: { control: false },
+  },
+  args: {
+    id: 'plano',
+    label: 'Plano',
+    required: false,
+    error: '',
+    help: '',
+    disabled: false,
+    horizontal: true,
+    options: plans,
+    modelValue: 'monthly',
+  },
+  render: (args) => ({
+    components: { ERadioButtonGroup },
+    setup: () => ({ args }),
+    template: `<ERadioButtonGroup v-bind="args" :model-value="args.modelValue" @update:modelValue="args.modelValue = $event" />`,
+  }),
+};
+
+export const Playground = {};
+
+export const Vertical = {
+  args: { horizontal: false },
+};
+
+export const SemNenhumaSelecionada = {
+  args: { modelValue: null },
+};
+
+export const Required = {
+  args: { required: true, modelValue: null },
+};
+
+export const WithError = {
+  args: { modelValue: null, error: 'Selecione um plano.' },
+};
+
+export const Disabled = {
+  args: { disabled: true },
+};

@@ -5,6 +5,10 @@ import EInputPassword from './EInputPassword.vue';
 import EInputNumber from './EInputNumber.vue';
 import EInputDate from './EInputDate.vue';
 import ESelect from './ESelect.vue';
+import ETextArea from './ETextArea.vue';
+import ECheckbox from './ECheckbox.vue';
+import ECheckboxGroup from './ECheckboxGroup.vue';
+import ERadioButtonGroup from './ERadioButtonGroup.vue';
 
 export default {
     EForm,
@@ -14,4 +18,8 @@ export default {
     EInputNumber,
     EInputDate,
     ESelect,
+    ETextArea,
+    ECheckbox,
+    ECheckboxGroup,
+    ERadioButtonGroup,
 };

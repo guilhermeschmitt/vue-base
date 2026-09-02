@@ -1,0 +1,248 @@
+<script setup>
+import { computed, useId } from 'vue';
+import EFieldMessage from './internal/EFieldMessage.vue';
+
+defineOptions({ inheritAttrs: false });
+
+/**
+ * ERadioButtonGroup — lista de radio buttons (mutuamente exclusivos) gerada
+ * a partir de `options`, com um único `v-model` (o valor da opção
+ * selecionada). Não usa o EInputWrapper — o "label" aqui é um título acima
+ * da lista inteira, não um label de campo de texto.
+ *
+ * Não existe um `ERadioButton` avulso — radio button só faz sentido dentro
+ * de um grupo mutuamente exclusivo, então esse é o único jeito de usá-lo.
+ *
+ * @example
+ * <ERadioButtonGroup
+ *   id="plano"
+ *   label="Plano"
+ *   :options="[{ label: 'Mensal', value: 'monthly' }, { label: 'Anual', value: 'yearly' }]"
+ *   v-model="form.plano"
+ * />
+ */
+const props = defineProps({
+  /** Id do grupo — usado no `aria-describedby` da mensagem de erro/ajuda e como base do `name` nativo dos radios. */
+  id: {
+    type: String,
+    default: undefined,
+  },
+
+  /** Título exibido acima da lista de opções. */
+  label: {
+    type: String,
+    default: '',
+  },
+
+  /** Marca o grupo como obrigatório: exibe um "*" vermelho ao lado do título. */
+  required: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Mensagem de erro — some quando `disabled` é `true`. */
+  error: {
+    type: String,
+    default: '',
+  },
+
+  /** Mensagem de ajuda exibida embaixo da lista, quando não há `error`. */
+  help: {
+    type: String,
+    default: '',
+  },
+
+  /** Desabilita todas as opções do grupo. */
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Lista de opções exibidas — cada item pode ser um objeto ou um valor primitivo (ver `optionLabel`/`optionValue`). */
+  options: {
+    type: Array,
+    default: () => [],
+  },
+
+  /** Atributo da opção usado como label. Se `null`, usa a própria opção como label. */
+  optionLabel: {
+    type: String,
+    default: 'label',
+  },
+
+  /** Atributo da opção usado como valor (o que o `v-model` recebe ao selecionar). Se `null`, usa a própria opção como valor. */
+  optionValue: {
+    type: String,
+    default: 'value',
+  },
+
+  /** Exibe as opções lado a lado. Se `false`, exibe uma abaixo da outra. */
+  horizontal: {
+    type: Boolean,
+    default: true,
+  },
+});
+
+const model = defineModel();
+
+const generatedId = useId();
+const groupName = computed(() => props.id || generatedId);
+
+function getOptionLabel(option) {
+  return props.optionLabel === null ? option : option?.[props.optionLabel];
+}
+
+function getOptionValue(option) {
+  return props.optionValue === null ? option : option?.[props.optionValue];
+}
+
+function isChecked(option) {
+  return model.value === getOptionValue(option);
+}
+
+function select(option) {
+  if (props.disabled) return;
+  model.value = getOptionValue(option);
+}
+
+const messageId = computed(() => (props.id && (props.error || props.help) ? `${props.id}-message` : undefined));
+</script>
+
+<template>
+  <div class="e-radio-group">
+    <div v-if="label" class="e-radio-group__label">
+      {{ label }}<span v-if="required" class="e-radio-group__required" aria-hidden="true">*</span>
+    </div>
+
+    <div
+      class="e-radio-group__options"
+      :class="{ 'e-radio-group__options--vertical': !horizontal }"
+      role="radiogroup"
+      :aria-describedby="messageId"
+    >
+      <label
+        v-for="(option, index) in options"
+        :key="index"
+        class="e-radio-group__item"
+        :class="{ 'e-radio-group__item--disabled': disabled }"
+      >
+        <input
+          type="radio"
+          class="e-radio-group__input"
+          :name="groupName"
+          :checked="isChecked(option)"
+          :disabled="disabled"
+          v-bind="$attrs"
+          @change="select(option)"
+        />
+
+        <span
+          class="e-radio-box"
+          :class="{ 'e-radio-box--checked': isChecked(option), 'e-radio-box--disabled': disabled }"
+        >
+          <span v-if="isChecked(option)" class="e-radio-box__dot" />
+        </span>
+
+        <span class="e-radio-group__item-label">{{ getOptionLabel(option) }}</span>
+      </label>
+    </div>
+
+    <EFieldMessage :id="id" :error="error" :help="help" :disabled="disabled" />
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.e-radio-group__label {
+  margin-bottom: var(--e-space-2);
+  font-family: var(--e-font-family-base);
+  font-size: var(--e-font-size-sm);
+  font-weight: var(--e-font-weight-medium);
+  color: var(--e-color-text);
+}
+
+.e-radio-group__required {
+  color: var(--e-color-danger);
+  margin-left: 2px;
+}
+
+.e-radio-group__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-space-4);
+
+  &--vertical {
+    flex-direction: column;
+    gap: var(--e-space-2);
+  }
+}
+
+.e-radio-group__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-space-2);
+  cursor: pointer;
+  font-family: var(--e-font-family-base);
+
+  &--disabled {
+    cursor: not-allowed;
+  }
+}
+
+.e-radio-group__input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &:focus-visible ~ .e-radio-box {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 2px;
+  }
+}
+
+.e-radio-group__item-label {
+  font-size: var(--e-font-size-md);
+  color: var(--e-color-text);
+}
+
+.e-radio-group__item--disabled .e-radio-group__item-label {
+  color: var(--e-color-text-disabled);
+}
+
+.e-radio-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--e-color-border);
+  border-radius: var(--e-radius-full);
+  background: var(--e-color-surface);
+  transition: border-color var(--e-transition-fast);
+}
+
+.e-radio-box--checked {
+  border-color: var(--e-color-primary);
+}
+
+.e-radio-box__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--e-radius-full);
+  background: var(--e-color-primary);
+}
+
+.e-radio-box--disabled {
+  background: var(--e-color-surface-hover);
+}
+</style>
