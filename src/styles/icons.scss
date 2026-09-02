@@ -1,0 +1,33 @@
+// Classe utilitária dos ícones Material Symbols (Google) — usada pelo EIcon.
+//
+// De propósito, NÃO declara o @font-face aqui: a fonte variável completa tem
+// ~3.8MB e, em build de biblioteca, o Vite embute qualquer asset referenciado
+// via url() como base64 direto no CSS (não tem como emitir um arquivo hasheado
+// separado, já que não sabe o path público final da app hospedeira). Isso
+// infla o style.css principal de ~10KB pra ~5MB só pela fonte.
+//
+// Por isso o @font-face + o arquivo .woff2 são copiados como estáticos, sem
+// passar pelo pipeline de assets do Vite (ver plugin `copyIconFont` em
+// vite.config.js), e expostos separadamente como `@guilherme/vue-base/icons.css`.
+// Quem for usar EIcon precisa importar os dois:
+//
+//   import '@guilherme/vue-base/style.css';
+//   import '@guilherme/vue-base/icons.css';
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
