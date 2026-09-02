@@ -70,7 +70,7 @@ export const queryParamsHelper = {
     var useComplexSearch = false;
 
     mapKeys(object, (item, key) => {
-      if (this.isValidValue(item.value)) {
+      if (item && this.isValidValue(item.value)) {
         useComplexSearch = true;
         key = item.object || key;
 

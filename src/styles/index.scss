@@ -1,0 +1,3 @@
+// Ponto de entrada de estilos da biblioteca. Importado uma única vez por
+// src/index.js para que o Vite extraia um único CSS no build (dist/style.css).
+@use './tokens';

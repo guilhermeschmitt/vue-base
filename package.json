@@ -9,7 +9,8 @@
     ".": {
       "import": "./dist/my-vue-core.js",
       "require": "./dist/my-vue-core.umd.js"
-    }
+    },
+    "./style.css": "./dist/my-vue-core.css"
   },
   "files": [
     "dist"

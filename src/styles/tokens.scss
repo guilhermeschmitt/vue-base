@@ -1,0 +1,261 @@
+// Design tokens de @guilherme/vue-base.
+//
+// Tudo aqui é uma CSS custom property em tempo de execução (não uma variável
+// SCSS), de propósito: a biblioteca é white-label, então qualquer app hospedeira
+// pode sobrescrever qualquer token redefinindo-o em `:root` (ou em um seletor
+// mais específico), sem precisar recompilar a biblioteca. Ex.:
+//
+//   :root { --e-color-primary: #0057ff; }
+//
+// Camadas:
+//   1. Primitivos  (--e-primitive-*) — a paleta bruta, não usada diretamente
+//      pelos componentes.
+//   2. Semânticos  (--e-color-*, --e-font-*, --e-space-*, ...) — o que os
+//      componentes de fato consomem. Trocam de valor entre os temas claro/escuro.
+
+// ============================================================================
+// Primitivos
+// ============================================================================
+
+:root {
+  // Indigo — escala da cor primary
+  --e-primitive-indigo-50: #f1eefe;
+  --e-primitive-indigo-100: #e4ddfd;
+  --e-primitive-indigo-200: #c9bbfb;
+  --e-primitive-indigo-300: #a78ef8;
+  --e-primitive-indigo-400: #8b6af5;
+  --e-primitive-indigo-500: #6c4cf2;
+  --e-primitive-indigo-600: #5636d6;
+  --e-primitive-indigo-700: #4128ac;
+  --e-primitive-indigo-800: #2e1c7d;
+  --e-primitive-indigo-900: #1e1252;
+
+  // Coral — escala da cor secondary
+  --e-primitive-coral-50: #fff3ed;
+  --e-primitive-coral-100: #ffe4d6;
+  --e-primitive-coral-200: #ffc5a8;
+  --e-primitive-coral-300: #ff9f73;
+  --e-primitive-coral-400: #ff7a47;
+  --e-primitive-coral-500: #ff5a1f;
+  --e-primitive-coral-600: #e0430d;
+  --e-primitive-coral-700: #b8350a;
+  --e-primitive-coral-800: #8c2908;
+  --e-primitive-coral-900: #5c1b05;
+
+  // Neutral — cinzas com leve matiz frio, para combinar com o indigo
+  --e-primitive-neutral-0: #ffffff;
+  --e-primitive-neutral-50: #f7f7fb;
+  --e-primitive-neutral-100: #ededf3;
+  --e-primitive-neutral-200: #dedee7;
+  --e-primitive-neutral-300: #c4c4d1;
+  --e-primitive-neutral-400: #9e9eaf;
+  --e-primitive-neutral-500: #7a7a8c;
+  --e-primitive-neutral-600: #5c5c6e;
+  --e-primitive-neutral-700: #434350;
+  --e-primitive-neutral-800: #2c2c36;
+  --e-primitive-neutral-900: #1a1a21;
+  --e-primitive-neutral-1000: #0e0e12;
+
+  // Estados de feedback (success / warning / danger / info)
+  --e-primitive-green-50: #eafbf1;
+  --e-primitive-green-400: #3ecf8e;
+  --e-primitive-green-500: #1fa971;
+  --e-primitive-green-600: #178c5c;
+
+  --e-primitive-amber-50: #fff8e6;
+  --e-primitive-amber-400: #f5c04d;
+  --e-primitive-amber-500: #e0a112;
+  --e-primitive-amber-600: #b8830c;
+
+  --e-primitive-red-50: #fdecec;
+  --e-primitive-red-400: #ff6b70;
+  --e-primitive-red-500: #e5484d;
+  --e-primitive-red-600: #c53437;
+
+  --e-primitive-blue-50: #eaf3ff;
+  --e-primitive-blue-400: #5b9bef;
+  --e-primitive-blue-500: #2f7ce0;
+  --e-primitive-blue-600: #1f63bd;
+}
+
+// ============================================================================
+// Semânticos — tipografia, espaçamento, raio, sombra, transição, camadas
+// (não variam entre claro/escuro, exceto a sombra)
+// ============================================================================
+
+:root {
+  // Tipografia — pilha "system-first": funciona sem nenhum carregamento de
+  // fonte; se a app hospedeira carregar a Inter, ela é usada automaticamente.
+  --e-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --e-font-family-heading: var(--e-font-family-base);
+  --e-font-family-mono: ui-monospace, 'SFMono-Regular', Consolas,
+    'Liberation Mono', Menlo, monospace;
+
+  --e-font-size-xs: 0.75rem;
+  --e-font-size-sm: 0.875rem;
+  --e-font-size-md: 1rem;
+  --e-font-size-lg: 1.125rem;
+  --e-font-size-xl: 1.25rem;
+  --e-font-size-2xl: 1.5rem;
+  --e-font-size-3xl: 1.875rem;
+  --e-font-size-4xl: 2.25rem;
+
+  --e-font-weight-regular: 400;
+  --e-font-weight-medium: 500;
+  --e-font-weight-semibold: 600;
+  --e-font-weight-bold: 700;
+
+  --e-line-height-tight: 1.2;
+  --e-line-height-normal: 1.5;
+  --e-line-height-relaxed: 1.7;
+
+  // Espaçamento — unidade base de 4px
+  --e-space-0: 0;
+  --e-space-1: 0.25rem;
+  --e-space-2: 0.5rem;
+  --e-space-3: 0.75rem;
+  --e-space-4: 1rem;
+  --e-space-5: 1.25rem;
+  --e-space-6: 1.5rem;
+  --e-space-8: 2rem;
+  --e-space-10: 2.5rem;
+  --e-space-12: 3rem;
+  --e-space-16: 4rem;
+
+  // Raio de borda
+  --e-radius-sm: 4px;
+  --e-radius-md: 8px;
+  --e-radius-lg: 12px;
+  --e-radius-xl: 16px;
+  --e-radius-full: 9999px;
+
+  // Transição
+  --e-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --e-transition-fast: 120ms var(--e-ease);
+  --e-transition-base: 200ms var(--e-ease);
+  --e-transition-slow: 320ms var(--e-ease);
+
+  // Camadas (z-index)
+  --e-z-dropdown: 1000;
+  --e-z-sticky: 1100;
+  --e-z-overlay: 1200;
+  --e-z-modal: 1300;
+  --e-z-toast: 1400;
+  --e-z-tooltip: 1500;
+}
+
+// ============================================================================
+// Tema — claro (padrão) / escuro
+// ============================================================================
+//
+// Suporta dois gatilhos, ambos válidos ao mesmo tempo:
+//   - Automático: `prefers-color-scheme` do sistema operacional.
+//   - Manual: atributo `data-theme="light"` / `data-theme="dark"` no <html>,
+//     usado pelo composable `useTheme` para um toggle explícito que sempre
+//     vence a preferência do sistema (em ambas as direções).
+
+@mixin e-dark-theme-tokens {
+  --e-color-bg: var(--e-primitive-neutral-1000);
+  --e-color-surface: var(--e-primitive-neutral-900);
+  --e-color-surface-hover: var(--e-primitive-neutral-800);
+  --e-color-border: var(--e-primitive-neutral-700);
+  --e-color-border-strong: var(--e-primitive-neutral-600);
+
+  --e-color-text: var(--e-primitive-neutral-50);
+  --e-color-text-secondary: var(--e-primitive-neutral-400);
+  --e-color-text-disabled: var(--e-primitive-neutral-600);
+  --e-color-text-inverse: var(--e-primitive-neutral-900);
+
+  --e-color-primary: var(--e-primitive-indigo-400);
+  --e-color-primary-hover: var(--e-primitive-indigo-300);
+  --e-color-primary-active: var(--e-primitive-indigo-200);
+  --e-color-primary-subtle: rgb(108 76 242 / 18%);
+  --e-color-primary-border: var(--e-primitive-indigo-700);
+  --e-color-primary-contrast: var(--e-primitive-neutral-900);
+
+  --e-color-secondary: var(--e-primitive-coral-400);
+  --e-color-secondary-hover: var(--e-primitive-coral-300);
+  --e-color-secondary-active: var(--e-primitive-coral-200);
+  --e-color-secondary-subtle: rgb(255 90 31 / 16%);
+  --e-color-secondary-border: var(--e-primitive-coral-700);
+  --e-color-secondary-contrast: var(--e-primitive-neutral-900);
+
+  --e-color-success: var(--e-primitive-green-400);
+  --e-color-success-subtle: rgb(31 169 113 / 16%);
+  --e-color-success-border: var(--e-primitive-green-600);
+  --e-color-warning: var(--e-primitive-amber-400);
+  --e-color-warning-subtle: rgb(224 161 18 / 16%);
+  --e-color-warning-border: var(--e-primitive-amber-600);
+  --e-color-danger: var(--e-primitive-red-400);
+  --e-color-danger-subtle: rgb(229 72 77 / 16%);
+  --e-color-danger-border: var(--e-primitive-red-600);
+  --e-color-info: var(--e-primitive-blue-400);
+  --e-color-info-subtle: rgb(47 124 224 / 16%);
+  --e-color-info-border: var(--e-primitive-blue-600);
+
+  --e-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --e-shadow-md: 0 4px 12px rgb(0 0 0 / 40%), 0 2px 4px rgb(0 0 0 / 30%);
+  --e-shadow-lg: 0 12px 32px rgb(0 0 0 / 50%), 0 4px 8px rgb(0 0 0 / 35%);
+
+  color-scheme: dark;
+}
+
+:root {
+  // ---- Claro (padrão) ----
+  --e-color-bg: var(--e-primitive-neutral-50);
+  --e-color-surface: var(--e-primitive-neutral-0);
+  --e-color-surface-hover: var(--e-primitive-neutral-100);
+  --e-color-border: var(--e-primitive-neutral-200);
+  --e-color-border-strong: var(--e-primitive-neutral-300);
+
+  --e-color-text: var(--e-primitive-neutral-900);
+  --e-color-text-secondary: var(--e-primitive-neutral-600);
+  --e-color-text-disabled: var(--e-primitive-neutral-400);
+  --e-color-text-inverse: var(--e-primitive-neutral-0);
+
+  --e-color-primary: var(--e-primitive-indigo-500);
+  --e-color-primary-hover: var(--e-primitive-indigo-600);
+  --e-color-primary-active: var(--e-primitive-indigo-700);
+  --e-color-primary-subtle: var(--e-primitive-indigo-50);
+  --e-color-primary-border: var(--e-primitive-indigo-300);
+  --e-color-primary-contrast: var(--e-primitive-neutral-0);
+
+  --e-color-secondary: var(--e-primitive-coral-500);
+  --e-color-secondary-hover: var(--e-primitive-coral-600);
+  --e-color-secondary-active: var(--e-primitive-coral-700);
+  --e-color-secondary-subtle: var(--e-primitive-coral-50);
+  --e-color-secondary-border: var(--e-primitive-coral-300);
+  --e-color-secondary-contrast: var(--e-primitive-neutral-0);
+
+  --e-color-success: var(--e-primitive-green-500);
+  --e-color-success-subtle: var(--e-primitive-green-50);
+  --e-color-success-border: var(--e-primitive-green-600);
+  --e-color-warning: var(--e-primitive-amber-500);
+  --e-color-warning-subtle: var(--e-primitive-amber-50);
+  --e-color-warning-border: var(--e-primitive-amber-600);
+  --e-color-danger: var(--e-primitive-red-500);
+  --e-color-danger-subtle: var(--e-primitive-red-50);
+  --e-color-danger-border: var(--e-primitive-red-600);
+  --e-color-info: var(--e-primitive-blue-500);
+  --e-color-info-subtle: var(--e-primitive-blue-50);
+  --e-color-info-border: var(--e-primitive-blue-600);
+
+  --e-shadow-sm: 0 1px 2px rgb(20 20 30 / 6%);
+  --e-shadow-md: 0 4px 12px rgb(20 20 30 / 8%), 0 2px 4px rgb(20 20 30 / 6%);
+  --e-shadow-lg: 0 12px 32px rgb(20 20 30 / 12%), 0 4px 8px rgb(20 20 30 / 8%);
+
+  color-scheme: light;
+}
+
+// ---- Escuro via preferência do sistema (a menos que o usuário force claro) ----
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include e-dark-theme-tokens;
+  }
+}
+
+// ---- Escuro via toggle manual (sempre vence, nas duas direções) ----
+:root[data-theme='dark'] {
+  @include e-dark-theme-tokens;
+}

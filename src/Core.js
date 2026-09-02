@@ -1,5 +1,6 @@
 import { registerRouterGuards } from './router/guards';
 import { registerComponents } from './plugins/components';
+import { useTheme } from './composables/theme';
 
 export class Core {
   static instance = null;
@@ -21,5 +22,9 @@ export class Core {
     registerComponents(app);
     registerRouterGuards(router);
     // this.registerComposables();
+
+    if (options.theme) {
+      useTheme().setTheme(options.theme);
+    }
   }
 }
