@@ -4,6 +4,7 @@ import EInputText from './EInputText.vue';
 import EInputPassword from './EInputPassword.vue';
 import EInputNumber from './EInputNumber.vue';
 import EInputDate from './EInputDate.vue';
+import ESelect from './ESelect.vue';
 
 export default {
     EForm,
@@ -12,4 +13,5 @@ export default {
     EInputPassword,
     EInputNumber,
     EInputDate,
+    ESelect,
 };
