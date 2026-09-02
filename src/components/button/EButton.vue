@@ -162,18 +162,18 @@ function handleClick(event) {
   >
     <slot name="content">
       <template v-if="loading">
-        <EIcon icon="progress_activity" class="e-button__icon e-button__icon--spin" />
+        <EIcon icon="progress_activity" :size="size" class="e-button__icon e-button__icon--spin" />
         <span class="e-button__label">{{ loadingLabel }}</span>
       </template>
 
       <template v-else-if="isIconOnly">
-        <EIcon :icon="icon" class="e-button__icon" />
+        <EIcon :icon="icon" :size="size" class="e-button__icon" />
       </template>
 
       <template v-else>
-        <EIcon v-if="prependIcon" :icon="prependIcon" class="e-button__icon" />
+        <EIcon v-if="prependIcon" :icon="prependIcon" :size="size" class="e-button__icon" />
         <span v-if="label" class="e-button__label">{{ label }}</span>
-        <EIcon v-if="suffixIcon" :icon="suffixIcon" class="e-button__icon" />
+        <EIcon v-if="suffixIcon" :icon="suffixIcon" :size="size" class="e-button__icon" />
       </template>
     </slot>
   </button>
@@ -250,28 +250,16 @@ function handleClick(event) {
   &--size-small {
     padding: var(--e-space-1) var(--e-space-3);
     font-size: var(--e-font-size-sm);
-
-    .e-button__icon {
-      font-size: 18px;
-    }
   }
 
   &--size-medium {
     padding: var(--e-space-2) var(--e-space-4);
     font-size: var(--e-font-size-md);
-
-    .e-button__icon {
-      font-size: 20px;
-    }
   }
 
   &--size-large {
     padding: var(--e-space-3) var(--e-space-6);
     font-size: var(--e-font-size-lg);
-
-    .e-button__icon {
-      font-size: 24px;
-    }
   }
 
   &--icon-only {
