@@ -21,6 +21,7 @@ const crudRoute = ({
       createRoute(
         path,
         module,
+        path,
         "list",
         componentList,
         "LIST",
@@ -34,6 +35,7 @@ const crudRoute = ({
       createRoute(
         `${path}/adicionar`,
         module,
+        path,
         "create",
         componentForm,
         "INSERT",
@@ -47,6 +49,7 @@ const crudRoute = ({
       createRoute(
         `${path}/:id/editar`,
         module,
+        path,
         "edit",
         componentForm,
         "EDIT",
@@ -60,6 +63,7 @@ const crudRoute = ({
       createRoute(
         `${path}/:id/visualizar`,
         module,
+        path,
         "view",
         componentForm,
         "VIEW",
@@ -75,10 +79,16 @@ const crudRoute = ({
   return routes;
 };
 
-function createRoute(path, module, name, component, state, permission) {
+// `urlPath` é o path real da URL (pode ter `/adicionar`, `/:id/editar`, etc.);
+// `basePath` é sempre o path "raiz" do módulo (sem esses sufixos), usado só
+// pra montar o nome da rota — sem separar os dois, o nome da rota ficava com
+// o sufixo embutido (ex.: `modulo.caminho/:id/editar.edit`), o que quebra
+// qualquer convenção de nome de rota baseada em sufixo (ex.: EViewButton/
+// EEditButton, que derivam a rota de destino a partir do nome da rota atual).
+function createRoute(urlPath, module, basePath, name, component, state, permission) {
   return {
-    path: `/${path}`,
-    name: `${module}.${path}.${name}`,
+    path: `/${urlPath}`,
+    name: `${module}.${basePath}.${name}`,
     component,
     meta: {
       state,

@@ -1,234 +1,376 @@
 <script setup>
-import { computed, onMounted, watch } from "vue";
-import { useRoute } from "vue-router";
-import EHeader from "../misc/EHeader.vue";
-import ECard from "../panel/ECard.vue";
-import ESubHeader from "../misc/ESubHeader.vue";
-import EButton from "../button/EButton.vue";
-import EIcon from "../icon/EIcon.vue";
-import ESelect from "../form/ESelect.vue";
+import { computed, onMounted, ref, watch } from 'vue';
+import { useTable } from '../../composables/table';
+import { currencyFormatter } from '../../utils/currencyFormatter';
+import EHeader from '../misc/EHeader.vue';
+import ESubHeader from '../misc/ESubHeader.vue';
+import ECard from '../panel/ECard.vue';
+import EButton from '../button/EButton.vue';
+import EViewButton from '../button/EViewButton.vue';
+import EEditButton from '../button/EEditButton.vue';
+import EDeleteButton from '../button/EDeleteButton.vue';
+import EIcon from '../icon/EIcon.vue';
+import ESelect from '../form/ESelect.vue';
+import ECheckboxBox from '../form/internal/ECheckboxBox.vue';
+import EFilter from './EFilter.vue';
+import ELegenda from './ELegenda.vue';
+import ETableEmpty from './ETableEmpty.vue';
+import EStatus from './EStatus.vue';
 
+/**
+ * ETable — tabela de dados completa: cabeçalho de página opcional, barra de
+ * filtro (`EFilter`), ordenação/paginação/seleção/reordenação de linhas,
+ * linhas expansíveis, coluna de ações com `EViewButton`/`EEditButton`/
+ * `EDeleteButton` embutidos, export para PDF/Excel e sincronização de
+ * página/ordenação/filtros com a query string da rota (via `useTable`).
+ *
+ * Não depende de nenhuma lib de UI de terceiros — é uma `<table>` nativa,
+ * estilizada 100% com os tokens `--e-*` da lib (mesmo espírito de
+ * `EInputDate`/`ESelect`, que também não usam libs externas).
+ *
+ * `service` segue o mesmo contrato do `CrudService`: precisa de
+ * `loadCollection`/`deleteRecord`; `downloadExcel(filters, filename)`/
+ * `downloadPdf(filters, filename)` são opcionais, só necessários se
+ * `enableCsv`/`enablePdf` forem usados.
+ *
+ * @example Básico
+ * <ETable :service="usuariosService" :table-headers="[{ label: 'Nome', field: 'nome' }]" />
+ *
+ * @example Com header de página, filtro e ações customizadas
+ * <ETable
+ *   :page-header="{ title: 'Usuários', createRoute: 'usuarios.usuarios.create' }"
+ *   :filter-component="UsuariosFilter"
+ *   :table-headers="headers"
+ *   :service="usuariosService"
+ * >
+ *   <template #acoes="{ item }">
+ *     <EViewButton :params="{ id: item.id }" />
+ *   </template>
+ * </ETable>
+ */
 const props = defineProps({
+  /** Colunas da tabela: `{ label, field, sortable?, sortField?, type?, classTh?, classTd? }`. */
   tableHeaders: {
     type: Array,
     required: true,
-    default: () => [],
   },
+
+  /** Props do `EHeader` (título da página etc.). Se não for passado, o EHeader não é renderizado. */
+  pageHeader: {
+    type: Object,
+    default: null,
+  },
+
+  // ---- coluna de ações ----
+
+  /** Esconde a coluna de ações inteira. */
   hideActions: {
     type: Boolean,
     default: false,
   },
-  hideDeleteBtn: {
-    type: Boolean,
-    default: false,
-  },
-  hideEditBtn: {
-    type: Boolean,
-    default: false,
-  },
+
+  /** Esconde o botão de visualizar. */
   hideViewBtn: {
     type: Boolean,
     default: false,
   },
+
+  /** Esconde o botão de editar. */
+  hideEditBtn: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Esconde o botão de excluir. */
+  hideDeleteBtn: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Permissão (já resolvida) para o botão de visualizar. */
   viewPermission: {
-    type: [String, Array],
-    required: false,
-    default: "",
+    type: Boolean,
+    default: true,
   },
+
+  /** Permissão (já resolvida) para o botão de editar. */
   editPermission: {
-    type: [String, Array],
-    required: false,
-    default: "",
+    type: Boolean,
+    default: true,
   },
+
+  /** Permissão (já resolvida) para o botão de excluir. */
   deletePermission: {
-    type: [String, Array],
-    required: false,
-    default: "",
-  },
-  allowSelect: {
-    type: Boolean,
-    default: false,
-  },
-  sellectionMode: {
-    type: String,
-    default: "multiple",
-  },
-  showEmptyMessage: {
-    type: Boolean,
-    default: false,
-  },
-  emptyMessage: {
-    type: String,
-    default: "Nenhum registro encontrado.",
-  },
-  service: {
-    type: Object,
-    default: () => {},
-  },
-  stateful: {
     type: Boolean,
     default: true,
   },
-  clearSortOnClearFilters: {
-    type: Boolean,
-    default: false,
-  },
-  detailComponent: {
-    type: Object,
-    default: null,
-  },
-  loadOnInit: {
-    type: Boolean,
-    default: true,
-  },
-  renderResultTextHeader: {
-    type: Boolean,
-    default: true,
-  },
-  resultText: {
-    type: String,
-    default: "Resultados",
-  },
-  hideTable: {
-    type: Boolean,
-    default: false,
-  },
-  borderRadius: {
-    type: String,
-    default: "all",
-    validator: function (value) {
-      return ["all", "top", "bottom"].indexOf(value) !== -1;
-    },
-  },
-  cardBodyStyle: {
-    type: String,
-    default: null,
-  },
-  cardTransparent: {
-    type: Boolean,
-    default: false,
-  },
-  filterComponent: {
-    type: [String, Object],
-    default: null,
-  },
-  hideFilter: {
-    type: Boolean,
-    default: false,
-  },
-  filterExpanded: {
-    type: Boolean,
-    default: false,
-  },
-  searchButtonCaption: {
-    type: String,
-    default: "Buscar",
-  },
-  clearButtonCaption: {
-    type: String,
-    default: "Limpar",
-  },
-  emptyFilterText: {
-    type: String,
-    default:
-      "Parar exibir os registros, realize a busca utilizando os filtros acima.",
-  },
-  filterBeforeLoad: {
-    type: Boolean,
-    default: false,
-  },
-  paginator: {
-    type: Boolean,
-    default: true,
-  },
-  onDeleteRecord: {
-    type: Function,
-    default: null,
-  },
-  header: {
-    type: Object,
-    default: null,
-  },
-  allowSelect: {
-    type: Boolean,
-    default: false,
-  },
-  legenda: {
-    type: Array,
-    default: () => [],
-  },
-  items: {
-    type: Array,
-    default: () => [],
-  },
-  disableSelection: {
-    type: Function,
-    default: () => false,
-  },
-  loaded: {
-    type: Function,
-    default: null,
-  },
-  showTotalizador: {
-    type: Boolean,
-    default: false,
-  },
-  labelTotal: {
-    type: String,
-    default: "Valor total",
-  },
-  valorTotal: {
-    type: Number,
-    default: null,
-  },
-  selectAll: {
-    type: Boolean,
-    default: true,
-  },
-  rowReorder: {
-    type: Boolean,
-    default: false,
-  },
-  enablePdf: {
-    type: Boolean,
-    default: false,
-  },
-  enableCsv: {
-    type: Boolean,
-    default: false,
-  },
-  renderIfEmpty: {
-    type: Boolean,
-    default: false,
-  },
+
+  /** Função `(item) => boolean` — desabilita o botão de visualizar por linha. */
   disableViewBtn: {
     type: Function,
     default: () => false,
   },
+
+  /** Função `(item) => boolean` — desabilita o botão de editar por linha. */
   disableEditBtn: {
     type: Function,
     default: () => false,
   },
+
+  /** Função `(item) => boolean` — desabilita o botão de excluir por linha. */
   disableDeleteBtn: {
     type: Function,
     default: () => false,
   },
+
+  /** Função `(item) => string` — texto exibido quando o botão de visualizar está desabilitado. */
   disableViewBtnReason: {
     type: Function,
-    default: () => null,
+    default: () => '',
   },
+
+  /** Função `(item) => string` — texto exibido quando o botão de editar está desabilitado. */
   disableEditBtnReason: {
     type: Function,
-    default: () => null,
+    default: () => '',
   },
+
+  /** Função `(item) => string` — texto exibido quando o botão de excluir está desabilitado. */
   disableDeleteBtnReason: {
     type: Function,
-    default: () => null,
+    default: () => '',
+  },
+
+  /** Título do modal de confirmação de exclusão. */
+  deleteConfirmTitle: {
+    type: String,
+    default: 'Excluir registro?',
+  },
+
+  /** Mensagem do modal de confirmação de exclusão. */
+  deleteConfirmMessage: {
+    type: String,
+    default: 'Essa ação não pode ser desfeita.',
+  },
+
+  /** Sobrescreve a exclusão padrão (`service.deleteRecord(id)`) — recebe o `id` do registro. */
+  onDeleteRecord: {
+    type: Function,
+    default: null,
+  },
+
+  // ---- seleção / reordenação / expansão ----
+
+  /** Habilita a coluna de seleção (checkbox). */
+  allowSelect: {
+    type: Boolean,
+    default: false,
+  },
+
+  /**
+   * Modo de seleção.
+   * @values 'multiple' | 'single'
+   */
+  selectionMode: {
+    type: String,
+    default: 'multiple',
+    validator: (value) => ['multiple', 'single'].includes(value),
+  },
+
+  /** Exibe o checkbox de "selecionar todos" no cabeçalho (só com `selectionMode: 'multiple'`). */
+  selectAll: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Função `(item) => boolean` — impede a seleção de uma linha específica. */
+  disableSelection: {
+    type: Function,
+    default: () => false,
+  },
+
+  /** Habilita reordenação de linhas por arrastar (emite `row-reorder`). */
+  rowReorder: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Componente renderizado na linha de detalhe expansível — recebe `record` (o item da linha). */
+  detailComponent: {
+    type: Object,
+    default: null,
+  },
+
+  // ---- carregamento / dados ----
+
+  /** Serviço (mesmo contrato do `CrudService`) usado para carregar/excluir/exportar. */
+  service: {
+    type: Object,
+    default: () => ({}),
+  },
+
+  /** Sincroniza página/ordenação/filtros com a query string da rota atual. */
+  stateful: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Carrega a coleção automaticamente ao montar. */
+  loadOnInit: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Exige que o usuário busque pelo menos uma vez (via `EFilter`) antes de carregar. */
+  filterBeforeLoad: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Ao limpar o filtro, também limpa a ordenação atual. */
+  clearSortOnClearFilters: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Callback `(collection, filters) => void`, chamado depois de cada carregamento bem-sucedido. */
+  loaded: {
+    type: Function,
+    default: null,
+  },
+
+  /** Usa esse array como os dados da tabela diretamente, sem passar pelo `service` (ordenação/paginação ficam por conta de quem usa). */
+  items: {
+    type: Array,
+    default: null,
+  },
+
+  // ---- header "Resultados" ----
+
+  /** Exibe o cabeçalho "Resultados" (título + legenda + export) acima da tabela. */
+  renderResultTextHeader: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Texto do cabeçalho de resultados. */
+  resultText: {
+    type: String,
+    default: 'Resultados',
+  },
+
+  /** Itens da legenda (ver `ELegenda`). */
+  legenda: {
+    type: Array,
+    default: () => [],
+  },
+
+  /** Habilita o botão de exportar PDF (chama `service.downloadPdf`). */
+  enablePdf: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Habilita o botão de exportar Excel (chama `service.downloadExcel`). */
+  enableCsv: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Nome de arquivo (sem extensão) usado nas exportações. */
+  exportFilename: {
+    type: String,
+    default: 'relatorio',
+  },
+
+  // ---- card / vazio ----
+
+  /** Remove fundo/borda/sombra do `ECard` que envolve a tabela. */
+  cardTransparent: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Esconde o `ECard` da tabela inteiro quando não há registros e não está carregando. */
+  hideTable: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Mensagem exibida quando a busca não retorna registros. */
+  emptyMessage: {
+    type: String,
+    default: 'Nenhum registro encontrado.',
+  },
+
+  /** Mensagem exibida antes da primeira busca, quando `filterBeforeLoad` é `true`. */
+  emptyFilterText: {
+    type: String,
+    default: 'Para exibir os registros, realize a busca utilizando os filtros acima.',
+  },
+
+  // ---- filtro ----
+
+  /** Componente com os campos de filtro (renderizado dentro do `EFilter`). Se não for passado, o `EFilter` não é renderizado. */
+  filterComponent: {
+    type: [String, Object],
+    default: null,
+  },
+
+  /** Esconde o `EFilter`, mesmo que `filterComponent` seja passado. */
+  hideFilter: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Estado inicial (expandido/recolhido) do `EFilter`. */
+  filterExpanded: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Texto do botão de buscar do `EFilter`. */
+  searchButtonCaption: {
+    type: String,
+    default: 'Buscar',
+  },
+
+  /** Texto do botão de limpar do `EFilter`. */
+  clearButtonCaption: {
+    type: String,
+    default: 'Limpar',
+  },
+
+  // ---- paginação ----
+
+  /** Exibe o rodapé de paginação. */
+  paginator: {
+    type: Boolean,
+    default: true,
+  },
+
+  // ---- totalizador / rodapé ----
+
+  /** Exibe o totalizador abaixo da tabela. */
+  showTotalizador: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Rótulo do totalizador. */
+  labelTotal: {
+    type: String,
+    default: 'Valor total',
+  },
+
+  /** Valor do totalizador (formatado como moeda BRL). */
+  valorTotal: {
+    type: Number,
+    default: null,
   },
 });
 
-const route = useRoute();
-const { hasPermission } = usePermission();
+const emit = defineEmits(['selection-change', 'pdf', 'csv', 'row-reorder']);
 
 const {
   filtered,
@@ -241,240 +383,213 @@ const {
   sizeOptions,
   showEmptyFilterText,
   loadCollection,
-  onSort,
   onPage,
+  onSort,
   onFilter,
-  onDeleteRecord,
+  onDeleteRecord: handleDeleteRecord,
   setParams,
   setLoading,
   downloadExcel,
-  downloadPDF,
+  downloadPdf,
 } = useTable(
   {
-    loaded: props.loaded,
     filterBeforeLoad: props.filterBeforeLoad,
+    loaded: props.loaded,
     onDeleteRecord: props.onDeleteRecord,
   },
-  null,
   {
     service: props.service,
     stateful: props.stateful,
   },
 );
 
-const emit = defineEmits(["selection-change", "pdf", "csv", "row-reorder"]);
-
-const expandedRows = ref();
-const tableRef = ref({});
+const filterComponentRef = ref(null);
+const filterExpandedModel = ref(props.filterExpanded);
 const selectedItems = ref([]);
-const filterComponentRef = ref();
-const showScrollShadow = ref(true);
+const expandedItems = ref([]);
+const dragIndex = ref(null);
+const scrollRef = ref(null);
+const showScrollShadow = ref(false);
 
-onMounted(async () => {
-  const filter = filterRef?.value?.form || {};
+const filterRef = computed(() => filterComponentRef.value);
 
-  if (props.stateful) {
-    await setParams(filter);
-  }
+const getRecords = computed(() => (props.items ? props.items : collection.value));
 
-  setScrollFunction();
+const columns = computed(() => props.tableHeaders);
 
-  if (props.loadOnInit) {
-    await loadCollection();
-  }
-});
+const accessoryColumnCount = computed(
+  () => (props.rowReorder ? 1 : 0) + (props.detailComponent ? 1 : 0) + (props.allowSelect ? 1 : 0),
+);
 
-watch(selectedItems, function (val) {
-  emit("selection-change", val);
-});
+const totalColumnCount = computed(() => accessoryColumnCount.value + columns.value.length + (props.hideActions ? 0 : 1));
 
-const tableScrollable = computed(() => {
-  const tableElement = getTableElement();
+const showThead = computed(() => loading.value || getRecords.value.length > 0);
 
-  if (!tableElement) {
+// ---- ordenação ----
+
+function sortIcon(header) {
+  const field = header.sortField ?? header.field;
+
+  if (options.sort?.field?.[0] !== field) return 'swap_vert';
+
+  return options.sort.type === 'asc' ? 'arrow_upward' : 'arrow_downward';
+}
+
+function handleSort(header) {
+  if (props.items || header.sortable === false) return;
+
+  const field = header.sortField ?? header.field;
+  const isCurrent = options.sort?.field?.[0] === field;
+  const nextOrder = isCurrent && options.sort.type === 'asc' ? -1 : 1;
+
+  onSort({ sortField: field, sortOrder: nextOrder });
+}
+
+// ---- seleção ----
+
+const selectableRecords = computed(() => getRecords.value.filter((item) => !props.disableSelection(item)));
+
+function isSelected(item) {
+  return selectedItems.value.includes(item);
+}
+
+function toggleSelection(item) {
+  if (props.disableSelection(item)) return;
+
+  if (props.selectionMode === 'single') {
+    selectedItems.value = isSelected(item) ? [] : [item];
     return;
   }
 
-  tableElement["scrollLeft"] = 1;
-  const response = !!tableElement["scrollLeft"];
-  tableElement["scrollLeft"] = 0;
-
-  return response;
-});
-
-const headers = computed(() => {
-  if (props.hideActions) {
-    return props.tableHeaders;
-  }
-
-  return [
-    ...props.tableHeaders,
-    {
-      label: "Ações",
-      field: "acoes",
-      frozen: true,
-      sortable: false,
-      alignFrozen: "right",
-    },
-  ];
-});
-
-const pageStart = computed(() => {
-  if (totalRecords.value === 0) {
-    return 0;
-  }
-
-  return options.page * (tableRef.value?.rows ?? options.size) + 1;
-});
-
-const pageEnd = computed(() => {
-  const end = pageStart.value + (tableRef.value?.rows ?? options.size) - 1;
-  return end > totalRecords.value ? totalRecords.value : end;
-});
-
-const computedClass = computed(() => {
-  const classes = [];
-
-  switch (props.borderRadius) {
-    case "all":
-      break;
-    case "top":
-      classes.push("top-radius");
-      break;
-    case "bottom":
-      classes.push("bottom-radius");
-      break;
-    default:
-      break;
-  }
-
-  if (!props.selectAll) {
-    classes.push("hide-select-all");
-  }
-
-  if (!props.renderResultTextHeader) {
-    classes.push("table-headless");
-  }
-
-  return classes;
-});
-
-const filterRef = computed(() => filterComponentRef?.value);
-
-const sortElement = computed(() => {
-  if (options.sort) {
-    return {
-      field: options.sort.field[0],
-      type: options.sort.type === "asc" ? 1 : -1,
-    };
-  }
-
-  return {};
-});
-
-const routeName = computed(() => route.name.replace(".list", ""));
-
-const getRecords = computed(() => {
-  if (props.items.length > 0) {
-    return props.items;
-  }
-
-  return collection.value;
-});
-
-function rowClass(rowData) {
-  return {
-    "disabled-checkbox": props.disableSelection(rowData),
-  };
+  selectedItems.value = isSelected(item)
+    ? selectedItems.value.filter((el) => el !== item)
+    : [...selectedItems.value, item];
 }
 
-function updateSelection(data) {
-  selectedItems.value = data.filter((el) => !props.disableSelection(el));
+const allSelected = computed(
+  () => selectableRecords.value.length > 0 && selectableRecords.value.every((item) => isSelected(item)),
+);
+
+function toggleSelectAll() {
+  selectedItems.value = allSelected.value
+    ? selectedItems.value.filter((item) => !selectableRecords.value.includes(item))
+    : [...new Set([...selectedItems.value, ...selectableRecords.value])];
 }
 
-function getTooltip(permission) {
-  return tooltipPermission(permission);
+watch(selectedItems, (value) => emit('selection-change', value));
+
+// ---- expansão ----
+
+function isExpanded(item) {
+  return expandedItems.value.includes(item);
 }
 
-function clearFilters() {
-  try {
-    const filter = filterRef?.value.form;
-    onFilter(filter, false, { clearSort: props.clearSortOnClearFilters });
-  } catch (error) {
-    console.error(error);
-  }
+function toggleExpand(item) {
+  expandedItems.value = isExpanded(item)
+    ? expandedItems.value.filter((el) => el !== item)
+    : [...expandedItems.value, item];
 }
 
-function handleClickFilter() {
-  const filter = filterRef?.value.form;
-  onFilter(filter, true);
+// ---- reordenação (drag nativo) ----
+
+function handleDragStart(index) {
+  dragIndex.value = index;
 }
 
-function sortIcon(sortField) {
-  if (options?.sort?.field[0] !== sortField) {
-    return "swap_vert";
-  }
-
-  return options?.sort?.type === "asc" ? "expand_more" : "expand_less";
-}
-
-function getTableElement() {
-  const componentChildren = tableRef?.value?.$el?.children || [];
-  const arrayComponentChildren = Array.from(componentChildren);
-  return arrayComponentChildren.find((el) =>
-    el.classList.contains("p-datatable-wrapper"),
-  );
-}
-
-function setScrollFunction() {
-  const tableElement = getTableElement();
-
-  if (!tableElement) {
-    showScrollShadow.value = false;
+function handleDrop(index) {
+  if (dragIndex.value === null || dragIndex.value === index) {
+    dragIndex.value = null;
     return;
   }
 
-  tableElement.addEventListener("scroll", handleScroll);
+  const value = [...getRecords.value];
+  const [moved] = value.splice(dragIndex.value, 1);
+  value.splice(index, 0, moved);
+
+  emit('row-reorder', { dragIndex: dragIndex.value, dropIndex: index, value });
+  dragIndex.value = null;
 }
 
-function handleScroll({ target }) {
-  if (
-    target.offsetWidth + target.scrollLeft >= target.scrollWidth - 10 &&
-    showScrollShadow.value
-  ) {
-    showScrollShadow.value = false;
-  } else if (
-    target.offsetWidth + target.scrollLeft < target.scrollWidth - 10 &&
-    !showScrollShadow.value
-  ) {
-    showScrollShadow.value = true;
-  }
-}
-
-function handleSort(event) {
-  if (!props.items) {
-    onSort(event);
-    return;
-  }
-}
-
-function handleRowReorder(event) {
-  emit("row-reorder", event);
-}
-
-function handlePage(event) {
-  onPage(event);
-}
+// ---- campo aninhado ----
 
 function resolveField(item, fieldPath) {
   if (!item || !fieldPath) return null;
 
-  const value = fieldPath
-    .split(".")
-    .reduce((acc, key) => acc && acc[key], item);
-
-  return value;
+  return fieldPath.split('.').reduce((acc, key) => (acc == null ? acc : acc[key]), item);
 }
+
+// ---- filtro ----
+
+function handleSearch() {
+  const filterValue = filterRef.value?.form;
+  onFilter(filterValue, true);
+}
+
+function handleClearFilters() {
+  const filterValue = filterRef.value?.form;
+  onFilter(filterValue, false, { clearSort: props.clearSortOnClearFilters });
+}
+
+// ---- exportação ----
+
+function handleDownloadCsv() {
+  emit('csv');
+  downloadExcel(props.exportFilename);
+}
+
+function handleDownloadPdf() {
+  emit('pdf');
+  downloadPdf(props.exportFilename);
+}
+
+// ---- paginação ----
+
+const pageStart = computed(() => (totalRecords.value === 0 ? 0 : options.page * options.size + 1));
+const pageEnd = computed(() => Math.min(pageStart.value + options.size - 1, totalRecords.value));
+const totalPages = computed(() => Math.max(1, Math.ceil(totalRecords.value / options.size)));
+const currentPage = computed(() => options.page + 1);
+
+const pageNumbers = computed(() => {
+  const windowSize = 5;
+  let start = Math.max(1, currentPage.value - Math.floor(windowSize / 2));
+  const end = Math.min(totalPages.value, start + windowSize - 1);
+  start = Math.max(1, end - windowSize + 1);
+
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+});
+
+function goToPage(page) {
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return;
+  onPage({ page: page - 1, rows: options.size });
+}
+
+const pageSizeModel = computed({
+  get: () => options.size,
+  set: (size) => onPage({ page: 0, rows: size }),
+});
+
+// ---- scroll shadow (coluna de ações fixa) ----
+
+function handleScroll() {
+  const el = scrollRef.value;
+  if (!el) return;
+
+  showScrollShadow.value = el.scrollWidth - el.scrollLeft - el.clientWidth > 4;
+}
+
+onMounted(async () => {
+  handleScroll();
+
+  if (props.stateful) {
+    setParams(filterRef.value?.form);
+  }
+
+  if (props.loadOnInit && !props.items) {
+    await loadCollection();
+  }
+
+  handleScroll();
+});
 
 defineExpose({
   filtered,
@@ -483,7 +598,7 @@ defineExpose({
   selectedItems,
   loadCollection,
   downloadExcel,
-  downloadPDF,
+  downloadPdf,
   loading,
   collection,
   setLoading,
@@ -494,296 +609,494 @@ defineExpose({
 <template>
   <div class="e-table">
     <EHeader
-      v-if="header"
-      :title="header.title"
-      :create-route="header.createRoute"
-      :button-label="header.buttonLabel"
-      :on-button-click="header.onButtonClick"
-      :with-back-link="header.withBackLink"
-      :create-permission="header.createPermission"
-      :section="header.section"
-      :params="header.params"
-      :go-back="header.goBack"
-      :prependIcon="header.prependIcon"
-    >
-      <template v-if="header.subTitle" #subtitle>
-        <span v-html="header.subTitle" />
-      </template>
-    </EHeader>
+      v-if="pageHeader"
+      :title="pageHeader.title"
+      :sub-title="pageHeader.subTitle"
+      :section="pageHeader.section"
+      :with-back-link="pageHeader.withBackLink"
+      :go-back="pageHeader.goBack"
+      :create-route="pageHeader.createRoute"
+      :params="pageHeader.params"
+      :button-label="pageHeader.buttonLabel"
+      :create-permission="pageHeader.createPermission"
+    />
 
     <EFilter
       v-if="!hideFilter && filterComponent"
-      :expanded="filterExpanded"
+      v-model:expanded="filterExpandedModel"
       :search-button-caption="searchButtonCaption"
       :clear-button-caption="clearButtonCaption"
-      :filter="filterRef"
-      @clear-filters="clearFilters"
-      @on-click-search="handleClickFilter"
+      :loading="loading"
+      @search="handleSearch"
+      @clear="handleClearFilters"
     >
       <component :is="filterComponent" ref="filterComponentRef" />
     </EFilter>
 
-    <ECard
-      v-if="!hideTable || getRecords.length > 0 || loading"
-      :class="computedClass"
-      :body-style="cardBodyStyle"
-      :transparent="cardTransparent"
-    >
-      <PDataTable
-        ref="tableRef"
-        v-model:expanded-rows="expandedRows"
-        v-model:selection="selectedItems"
-        scrollable
-        striped-rows
-        :sort-field="sortElement.field"
-        :sort-order="sortElement.type"
-        :paginator="paginator && totalRecords > 0 && !loading"
-        :value="loading ? new Array(options.size) : getRecords"
-        :first="options.page * options.size"
-        :rows="options.size"
-        :total-records="totalRecords"
-        :row-class="rowClass"
-        paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink"
-        @sort="handleSort($event)"
-        @page="handlePage($event)"
-        @row-reorder="handleRowReorder($event)"
-        @update:selection="updateSelection"
-      >
-        <template #header>
-          <ESubHeader
-            v-if="renderResultTextHeader"
-            :title="resultText"
-            render-action
-          >
-            <template #action v-if="collection.length > 0 && !loading">
-              <div
-                v-if="
-                  props.legenda?.length > 0 &&
-                  (getRecords?.length > 0 || renderIfEmpty)
-                "
-              >
-                <ELegenda :legenda="legenda" />
-              </div>
-              <div
-                v-if="
-                  (props.enableCsv || props.enablePdf) &&
-                  (getRecords?.length > 0 || renderIfEmpty)
-                "
-                class="e-table__buttons-download"
-              >
-                <EButton
-                  v-if="props.enableCsv"
-                  v-tooltip.top="'Exportar excel (.xls)'"
-                  :disabled="loadingExcel || loadingPdf"
-                  :loading="loadingExcel"
-                  icon="xls"
-                  @click="emit('csv')"
-                />
-                <EButton
-                  v-if="props.enablePdf"
-                  v-tooltip.top="'Exportar pdf (.xls)'"
-                  :disabled="loadingExcel || loadingPdf"
-                  :loading="loadingPdf"
-                  icon="download"
-                  @click="emit('pdf')"
-                />
-              </div>
-            </template>
-          </ESubHeader>
+    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent">
+      <ESubHeader v-if="renderResultTextHeader" :title="resultText">
+        <template v-if="!loading && getRecords.length > 0" #actions>
+          <ELegenda :legenda="legenda" />
 
-          <div
-            v-if="
-              ($slots['left-actions-results'] ||
-                $slots['right-actions-results']) &&
-              (getRecords?.length > 0 || renderIfEmpty)
-            "
-            class="d-flex justify-content-between pt-3"
-          >
-            <slot name="left-actions-results" />
-            <span class="ms-auto">
-              <slot name="right-actions-results" />
-            </span>
+          <div v-if="enableCsv || enablePdf" class="e-table__export">
+            <EButton
+              v-if="enableCsv"
+              icon="description"
+              ghost
+              rounded
+              label="Exportar Excel"
+              :loading="loadingExcel"
+              :disabled="loadingExcel || loadingPdf"
+              @click="handleDownloadCsv"
+            />
+            <EButton
+              v-if="enablePdf"
+              icon="download"
+              ghost
+              rounded
+              label="Exportar PDF"
+              :loading="loadingPdf"
+              :disabled="loadingExcel || loadingPdf"
+              @click="handleDownloadPdf"
+            />
           </div>
         </template>
+      </ESubHeader>
 
-        <template v-if="showEmptyMessage && !loading" #empty>
-          <ETableEmpty
-            :empty-filter-text="emptyFilterText"
-            :show-empty-filter-text="showEmptyFilterText"
-            :empty-collection-text="emptyMessage"
-          />
-        </template>
+      <div ref="scrollRef" class="e-table__scroll" @scroll="handleScroll">
+        <table class="e-table__table">
+          <thead v-if="showThead">
+            <tr>
+              <th v-if="rowReorder" class="e-table__col-accessory" />
+              <th v-if="detailComponent" class="e-table__col-accessory" />
 
-        <PColumn v-if="detailComponent" expander />
+              <th v-if="allowSelect" class="e-table__col-accessory">
+                <button
+                  v-if="selectionMode === 'multiple' && selectAll"
+                  type="button"
+                  role="checkbox"
+                  class="e-table__select-all"
+                  :aria-checked="allSelected"
+                  aria-label="Selecionar todos"
+                  @click="toggleSelectAll"
+                >
+                  <ECheckboxBox :checked="allSelected" />
+                </button>
+              </th>
 
-        <PColumn
-          v-if="allowSelect && getRecords?.length > 0"
-          :selection-mode="selectionMode"
-          class="select-column"
-        />
-
-        <PColumn
-          v-if="rowReorder && getRecords?.length > 0"
-          row-reorder
-          header-style="width: 3rem"
-          body-style="width: 3rem"
-          :reorderable-column="false"
-        />
-
-        <PColumn
-          v-for="header of header"
-          :key="`${header.field}-${header.label}`"
-          :field="header.field"
-          :header="$slots[`header-${header.field}`] ? '' : header.label"
-          :frozen="header.frozen"
-          :sortable="
-            !loading && (header.sortable !== false || !!header.sortField)
-          "
-          :sort-field="header.sortField ?? header.field"
-          :hidden="!getRecords.length && !loading"
-          :align-frozen="header.alignFrozen"
-          :header-class="header.classTh"
-          :body-class="header.classTd"
-        >
-          <template v-if="$slots[`header-${header.field}`]" #header>
-            <slot :name="`header-${header.field}`" :header="header" />
-          </template>
-
-          <template #sorticon>
-            <EIcon :icon="sortIcon(header.sortField ?? header.field)" />
-          </template>
-
-          <template #body="slotProps">
-            <template v-if="loading">
-              <PSkeleton />
-            </template>
-
-            <template v-else-if="header.field === 'acoes'">
-              <div
-                :class="[
-                  'e-table__actions',
-                  { shadowScroll: tableScrollable && showScrollShadow },
-                ]"
+              <th
+                v-for="header in columns"
+                :key="header.field"
+                :class="header.classTh"
+                :aria-sort="options.sort?.field?.[0] === (header.sortField ?? header.field) ? (options.sort.type === 'asc' ? 'ascending' : 'descending') : undefined"
               >
-                <slot
-                  v-if="$slots[header.field]"
-                  :name="header.field"
-                  :item="slotProps.data"
-                  :index="slotProps.index"
-                />
-                <template v-else>
-                  <EViewButton
-                    v-if="!hideViewBtn"
-                    v-tooltip.top="getTooltip(viewPermission)"
-                    :disabled="
-                      disableViewBtn(slotProps.data) ||
-                      !hasPermission(viewPermission)
-                    "
-                    :to="`${routeName}.view`"
-                    :params="{ id: slotProps.data.id }"
-                  />
-                  <!-- v-tooltip.top="getTooltip(editPermission)" -->
-                  <EEditButton
-                    v-if="!hideEditBtn"
-                    v-tooltip.top="
-                      disableEditBtn(slotProps.data)
-                        ? disableEditBtnReason(slotProps.data)
-                        : getTooltip(editPermission)
-                    "
-                    :disabled="
-                      disableEditBtn(slotProps.data) ||
-                      !hasPermission(editPermission)
-                    "
-                    :to="`${routeName}.edit`"
-                    :params="{ id: slotProps.data.id }"
-                  />
-                  <EDeleteButton
-                    v-if="!hideDeleteBtn"
-                    v-tooltip.top="
-                      disableDeleteBtn(slotProps.data)
-                        ? disableDeleteBtnReason(slotProps.data)
-                        : getTooltip(deletePermission)
-                    "
-                    :disabled="
-                      disableDeleteBtn(slotProps.data) ||
-                      !hasPermission(deletePermission)
-                    "
-                    :params="{ id: slotProps.data.id }"
-                    @confirm="onDeleteRecord"
-                  />
-                </template>
-              </div>
-            </template>
+                <button
+                  v-if="header.sortable !== false && !items"
+                  type="button"
+                  class="e-table__sort"
+                  @click="handleSort(header)"
+                >
+                  {{ header.label }}
+                  <EIcon :icon="sortIcon(header)" size="small" />
+                </button>
+                <template v-else>{{ header.label }}</template>
+              </th>
 
-            <slot
-              v-else-if="$slots[header.field]"
-              :name="header.field"
-              :item="slotProps.data"
-              :index="slotProps.index"
-            />
+              <th v-if="!hideActions" class="e-table__col-actions">Ações</th>
+            </tr>
+          </thead>
 
-            <template
-              v-else-if="
-                header.field === 'ativo' ||
-                (header.type && header.type === 'boolean')
-              "
-            >
-              <EStatus :value="slotProps.data[header.field]" />
+          <tbody>
+            <template v-if="loading">
+              <tr v-for="n in options.size" :key="`skeleton-${n}`">
+                <td v-for="c in totalColumnCount" :key="c">
+                  <span class="e-table__skeleton" />
+                </td>
+              </tr>
             </template>
 
             <template v-else>
-              {{ resolveField(slotProps.data, header.field) }}
+              <template v-for="(item, index) in getRecords" :key="item.id ?? index">
+                <tr
+                  :class="{ 'e-table__row--selected': allowSelect && isSelected(item) }"
+                  :draggable="rowReorder"
+                  @dragstart="handleDragStart(index)"
+                  @dragover.prevent
+                  @drop="handleDrop(index)"
+                >
+                  <td v-if="rowReorder" class="e-table__col-accessory">
+                    <EIcon icon="drag_indicator" class="e-table__drag-handle" />
+                  </td>
+
+                  <td v-if="detailComponent" class="e-table__col-accessory">
+                    <button
+                      type="button"
+                      class="e-table__expand"
+                      :aria-expanded="isExpanded(item)"
+                      aria-label="Expandir linha"
+                      @click="toggleExpand(item)"
+                    >
+                      <EIcon :icon="isExpanded(item) ? 'expand_less' : 'expand_more'" />
+                    </button>
+                  </td>
+
+                  <td v-if="allowSelect" class="e-table__col-accessory">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      class="e-table__select-all"
+                      :aria-checked="isSelected(item)"
+                      aria-label="Selecionar linha"
+                      :disabled="disableSelection(item)"
+                      @click="toggleSelection(item)"
+                    >
+                      <ECheckboxBox :checked="isSelected(item)" :disabled="disableSelection(item)" />
+                    </button>
+                  </td>
+
+                  <td v-for="header in columns" :key="header.field" :class="header.classTd">
+                    <slot
+                      v-if="$slots[header.field]"
+                      :name="header.field"
+                      :item="item"
+                      :index="index"
+                    />
+                    <EStatus v-else-if="header.type === 'boolean'" :value="!!resolveField(item, header.field)" />
+                    <template v-else>{{ resolveField(item, header.field) }}</template>
+                  </td>
+
+                  <td v-if="!hideActions" class="e-table__col-actions">
+                    <div class="e-table__actions" :class="{ 'e-table__actions--shadow': showScrollShadow }">
+                      <slot v-if="$slots.acoes" name="acoes" :item="item" :index="index" />
+                      <template v-else>
+                        <EViewButton
+                          v-if="!hideViewBtn"
+                          :params="{ id: item.id }"
+                          :permission="viewPermission"
+                          :disabled="disableViewBtn(item)"
+                          :disabled-reason="disableViewBtnReason(item)"
+                        />
+                        <EEditButton
+                          v-if="!hideEditBtn"
+                          :params="{ id: item.id }"
+                          :permission="editPermission"
+                          :disabled="disableEditBtn(item)"
+                          :disabled-reason="disableEditBtnReason(item)"
+                        />
+                        <EDeleteButton
+                          v-if="!hideDeleteBtn"
+                          :id="item.id"
+                          :confirm-title="deleteConfirmTitle"
+                          :confirm-message="deleteConfirmMessage"
+                          :permission="deletePermission"
+                          :disabled="disableDeleteBtn(item)"
+                          :disabled-reason="disableDeleteBtnReason(item)"
+                          @confirm="handleDeleteRecord"
+                        />
+                      </template>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr v-if="detailComponent && isExpanded(item)" class="e-table__expansion-row">
+                  <td :colspan="totalColumnCount">
+                    <component :is="detailComponent" :record="item" />
+                  </td>
+                </tr>
+              </template>
             </template>
-          </template>
-        </PColumn>
+          </tbody>
+        </table>
 
-        <template #expansion="slotProps">
-          <component :is="detailComponent" :record="slotProps" />
-        </template>
+        <ETableEmpty
+          v-if="!loading && getRecords.length === 0"
+          :show-empty-filter-text="showEmptyFilterText"
+          :empty-filter-text="emptyFilterText"
+          :empty-collection-text="emptyMessage"
+        />
+      </div>
 
-        <template #paginatorstart>
-          <span>
-            Exibindo {{ pageStart }}-{{ pageEnd }} de
-            {{ totalRecords }} resultados
+      <template v-if="!loading && getRecords.length > 0" #footer>
+        <div v-if="showTotalizador" class="e-table__totalizer">
+          <span>{{ labelTotal }}</span>
+          <strong>{{ currencyFormatter(valorTotal) }}</strong>
+        </div>
+
+        <div v-if="$slots.footer" class="e-table__custom-footer">
+          <slot name="footer" />
+        </div>
+
+        <div v-if="paginator" class="e-table__paginator">
+          <div class="e-table__paginator-nav">
+            <button type="button" :disabled="currentPage === 1" @click="goToPage(1)">
+              <EIcon icon="first_page" />
+            </button>
+            <button type="button" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
+              <EIcon icon="chevron_left" />
+            </button>
+
+            <button
+              v-for="page in pageNumbers"
+              :key="page"
+              type="button"
+              class="e-table__page-number"
+              :class="{ 'e-table__page-number--active': page === currentPage }"
+              @click="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+
+            <button type="button" :disabled="currentPage === totalPages" @click="goToPage(currentPage + 1)">
+              <EIcon icon="chevron_right" />
+            </button>
+            <button type="button" :disabled="currentPage === totalPages" @click="goToPage(totalPages)">
+              <EIcon icon="last_page" />
+            </button>
+          </div>
+
+          <span class="e-table__paginator-summary">
+            Exibindo {{ pageStart }}-{{ pageEnd }} de {{ totalRecords }} resultados
           </span>
-        </template>
 
-        <template #paginatorend>
-          <div class="size-options">
-            <label> Exibir </label>
+          <div class="e-table__page-size">
+            <label>Exibir</label>
             <ESelect
-              id="page-size"
-              v-model="options.size"
+              id="e-table-page-size"
+              v-model="pageSizeModel"
               :options="sizeOptions"
               option-label="value"
               option-value="value"
-              :show-clear="false"
-              @change="({ value }) => handlePage({ rows: value, page: 0 })"
             />
-            <label> Registros </label>
+            <label>registros</label>
           </div>
-        </template>
-      </PDataTable>
-
-      <div v-if="collection.length > 0 && showTotalizador" class="totalizador">
-        <div>
-          <span>
-            {{ labelTotal }}
-          </span>
-          <span class="valor">
-            {{ currencyFormatter(valorTotal) }}
-          </span>
         </div>
-      </div>
-
-      <div
-        v-if="collection.length > 0 && $slots['footer']"
-        class="table-footer"
-      >
-        <slot name="footer" />
-      </div>
+      </template>
     </ECard>
   </div>
 </template>
 
-<style lang="scss"></style>
+<style lang="scss" scoped>
+.e-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-space-4);
+}
+
+.e-table__export {
+  display: flex;
+  gap: var(--e-space-2);
+}
+
+.e-table__scroll {
+  overflow-x: auto;
+}
+
+.e-table__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--e-space-3) var(--e-space-4);
+    text-align: left;
+    white-space: nowrap;
+    font-size: var(--e-font-size-sm);
+  }
+
+  thead th {
+    font-weight: var(--e-font-weight-semibold);
+    color: var(--e-color-text);
+    text-transform: uppercase;
+    font-size: var(--e-font-size-xs);
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--e-color-border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--e-color-border);
+
+    &:nth-child(odd) {
+      background: var(--e-color-surface-hover);
+    }
+  }
+
+  tbody td {
+    color: var(--e-color-text);
+  }
+}
+
+.e-table__row--selected {
+  background: var(--e-color-primary-subtle) !important;
+}
+
+.e-table__col-accessory {
+  width: 1px;
+}
+
+.e-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-space-1);
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 2px;
+  }
+}
+
+.e-table__select-all,
+.e-table__expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: var(--e-color-text-secondary);
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 2px;
+  }
+}
+
+.e-table__drag-handle {
+  cursor: grab;
+  color: var(--e-color-text-secondary);
+}
+
+.e-table__col-actions {
+  position: sticky;
+  right: 0;
+  background: var(--e-color-surface);
+}
+
+tbody tr:nth-child(odd) .e-table__col-actions {
+  background: var(--e-color-surface-hover);
+}
+
+.e-table__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--e-space-1);
+
+  &--shadow {
+    box-shadow: -8px 0 8px -8px rgb(0 0 0 / 15%);
+  }
+}
+
+.e-table__expansion-row td {
+  background: var(--e-color-surface-hover);
+  padding: var(--e-space-4) var(--e-space-6);
+}
+
+.e-table__skeleton {
+  display: block;
+  height: 14px;
+  border-radius: var(--e-radius-sm);
+  background: var(--e-color-surface-hover);
+  animation: e-table-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes e-table-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.e-table__totalizer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--e-space-2);
+  font-size: var(--e-font-size-md);
+  color: var(--e-color-text);
+}
+
+.e-table__paginator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-space-4);
+  flex-wrap: wrap;
+}
+
+.e-table__paginator-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--e-space-1);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid transparent;
+    border-radius: var(--e-radius-md);
+    background: transparent;
+    color: var(--e-color-text-secondary);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--e-color-surface-hover);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--e-color-primary-border);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.e-table__page-number {
+  font-size: var(--e-font-size-sm);
+  font-weight: var(--e-font-weight-medium);
+
+  &--active {
+    background: var(--e-color-primary-subtle);
+    color: var(--e-color-primary);
+    border-color: var(--e-color-primary-border) !important;
+  }
+}
+
+.e-table__paginator-summary {
+  font-size: var(--e-font-size-sm);
+  color: var(--e-color-text-secondary);
+}
+
+.e-table__page-size {
+  display: flex;
+  align-items: center;
+  gap: var(--e-space-2);
+  font-size: var(--e-font-size-sm);
+  color: var(--e-color-text-secondary);
+
+  :deep(.e-select) {
+    width: 88px;
+  }
+}
+</style>

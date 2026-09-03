@@ -3,6 +3,7 @@ import { useValidation } from "./validation";
 import { useTheme } from "./theme";
 import { useModal } from "./modal";
 import { useToast } from "./toast";
+import { useTable } from "./table";
 
 export default {
     useForm,
@@ -10,4 +11,5 @@ export default {
     useTheme,
     useModal,
     useToast,
+    useTable,
 }

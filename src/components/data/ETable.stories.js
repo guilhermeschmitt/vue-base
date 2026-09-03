@@ -1,0 +1,156 @@
+import { ref } from 'vue';
+import ETable from './ETable.vue';
+import EModalContainer from '../overlay/EModalContainer.vue';
+import EToast from '../overlay/EToast.vue';
+import ERow from '../layout/ERow.vue';
+import ECol from '../layout/ECol.vue';
+import EInputText from '../form/EInputText.vue';
+import ESelect from '../form/ESelect.vue';
+
+const MOCK_DATA = [
+  { id: 1, nomeUsuario: null, cartorio: 'Cartório Fake', dataInscricao: null, participacoes: 0, ideias: 1, curtidas: 3 },
+  { id: 2, nomeUsuario: null, cartorio: 'Cartório Testadinnho', dataInscricao: null, participacoes: 0, ideias: 10, curtidas: 4 },
+  { id: 3, nomeUsuario: null, cartorio: 'Cartório Teste', dataInscricao: null, participacoes: 0, ideias: 4, curtidas: 3 },
+];
+
+function createMockService() {
+  return {
+    pageSize: 10,
+    pageSort: null,
+    async loadCollection({ page, size }) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      const start = page * size;
+
+      return {
+        content: MOCK_DATA.slice(start, start + size),
+        totalElements: MOCK_DATA.length,
+        pageable: { pageNumber: page },
+        size,
+      };
+    },
+    async deleteRecord() {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    },
+    async downloadExcel() {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    },
+    async downloadPdf() {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    },
+  };
+}
+
+const HEADERS = [
+  { label: 'Nome usuário', field: 'nomeUsuario' },
+  { label: 'Cartório', field: 'cartorio' },
+  { label: 'Data inscrição', field: 'dataInscricao' },
+  { label: 'Qtd. participações', field: 'participacoes', sortable: false },
+  { label: 'Ideias cadastradas', field: 'ideias', sortable: false },
+  { label: 'Curtidas', field: 'curtidas', sortable: false },
+];
+
+const FILTER_COMPONENT = {
+  components: { ERow, ECol, EInputText, ESelect },
+  data: () => ({
+    form: {
+      nome: { value: '' },
+      cartorio: { value: null },
+    },
+  }),
+  template: `
+    <ERow gap="4">
+      <ECol :cols="{ base: 16, md: 8 }"><EInputText v-model="form.nome.value" label="Nome do usuário" /></ECol>
+      <ECol :cols="{ base: 16, md: 8 }">
+        <ESelect
+          v-model="form.cartorio.value"
+          label="Cartório"
+          :options="[{ label: 'Cartório Fake', value: 1 }, { label: 'Cartório Teste', value: 2 }]"
+        />
+      </ECol>
+    </ERow>
+  `,
+};
+
+/**
+ * ETable é uma tabela de dados completa (header de página, filtro,
+ * ordenação, paginação, ações de linha, export) — ver JSDoc do componente
+ * para a lista completa de props. As histórias abaixo usam um `service`
+ * fake (sem backend de verdade) só pra demonstrar o comportamento.
+ * @type { import('@storybook/vue3-vite').Meta<typeof ETable> }
+ */
+export default {
+  title: 'Components/Data/ETable',
+  component: ETable,
+  tags: ['autodocs'],
+};
+
+/** Réplica do caso de uso real: header de página, filtro, legenda e export. */
+export const Playground = {
+  render: () => ({
+    components: { ETable, EModalContainer, EToast },
+    setup() {
+      return {
+        service: createMockService(),
+        headers: HEADERS,
+        filterComponent: FILTER_COMPONENT,
+        legenda: [{ label: 'Nunca participou do comitê' }],
+      };
+    },
+    template: `
+      <div>
+        <ETable
+          :page-header="{ title: 'Clientes comitê' }"
+          :table-headers="headers"
+          :service="service"
+          :filter-component="filterComponent"
+          :legenda="legenda"
+          enable-pdf
+          enable-csv
+        >
+          <template #nomeUsuario="{ item }">{{ item.nomeUsuario || 'Não informado' }}</template>
+          <template #dataInscricao="{ item }">{{ item.dataInscricao || 'Não informado' }}</template>
+        </ETable>
+
+        <EModalContainer />
+        <EToast />
+      </div>
+    `,
+  }),
+};
+
+/** Seleção de linhas, reordenação por arrastar, linha expansível e totalizador — com dados locais (`items`), sem `service`. */
+export const RecursosAvancados = {
+  render: () => ({
+    components: { ETable, EModalContainer, EToast },
+    setup() {
+      return {
+        headers: HEADERS,
+        items: ref([...MOCK_DATA]),
+        detailComponent: {
+          props: ['record'],
+          template: `<div>Detalhe de <strong>{{ record.cartorio }}</strong></div>`,
+        },
+      };
+    },
+    template: `
+      <div>
+        <ETable
+          :table-headers="headers"
+          :items="items"
+          :detail-component="detailComponent"
+          hide-actions
+          allow-select
+          row-reorder
+          show-totalizador
+          :valor-total="1234.56"
+          :render-result-text-header="false"
+          @row-reorder="({ value }) => (items = value)"
+        />
+
+        <EModalContainer />
+        <EToast />
+      </div>
+    `,
+  }),
+};
