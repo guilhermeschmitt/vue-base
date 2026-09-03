@@ -1,6 +1,8 @@
 import { onBeforeMount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useValidation } from "./validation";
+import { useToast } from "./toast";
+import { useModal } from "./modal";
 import { get, isFunction } from "lodash";
 
 export function useForm({
@@ -18,12 +20,22 @@ export function useForm({
 }) {
   const route = useRoute();
   const router = useRouter();
+  const toast = useToast();
+  const modal = useModal();
 
   const state = ref(null);
-  const title = ref(null);
   const loaded = ref(false);
   const loading = ref(false);
   const form = ref({ ...structure });
+  const formSnapshot = ref(JSON.stringify(form.value));
+
+  function isDirty() {
+    return JSON.stringify(form.value) !== formSnapshot.value;
+  }
+
+  function markAsPristine() {
+    formSnapshot.value = JSON.stringify(form.value);
+  }
 
   const { validate, errors, isValid, clearErrors } = useValidation({
     schema: validation,
@@ -36,11 +48,18 @@ export function useForm({
       return window.close();
     }
 
-    if (!state.value === "VIEW") {
-      //MODAL PARA CONFIRMAR SE QUER SAIR
-    } else {
-      goBack();
+    if (state.value !== "VIEW" && isDirty()) {
+      modal.onDelete({
+        title: "Sair sem salvar?",
+        message: "Você tem alterações não salvas. Se sair agora, elas serão perdidas.",
+        confirmButtonLabel: "Sair sem salvar",
+        cancelButtonLabel: "Continuar editando",
+        onConfirm: () => goBack(),
+      });
+      return;
     }
+
+    goBack();
   }
 
   function goBack() {
@@ -54,6 +73,7 @@ export function useForm({
   function reset() {
     form.value = { ...structure };
     clearErrors();
+    markAsPristine();
   }
 
   async function onSubmit(params) {
@@ -82,6 +102,7 @@ export function useForm({
 
       return true;
     } catch (error) {
+      toast.error("Não foi possível salvar o registro.");
       return false;
     } finally {
       loading.value = false;
@@ -102,6 +123,7 @@ export function useForm({
 
       if (isFunction(afterSubmit)) record = await afterSubmit(response);
 
+      toast.success("Registro incluído com sucesso.");
       router.go(-1);
       return Promise.resolve();
     } catch (error) {
@@ -116,6 +138,7 @@ export function useForm({
 
       if (isFunction(afterSubmit)) record = await afterSubmit(response);
 
+      toast.success("Registro alterado com sucesso.");
       router.go(-1);
       return Promise.resolve();
     } catch (error) {
@@ -141,15 +164,6 @@ export function useForm({
         state.value = "VIEW";
       }
     }
-    if (state.value === "INSERT") {
-      title.value = "Incluir";
-    } else if (state.value === "EDIT") {
-      title.value = "Editar";
-    } else if (state.value === "VIEW") {
-      title.value = "Visualizar";
-    } else {
-      title.value = route.meta.title || "";
-    }
   });
 
   onMounted(async () => {
@@ -174,6 +188,10 @@ export function useForm({
       } else if (isFunction(service.afterLoad)) {
         await service.afterLoad({ ...form.value });
       }
+
+      markAsPristine();
+    } catch (error) {
+      toast.error("Não foi possível carregar o registro.");
     } finally {
       loading.value = false;
     }

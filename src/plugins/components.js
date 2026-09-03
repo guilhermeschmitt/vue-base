@@ -4,6 +4,7 @@ import PanelComponents from '../components/panel';
 import ButtonComponents from '../components/button';
 import OverlayComponents from '../components/overlay';
 import IconComponents from '../components/icon';
+import LayoutComponents from '../components/layout';
 
 const components = {
   ...FormComponents,
@@ -12,6 +13,7 @@ const components = {
   ...ButtonComponents,
   ...OverlayComponents,
   ...IconComponents,
+  ...LayoutComponents,
 };
 
 export function registerComponents(app) {

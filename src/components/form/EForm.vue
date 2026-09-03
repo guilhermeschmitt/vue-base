@@ -97,7 +97,7 @@ watch(() => props.loading, (loading, wasLoading) => {
 </script>
 
 <template>
-  <form ref="rootRef" class="e-form" @submit.prevent="emit('submit')">
+  <form ref="rootRef" class="e-form" novalidate @submit.prevent="emit('submit')">
     <EHeader
       v-if="header"
       :title="header.title"
