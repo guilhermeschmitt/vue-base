@@ -1,8 +1,23 @@
 import 'material-symbols/outlined.css';
 import '../src/styles/tokens.scss';
+import { setup } from '@storybook/vue3-vite';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { useTheme } from '../src/composables/theme';
 
 const { setTheme } = useTheme();
+
+// Router mínimo só pra `useRouter()`/`useRoute()` não quebrarem em
+// componentes que dependem deles (EForm, EHeader, EInputDate, ESelect, ...).
+// Sem rotas reais registradas — o suficiente pra montar os componentes;
+// navegação de verdade (router.push pra uma rota nomeada) não é o foco aqui.
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/', name: 'home', component: { template: '<div />' } }],
+});
+
+setup((app) => {
+  app.use(router);
+});
 
 /** @type { import('@storybook/vue3-vite').Preview } */
 const preview = {

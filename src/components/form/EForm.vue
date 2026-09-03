@@ -1,47 +1,103 @@
 <script setup>
-import { computed, useAttrs } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, onMounted, ref, useAttrs, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import EHeader from '../misc/EHeader.vue';
+import ECard from '../panel/ECard.vue';
+import ESubHeader from '../misc/ESubHeader.vue';
+import EDivider from '../panel/EDivider.vue';
+import EButton from '../button/EButton.vue';
 
-const emit = defineEmits(["submit", "cancel"]);
+/**
+ * EForm — moldura visual padrão de um formulário CRUD: cabeçalho opcional
+ * (EHeader), corpo em ECard (que já cuida do `loading` — enquanto `true`,
+ * esconde o conteúdo e o rodapé, mostrando um spinner no lugar; então não
+ * precisa desabilitar cada campo manualmente durante o submit) e um
+ * rodapé com os botões de cancelar/confirmar, ou um slot `#footer`
+ * customizado.
+ *
+ * Renderiza um `<form>` nativo: pressionar Enter num campo de texto já
+ * submete o formulário (o botão de confirmar é `native-type="submit"`),
+ * sem precisar de nenhum código a mais para isso. Ao montar (ou assim que
+ * `loading` vira `false`), o foco vai automaticamente para o primeiro
+ * campo (`input`/`select`/`textarea`) dentro do card.
+ *
+ * Combine com `useForm()` (src/composables/form.js): passe `:loading` e
+ * escute `@submit`/`@cancel` do que o composable retorna.
+ *
+ * @example
+ * <EForm :loading="loading" :form-title="title" @submit="onSubmit" @cancel="onCancel">
+ *   <EInputText id="nome" label="Nome" v-model="form.nome" :error="errors?.nome" />
+ * </EForm>
+ */
+const emit = defineEmits(['submit', 'cancel']);
 
 const props = defineProps({
+  /** Remove o fundo/borda/sombra do ECard interno. */
   transparent: Boolean,
+
+  /** Esconde o título do formulário (ESubHeader) mesmo que `formTitle` seja passado. */
   hideTitle: Boolean,
+
+  /** Título exibido no topo do corpo do formulário (ESubHeader). */
   formTitle: String,
+
+  /** Esconde o rodapé padrão (linha divisória + botões cancelar/confirmar). Ignorado se o slot `#footer` for usado. */
   hideFotter: Boolean,
+
+  /** Texto do botão de confirmar. */
   saveButtonLabel: {
     type: String,
-    default: "Salvar",
+    default: 'Salvar',
   },
+
+  /** Enquanto `true`, o ECard interno esconde o conteúdo/rodapé e mostra um spinner. */
   loading: Boolean,
+
+  /** Estado do formulário — `"VIEW"` troca o botão de cancelar para "Sair" e esconde o de confirmar. */
   state: String,
+
+  /** Props do EHeader (title, subTitle, section, withBackLink, goBack, createRoute, params, buttonLabel, createPermission). Se não for passado, o EHeader não é exibido. */
   header: Object,
 });
 
-const VIEW_STATE = "VIEW";
+const VIEW_STATE = 'VIEW';
 
 const attrs = useAttrs();
 const router = useRouter();
-const crudStore = useCrudStore();
+const rootRef = ref(null);
 
 const isView = computed(() => props.state === VIEW_STATE);
 
-const cancelButtonLabel = computed(() => (isView.value ? "Sair" : "Cancelar"));
+const cancelButtonLabel = computed(() => (isView.value ? 'Sair' : 'Cancelar'));
 
 const showConfirmButton = computed(() => !isView.value);
 
 function handleCancel() {
-  if (typeof attrs.onCancel === "Function") {
-    emit("cancel");
+  if (typeof attrs.onCancel === 'function') {
+    emit('cancel');
     return;
   }
 
   router.back();
 }
+
+function focusFirstField() {
+  nextTick(() => {
+    rootRef.value?.querySelector('input, select, textarea')?.focus();
+  });
+}
+
+onMounted(() => {
+  if (!props.loading) focusFirstField();
+});
+
+watch(() => props.loading, (loading, wasLoading) => {
+  if (wasLoading && !loading) focusFirstField();
+});
 </script>
 
 <template>
-  <section class="form">
+  <form ref="rootRef" class="e-form" @submit.prevent="emit('submit')">
     <EHeader
       v-if="header"
       :title="header.title"
@@ -55,12 +111,7 @@ function handleCancel() {
       :go-back="header.goBack"
     />
 
-    <ECard
-      v-focusNextOnEnter
-      v-focusFirstOnLoad
-      :loading="loading"
-      :transparent="transparent"
-    >
+    <ECard :loading="loading" :transparent="transparent">
       <ESubHeader v-if="!hideTitle" :title="formTitle" />
 
       <slot />
@@ -72,7 +123,7 @@ function handleCancel() {
           <slot name="footer" />
         </div>
 
-        <div v-else class="form-footer">
+        <div v-else class="e-form__footer">
           <EButton
             id="btn_form_cancel"
             :label="cancelButtonLabel"
@@ -80,17 +131,28 @@ function handleCancel() {
             outlined
             @click="handleCancel"
           />
-          <EButton 
+          <EButton
             v-if="showConfirmButton"
             id="btn_form_confirm"
+            native-type="submit"
             :label="saveButtonLabel"
-            :disabled="crudStore.getDisabledForm === true"
-            @click="emit('submit')"
           />
         </div>
       </template>
     </ECard>
-  </section>
+  </form>
 </template>
 
-<style lang="scss"></style>
+<style lang="scss" scoped>
+.e-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-space-4);
+}
+
+.e-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e-space-3);
+}
+</style>

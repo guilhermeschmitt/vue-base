@@ -126,6 +126,19 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  /**
+   * Atributo `type` nativo do `<button>` HTML — não confundir com a prop
+   * `type` (essa é a cor/estilo). Use `"submit"` para o botão de confirmar
+   * de um `<form>` (dispara o submit nativo, incluindo via Enter em um
+   * campo de texto do formulário, sem precisar de `@click`).
+   * @values 'button' | 'submit' | 'reset'
+   */
+  nativeType: {
+    type: String,
+    default: 'button',
+    validator: (value) => ['button', 'submit', 'reset'].includes(value),
+  },
 });
 
 /** Emitido ao clicar no botão. Não é emitido quando `disabled` ou `loading` são `true`. */
@@ -141,7 +154,7 @@ function handleClick(event) {
 
 <template>
   <button
-    type="button"
+    :type="nativeType"
     class="e-button"
     :class="[
       `e-button--type-${type}`,

@@ -36,7 +36,7 @@ export function useForm({
       return window.close();
     }
 
-    if (state.value === "VIEW") {
+    if (!state.value === "VIEW") {
       //MODAL PARA CONFIRMAR SE QUER SAIR
     } else {
       goBack();

@@ -1,11 +1,20 @@
 <script setup>
-
+/**
+ * EDivider — linha horizontal separadora, usando os tokens da lib.
+ *
+ * @example
+ * <EDivider />
+ */
 </script>
 
 <template>
-  EDivider
+  <hr class="e-divider" />
 </template>
 
-<style lang="scss">
-    // margin: 0px;
-</style>    
+<style lang="scss" scoped>
+.e-divider {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--e-color-border);
+}
+</style>
