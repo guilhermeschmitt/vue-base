@@ -1,0 +1,27 @@
+// Breakpoints do grid (ERow/ECol) e de qualquer outro CSS da lib que precise
+// de media query.
+//
+// Diferente do resto de src/styles/tokens.scss, isso NÃO pode ser uma CSS
+// custom property em tempo de execução — a condição de um `@media` precisa
+// ser um valor estático conhecido em tempo de build (`@media (min-width:
+// var(--e-breakpoint-md))` não é válido CSS), então aqui é mesmo uma
+// variável SCSS. Uma app hospedeira não consegue sobrescrever isso redefinindo
+// um token em `:root` como faz com o resto da paleta — só recompilando a lib
+// com um valor diferente.
+//
+// Valores iguais aos breakpoints padrão do Bootstrap 5.
+@use 'sass:map';
+
+$e-breakpoints: (
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1200px,
+  xxl: 1400px,
+);
+
+@mixin e-breakpoint-up($name) {
+  @media (min-width: map.get($e-breakpoints, $name)) {
+    @content;
+  }
+}
