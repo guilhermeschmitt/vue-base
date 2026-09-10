@@ -9,10 +9,6 @@ export default class ApiService {
     this.setConfig();
   }
 
-  config() {
-    return {};
-  }
-
   setConfig() {
     this._config = this.config();
     this._request = HttpRequest(this.resource, this.baseURL, this.params);

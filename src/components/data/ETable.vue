@@ -87,21 +87,21 @@ const props = defineProps({
     default: false,
   },
 
-  /** Permissão (já resolvida) para o botão de visualizar. */
+  /** Permissão para o botão de visualizar — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. Só repassada pro `EViewButton`, ver lá. */
   viewPermission: {
-    type: Boolean,
+    type: [Boolean, String, Array],
     default: true,
   },
 
-  /** Permissão (já resolvida) para o botão de editar. */
+  /** Permissão para o botão de editar — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. Só repassada pro `EEditButton`, ver lá. */
   editPermission: {
-    type: Boolean,
+    type: [Boolean, String, Array],
     default: true,
   },
 
-  /** Permissão (já resolvida) para o botão de excluir. */
+  /** Permissão para o botão de excluir — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. Só repassada pro `EDeleteButton`, ver lá. */
   deletePermission: {
-    type: Boolean,
+    type: [Boolean, String, Array],
     default: true,
   },
 

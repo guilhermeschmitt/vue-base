@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import EButton from './EButton.vue';
 import { useModal } from '../../composables/modal';
+import { usePermission } from '../../composables/permission';
 
 /**
  * EDeleteButton — botão de ação "excluir" para linhas de tabela (ver
@@ -12,11 +13,12 @@ import { useModal } from '../../composables/modal';
  * `service.deleteRecord(id)` e recarregar a coleção — é isso que o `ETable`
  * já faz sozinho quando `EDeleteButton` é o botão padrão da coluna de ações).
  *
- * `permission` precisa vir já resolvida como booleano por quem usa o
- * componente (mesmo padrão do `createPermission` do `EHeader`).
+ * `permission` aceita um booleano já resolvido (mesmo padrão do
+ * `createPermission` do `EHeader`) ou uma permissão por chave (string/array),
+ * checada via `usePermission().hasPermission(...)`.
  *
  * @example
- * <EDeleteButton :id="item.id" :permission="hasPermission" @confirm="onDeleteRecord" />
+ * <EDeleteButton :id="item.id" permission="DELETE_USER" @confirm="onDeleteRecord" />
  */
 const props = defineProps({
   /** Id do registro, repassado no evento `confirm`. */
@@ -37,9 +39,9 @@ const props = defineProps({
     default: 'Essa ação não pode ser desfeita.',
   },
 
-  /** Permissão (já resolvida) para usar o botão — quando `false`, fica desabilitado. */
+  /** Permissão pra usar o botão — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. Quando resolve pra `false`, fica desabilitado. */
   permission: {
-    type: Boolean,
+    type: [Boolean, String, Array],
     default: true,
   },
 
@@ -60,7 +62,8 @@ const props = defineProps({
 const emit = defineEmits(['confirm']);
 
 const modal = useModal();
-const isDisabled = computed(() => props.disabled || !props.permission);
+const { hasPermission } = usePermission();
+const isDisabled = computed(() => props.disabled || !hasPermission(props.permission));
 
 function handleClick() {
   modal.onDelete({

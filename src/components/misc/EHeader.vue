@@ -1,22 +1,23 @@
 <script setup>
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import EButton from '../button/EButton.vue';
 import EIcon from '../icon/EIcon.vue';
+import { usePermission } from '../../composables/permission';
 
 /**
  * EHeader — cabeçalho de página: título/sub-título, link opcional de
  * voltar, e um botão opcional de "criar novo" que navega para uma rota
  * nomeada.
  *
- * `createPermission` precisa já vir resolvido como booleano por quem usa o
- * componente — ainda não existe um mecanismo de autenticação/permissões
- * global na lib de onde o EHeader possa checar sozinho as permissões do
- * usuário atual (ver `src/router/checkPermissions.js`, que hoje não tem de
- * onde puxar `permissions`/`clientUf`). Até isso existir, passe o
- * resultado já calculado (ex.: `:create-permission="checkPermissions(...)"`).
+ * `createPermission` aceita um booleano já resolvido (passa direto) ou uma
+ * permissão por chave — string ou array de strings, checada via
+ * `usePermission().hasPermission(...)` contra o que foi passado em
+ * `Core.init(app, router, { permissions, clientUf })` (ver
+ * `src/composables/permission.js`).
  *
  * @example
- * <EHeader title="Usuários" with-back-link create-route="users.list.create" button-label="Novo usuário" />
+ * <EHeader title="Usuários" with-back-link create-route="users.list.create" button-label="Novo usuário" create-permission="CREATE_USER" />
  */
 const props = defineProps({
   /** Título principal. */
@@ -67,14 +68,17 @@ const props = defineProps({
     default: 'Adicionar',
   },
 
-  /** Permissão (já resolvida) para exibir o botão de "criar novo". Ver nota acima. */
+  /** Permissão para exibir o botão de "criar novo" — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. */
   createPermission: {
-    type: Boolean,
+    type: [Boolean, String, Array],
     default: true,
   },
 });
 
 const router = useRouter();
+const { hasPermission } = usePermission();
+
+const resolvedCreatePermission = computed(() => hasPermission(props.createPermission));
 
 function handleBack() {
   if (props.goBack) {
@@ -111,7 +115,7 @@ function handleCreate() {
       </div>
     </div>
 
-    <EButton v-if="createRoute && createPermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
+    <EButton v-if="createRoute && resolvedCreatePermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
   </div>
 </template>
 

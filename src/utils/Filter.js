@@ -277,4 +277,5 @@ const Filter = class {
   }
 };
 
+export { FILTER_TYPE };
 export default Filter;

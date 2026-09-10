@@ -3,12 +3,12 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./dist/my-vue-core.umd.js",
+  "main": "./dist/my-vue-core.umd.cjs",
   "module": "./dist/my-vue-core.js",
   "exports": {
     ".": {
       "import": "./dist/my-vue-core.js",
-      "require": "./dist/my-vue-core.umd.js"
+      "require": "./dist/my-vue-core.umd.cjs"
     },
     "./style.css": "./dist/my-vue-core.css",
     "./icons.css": "./dist/icons/material-symbols-outlined.css"

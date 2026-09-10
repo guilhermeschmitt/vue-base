@@ -4,6 +4,8 @@ import { useTheme } from "./theme";
 import { useModal } from "./modal";
 import { useToast } from "./toast";
 import { useTable } from "./table";
+import { useAppInfo } from "./appInfo";
+import { usePermission } from "./permission";
 
 export default {
     useForm,
@@ -12,4 +14,6 @@ export default {
     useModal,
     useToast,
     useTable,
+    useAppInfo,
+    usePermission,
 }

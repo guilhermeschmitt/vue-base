@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 const STORAGE_KEY = "e-theme";
 const THEMES = ["light", "dark", "system"];
@@ -28,6 +28,21 @@ function getSystemTheme() {
 const theme = ref(getStoredTheme());
 applyTheme(theme.value);
 
+// Reflete a preferência de SO em tempo real (não só na primeira leitura) —
+// necessário pra qualquer UI que precise saber a aparência *resolvida*
+// (claro/escuro de fato na tela) mesmo quando `theme.value` é "system".
+const systemPrefersDark = ref(getSystemTheme() === "dark");
+
+if (typeof window !== "undefined") {
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", (event) => {
+      systemPrefersDark.value = event.matches;
+    });
+}
+
+const resolvedTheme = computed(() => (theme.value === "system" ? (systemPrefersDark.value ? "dark" : "light") : theme.value));
+
 function setTheme(value) {
   if (!THEMES.includes(value)) return;
 
@@ -47,6 +62,7 @@ function toggleTheme() {
 export function useTheme() {
   return {
     theme,
+    resolvedTheme,
     setTheme,
     toggleTheme,
   };
