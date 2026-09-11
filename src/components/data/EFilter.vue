@@ -75,7 +75,6 @@ defineEmits(['search', 'clear']);
   background: var(--e-color-surface);
   border: 1px solid var(--e-color-border);
   border-radius: var(--e-radius-lg);
-  overflow: hidden;
 }
 
 .e-filter__toggle {
@@ -85,6 +84,7 @@ defineEmits(['search', 'clear']);
   justify-content: center;
   width: 64px;
   border: none;
+  border-radius: var(--e-radius-lg) 0 0 var(--e-radius-lg);
   background: var(--e-color-text);
   color: var(--e-color-primary);
   cursor: pointer;

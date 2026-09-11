@@ -1,18 +1,28 @@
-import { computed, ref, unref } from "vue";
+import { computed, ref, unref, watch } from "vue";
 
 export function useValidation({ schema, data, additionalContext } = {}) {
   const errors = ref({});
   const isValid = computed(() => Object.keys(errors.value).length === 0);
 
+  // Fica `true` assim que `validate()` roda pela primeira vez (sucesso ou
+  // falha, não importa) — é o que liga a revalidação automática do watcher
+  // abaixo. `clearErrors()` volta com `false` (ex.: `useForm.reset()`), pra
+  // um formulário recém-resetado não ficar revalidando a cada tecla antes
+  // do usuário sequer tentar salvar uma vez.
+  const validated = ref(false);
+
   function clearErrors() {
     errors.value = {};
+    validated.value = false;
   }
 
   async function validate() {
+    validated.value = true;
+
     const yupSchema = unref(schema);
 
     if (!yupSchema) {
-      clearErrors();
+      errors.value = {};
       return true;
     }
 
@@ -22,7 +32,7 @@ export function useValidation({ schema, data, additionalContext } = {}) {
         context: unref(additionalContext),
       });
 
-      clearErrors();
+      errors.value = {};
       return true;
     } catch (error) {
       const fieldErrors = {};
@@ -41,6 +51,19 @@ export function useValidation({ schema, data, additionalContext } = {}) {
       return false;
     }
   }
+
+  // Antes da primeira tentativa (`validated` ainda `false`), editar os
+  // campos não faz nada — só o clique em salvar valida. Depois da primeira
+  // tentativa (com erro ou não), qualquer alteração revalida sozinha, então
+  // um erro já exibido some assim que o campo é corrigido, sem precisar
+  // clicar em salvar de novo.
+  watch(
+    () => unref(data),
+    () => {
+      if (validated.value) validate();
+    },
+    { deep: true },
+  );
 
   return {
     validate,

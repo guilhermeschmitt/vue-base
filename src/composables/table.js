@@ -2,8 +2,59 @@ import { reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { isDate, isFunction } from "lodash";
 import { formatDate } from "../utils/formatDate";
+import { useToast } from "./toast";
 
 const PAGE_SIZE_OPTIONS = [{ value: 10 }, { value: 25 }, { value: 50 }, { value: 100 }];
+
+// Um campo "vazio" pode ser string/number/boolean/Date (null/undefined/"")
+// ou um range (`[Date, Date]`, ex. EInputDate com `range`) — nesse caso só
+// conta como vazio se o array estiver vazio OU todo mundo dentro dele
+// também estiver vazio (as duas pontas de um range em branco).
+function isFilterFieldEmpty(value) {
+  if (Array.isArray(value)) {
+    return value.length === 0 || value.every((item) => item === null || item === undefined || item === "");
+  }
+
+  return value === null || value === undefined || value === "";
+}
+
+// Serializa o `value` de um campo de filtro pra guardar na query string —
+// Date vira "YYYY-MM-DD" (mesmo formato que `setParams`/`coerceFilterValue`
+// espera de volta), range (array) vira cada ponta serializada separada por
+// vírgula (ex. "2024-01-01,2024-01-31").
+function serializeFilterValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => (isDate(item) ? formatDate(item, "YYYY-MM-DD") : item)).join(",");
+  }
+
+  return isDate(value) ? formatDate(value, "YYYY-MM-DD") : value;
+}
+
+function parseDateParam(value) {
+  if (!value) return null;
+
+  const parsed = new Date(`${value}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+// A query string só guarda string — pra restaurar um filtro booleano/número/
+// data com o tipo certo (e não uma string "true"/"5" que nunca bate em
+// comparação estrita, ex. `ESelect`/`EBooleanSelect`), o campo do filtro
+// precisa declarar seu `type` (ver `setParams` e o JSDoc de `useTable`).
+function coerceFilterValue(rawValue, type) {
+  switch (type) {
+    case "boolean":
+      return rawValue === "true";
+    case "number":
+      return rawValue === "" ? null : Number(rawValue);
+    case "date":
+      return parseDateParam(rawValue);
+    case "dateRange":
+      return rawValue.split(",").map(parseDateParam);
+    default:
+      return rawValue;
+  }
+}
 
 /**
  * useTable — estado e ações de uma coleção paginada/ordenável/filtrável,
@@ -20,6 +71,7 @@ const PAGE_SIZE_OPTIONS = [{ value: 10 }, { value: 25 }, { value: 50 }, { value:
 export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteRecord: onDeleteRecordProp = null } = {}, { service, stateful = true } = {}) {
   const route = useRoute();
   const router = useRouter();
+  const toast = useToast();
 
   const loading = ref(false);
   const loadingPdf = ref(false);
@@ -40,7 +92,26 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
   function areFiltersEmpty(currentFilters) {
     if (!currentFilters || Object.keys(currentFilters).length === 0) return true;
 
-    return Object.values(currentFilters).every(({ value } = {}) => !value);
+    return Object.values(currentFilters).every((filter) => isFilterFieldEmpty(filter?.value));
+  }
+
+  // Regra padrão do EFilter/ETable: clicar em "Buscar" sem nenhum campo
+  // preenchido não faz requisição nenhuma (`reason: "empty"`). Além disso,
+  // qualquer campo do form do filtro marcado com `required: true` (ex.:
+  // `ativo: { value: null, condition: FILTER_TYPE.EQUAL, required: true }`)
+  // também bloqueia a busca enquanto estiver vazio, mesmo com outros campos
+  // preenchidos (`reason: "required"`, com `missingRequired` listando as
+  // chaves faltando).
+  function validateFilters(currentFilters) {
+    if (areFiltersEmpty(currentFilters)) {
+      return { valid: false, reason: "empty", missingRequired: [] };
+    }
+
+    const missingRequired = Object.entries(currentFilters || {})
+      .filter(([, filter]) => filter?.required && isFilterFieldEmpty(filter?.value))
+      .map(([field]) => field);
+
+    return { valid: missingRequired.length === 0, reason: missingRequired.length > 0 ? "required" : null, missingRequired };
   }
 
   async function loadCollection() {
@@ -104,8 +175,8 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
 
     if (filters.value) {
       const search = Object.entries(filters.value)
-        .filter(([, filterValue]) => filterValue?.value)
-        .map(([field, filterValue]) => `${field}=${isDate(filterValue.value) ? formatDate(filterValue.value, "YYYY-MM-DD") : filterValue.value}`);
+        .filter(([, filter]) => !isFilterFieldEmpty(filter?.value))
+        .map(([field, filter]) => `${field}=${serializeFilterValue(filter.value)}`);
 
       if (search.length > 0) {
         query.search = encodeURIComponent(search.join(" and "));
@@ -115,6 +186,11 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
     router.replace({ query });
   }
 
+  // Restaura os filtros da query string (F5, ou voltar pra tela por trás).
+  // A query string só tem string — cada campo do form do filtro pode
+  // declarar `type: 'boolean' | 'number' | 'date' | 'dateRange'` (ver
+  // `coerceFilterValue` acima) pra restaurar com o tipo certo; sem `type`,
+  // o valor volta como string mesmo (padrão de sempre, serve pra texto).
   function setParams(filterValue) {
     if (filterValue) filters.value = filterValue;
 
@@ -129,8 +205,9 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
       decodeURIComponent(search)
         .split(" and ")
         .forEach((entry) => {
-          const [field, value] = entry.split("=");
-          if (filters.value[field]) filters.value[field].value = value;
+          const [field, rawValue] = entry.split("=");
+          const filter = filters.value[field];
+          if (filter) filter.value = coerceFilterValue(rawValue, filter.type);
         });
     }
   }
@@ -177,9 +254,14 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
       } else {
         await service.deleteRecord(id);
       }
+    } catch (error) {
+      toast.error("Não foi possível excluir o registro.");
+      return;
     } finally {
       loading.value = false;
     }
+
+    toast.success("Registro excluído com sucesso.");
 
     const results = await loadCollection();
 
@@ -225,6 +307,7 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
     onDeleteRecord,
     setParams,
     setLoading,
+    validateFilters,
     downloadExcel,
     downloadPdf,
   };

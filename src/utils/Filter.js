@@ -277,5 +277,23 @@ const Filter = class {
   }
 };
 
-export { FILTER_TYPE };
+// Reseta o `form` de um componente de filtro (o objeto exposto via
+// `defineExpose({ form })` pro ETable, cada chave `{ value, condition, ... }`)
+// de volta pro estado vazio — usado no `clear()` que o ETable chama ao
+// clicar em "Limpar" (ver JSDoc de `filterComponent` em `ETable.vue`). O
+// tipo "vazio" certo (`''`/`null`/`[]`) é inferido do valor ATUAL de cada
+// campo (que, nesse ponto, ainda está preenchido) — string vira `''`,
+// array (range) vira `[]`, qualquer outra coisa (boolean/number/Date) vira
+// `null`.
+function resetFilterForm(form) {
+  Object.values(form || {}).forEach((filter) => {
+    if (!filter || !("value" in filter)) return;
+
+    if (Array.isArray(filter.value)) filter.value = [];
+    else if (typeof filter.value === "string") filter.value = "";
+    else filter.value = null;
+  });
+}
+
+export { FILTER_TYPE, resetFilterForm };
 export default Filter;

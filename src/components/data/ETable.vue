@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useTable } from '../../composables/table';
+import { useToast } from '../../composables/toast';
 import { currencyFormatter } from '../../utils/currencyFormatter';
 import EHeader from '../misc/EHeader.vue';
 import ESubHeader from '../misc/ESubHeader.vue';
@@ -311,7 +312,30 @@ const props = defineProps({
 
   // ---- filtro ----
 
-  /** Componente com os campos de filtro (renderizado dentro do `EFilter`). Se não for passado, o `EFilter` não é renderizado. */
+  /**
+   * Componente com os campos de filtro (renderizado dentro do `EFilter`). Se não for passado, o `EFilter` não é renderizado.
+   *
+   * Precisa expor, via `defineExpose`:
+   * - `form` — objeto reativo com uma chave por campo, cada uma `{ value, condition, required?, type? }` (mesmo formato consumido por `Filter.fromObject`). `required: true` bloqueia o "Buscar" enquanto esse campo estiver vazio (ver `requireFilledFilter`); `type: 'boolean' | 'number' | 'date' | 'dateRange'` é opcional e só importa pra restaurar o valor certo da query string (F5) — sem `type`, o valor volta como string (padrão, serve pra texto).
+   * - `clear` — função que reseta `form` de volta pro estado vazio (ex.: usando `resetFilterForm(form)`, exportado pela lib) — chamada pelo botão "Limpar" do `EFilter` antes de recarregar a lista sem filtro.
+   *
+   * @example
+   * ```js
+   * // MeuFiltro.vue
+   * import { FILTER_TYPE, resetFilterForm } from '@guilherme/vue-base';
+   *
+   * const form = reactive({
+   *   nome: { value: '', condition: FILTER_TYPE.CONTAINS },
+   *   ativo: { value: null, condition: FILTER_TYPE.EQUAL, type: 'boolean' },
+   * });
+   *
+   * function clear() {
+   *   resetFilterForm(form);
+   * }
+   *
+   * defineExpose({ form, clear });
+   * ```
+   */
   filterComponent: {
     type: [String, Object],
     default: null,
@@ -325,6 +349,12 @@ const props = defineProps({
 
   /** Estado inicial (expandido/recolhido) do `EFilter`. */
   filterExpanded: {
+    type: Boolean,
+    default: true,
+  },
+
+  /** Exige pelo menos um campo do filtro preenchido pra buscar (e qualquer campo marcado `required: true` no form do filtro) — bloqueia o clique em "Buscar" com um toast em vez de fazer a requisição. */
+  requireFilledFilter: {
     type: Boolean,
     default: true,
   },
@@ -372,6 +402,8 @@ const props = defineProps({
 
 const emit = defineEmits(['selection-change', 'pdf', 'csv', 'row-reorder']);
 
+const toast = useToast();
+
 const {
   filtered,
   collection,
@@ -389,6 +421,7 @@ const {
   onDeleteRecord: handleDeleteRecord,
   setParams,
   setLoading,
+  validateFilters,
   downloadExcel,
   downloadPdf,
 } = useTable(
@@ -522,10 +555,25 @@ function resolveField(item, fieldPath) {
 
 function handleSearch() {
   const filterValue = filterRef.value?.form;
+
+  if (props.requireFilledFilter) {
+    const validation = validateFilters(filterValue);
+
+    if (!validation.valid) {
+      toast.error(
+        validation.reason === 'required'
+          ? 'Preencha os filtros obrigatórios para buscar.'
+          : 'Preencha pelo menos um filtro para buscar.',
+      );
+      return;
+    }
+  }
+
   onFilter(filterValue, true);
 }
 
 function handleClearFilters() {
+  filterRef.value?.clear?.();
   const filterValue = filterRef.value?.form;
   onFilter(filterValue, false, { clearSort: props.clearSortOnClearFilters });
 }

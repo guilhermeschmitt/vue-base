@@ -164,6 +164,55 @@ function formatNumber(value) {
   return `${props.prefix}${formatter.value.format(value)}${props.suffix}`;
 }
 
+const NUMERIC_PART_TYPES = new Set(['integer', 'group', 'decimal', 'fraction']);
+
+// Formatação "ao vivo" pra cada tecla digitada — diferente de `formatNumber`
+// (que sempre arredonda/completa pro número de casas decimais configurado,
+// usado no blur/mount/sync externo). Se essa aqui reformatasse com
+// `formatter.value.format(numero)` a cada tecla, digitar a vírgula decimal
+// (ex.: "99,") reformataria pra "99" só — o valor numérico interpretado
+// ainda não tem casas decimais, então o formatador "final" descartaria a
+// vírgula que acabou de ser digitada, quebrando a digitação de qualquer
+// decimal daí pra frente (o próximo dígito grudaria em "99" virando "999").
+// Em vez disso, aqui só agrupa os milhares e preserva exatamente o que foi
+// digitado depois da vírgula (sem arredondar/completar) — usa
+// `formatToParts(0)` como "molde" pra reaproveitar símbolo de moeda/posição/
+// espaçamento do locale sem precisar hardcodar isso.
+function buildLiveDisplay(rawValue) {
+  const isNegative = /-/.test(rawValue);
+  const cleaned = rawValue.replace(/[^0-9,]/g, '');
+  const commaIndex = cleaned.indexOf(',');
+  const hasComma = commaIndex !== -1;
+
+  const rawIntDigits = hasComma ? cleaned.slice(0, commaIndex) : cleaned;
+  const intDigits = rawIntDigits.replace(/^0+(?=\d)/, '') || '0';
+  const decDigits = hasComma
+    ? cleaned.slice(commaIndex + 1).replace(/,/g, '').slice(0, Math.max(props.maxFractionDigits, 0))
+    : '';
+
+  const groupedInt = props.useGrouping ? intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : intDigits;
+
+  let numberString = groupedInt;
+  if (hasComma && props.maxFractionDigits > 0) numberString += `,${decDigits}`;
+
+  let inserted = false;
+  let result = '';
+
+  formatter.value.formatToParts(0).forEach((part) => {
+    if (NUMERIC_PART_TYPES.has(part.type)) {
+      if (!inserted) {
+        result += (isNegative ? '-' : '') + numberString;
+        inserted = true;
+      }
+      return;
+    }
+
+    result += part.value;
+  });
+
+  return `${props.prefix}${result}${props.suffix}`;
+}
+
 function parseNumber(raw) {
   if (raw === null || raw === undefined || raw === '') return null;
 
@@ -242,7 +291,7 @@ function onInput(event) {
 
   const digitsBeforeCursor = countDigitsBefore(rawValue, cursorPos);
   const numericValue = parseNumber(rawValue);
-  const displayValue = formatNumber(numericValue);
+  const displayValue = buildLiveDisplay(rawValue);
 
   el.value = displayValue;
 

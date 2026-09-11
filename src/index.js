@@ -3,7 +3,7 @@ import * as yup from 'yup';
 import Core  from './Core';
 import crudRoute from './router/createCrudRoute';
 import checkPermissions from './router/checkPermissions';
-import { FILTER_TYPE } from './utils/Filter';
+import { FILTER_TYPE, resetFilterForm } from './utils/Filter';
 import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
 import { documentFormatter } from './utils/documentFormatter';
@@ -22,6 +22,7 @@ export {
   checkPermissions,
   FILTER_TYPE,
   Filter,
+  resetFilterForm,
   currencyFormatter,
   documentFormatter,
   isValidCPF,
