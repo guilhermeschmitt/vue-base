@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
@@ -13,14 +13,26 @@ defineOptions({ inheritAttrs: false });
  * model independente (`v-model:show`) — se você não passar `v-model:show`,
  * o componente controla isso sozinho a partir do clique no ícone de olho.
  *
- * Use o slot `#extra` para conteúdo livre embaixo do campo (lista de
- * requisitos de senha, barra de força, etc.) — o componente não calcula
- * força/requisitos, só te dá o espaço pra colocar o que quiser ali.
+ * Dois jeitos de mostrar requisito/força de senha, o componente não calcula
+ * nada disso sozinho, só cede o espaço:
+ * - `#extra` — conteúdo livre **fixo**, sempre visível, embutido no fluxo
+ *   normal logo abaixo do campo (empurra o que vem depois pra baixo).
+ * - `#popover` — conteúdo livre num **popover flutuante**, posicionado por
+ *   cima do que vem depois (não empurra layout). Abre sozinho ao focar o
+ *   campo (ou o botão de olho) e fecha ao sair de todo o componente (clique
+ *   fora ou Tab pra outro campo) — não precisa controlar isso de fora.
  *
- * @example
+ * @example Conteúdo fixo abaixo do campo
  * <EInputPassword id="password" label="Senha" required v-model="form.password" :error="errors?.password">
  *   <template #extra>
  *     <PasswordRequirements :value="form.password" />
+ *   </template>
+ * </EInputPassword>
+ *
+ * @example Popover flutuante (abre no foco, fecha ao sair)
+ * <EInputPassword id="password" label="Senha" required v-model="form.password" :error="errors?.password">
+ *   <template #popover>
+ *     <PasswordStrengthCard :value="form.password" />
  *   </template>
  * </EInputPassword>
  */
@@ -85,42 +97,73 @@ function toggleShow() {
 
 const formDisabled = useFormDisabled();
 const isDisabled = computed(() => props.disabled || formDisabled.value);
+
+const rootRef = ref(null);
+const popoverOpen = ref(false);
+
+function openPopover() {
+  if (isDisabled.value) return;
+  popoverOpen.value = true;
+}
+
+// Fecha o popover só quando o foco sai do componente inteiro (não do campo
+// em si) — assim clicar no botão de olho, ou em qualquer coisa dentro do
+// próprio slot #popover, não fecha por engano. `relatedTarget` é o elemento
+// que vai RECEBER o foco (suportado em focusout, ao contrário de blur).
+function handleFocusOut(event) {
+  const next = event.relatedTarget;
+  if (!next || !rootRef.value?.contains(next)) {
+    popoverOpen.value = false;
+  }
+}
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
-    <template #default="{ describedBy, invalid }">
-      <input
-        :id="id"
-        v-model="model"
-        :type="show ? 'text' : 'password'"
-        :disabled="isDisabled"
-        :aria-describedby="describedBy"
-        :aria-invalid="invalid"
-        style="flex: 1 1 auto; min-width: 0;"
-        v-bind="$attrs"
-      />
+  <div ref="rootRef" class="e-input-password" @focusout="handleFocusOut">
+    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
+      <template #default="{ describedBy, invalid }">
+        <input
+          :id="id"
+          v-model="model"
+          :type="show ? 'text' : 'password'"
+          :disabled="isDisabled"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          style="flex: 1 1 auto; min-width: 0;"
+          v-bind="$attrs"
+          @focus="openPopover"
+        />
 
-      <button
-        v-if="showToggle"
-        type="button"
-        class="e-input-password__toggle"
-        :disabled="isDisabled"
-        :aria-label="show ? 'Ocultar senha' : 'Mostrar senha'"
-        :aria-pressed="show"
-        @click="toggleShow"
-      >
-        <EIcon :icon="show ? 'visibility_off' : 'visibility'" size="small" />
-      </button>
-    </template>
-  </EInputWrapper>
+        <button
+          v-if="showToggle"
+          type="button"
+          class="e-input-password__toggle"
+          :disabled="isDisabled"
+          :aria-label="show ? 'Ocultar senha' : 'Mostrar senha'"
+          :aria-pressed="show"
+          @click="toggleShow"
+        >
+          <EIcon :icon="show ? 'visibility_off' : 'visibility'" size="small" />
+        </button>
+      </template>
+    </EInputWrapper>
 
-  <div v-if="$slots.extra" class="e-input-password__extra">
-    <slot name="extra" />
+    <div v-if="$slots.popover && popoverOpen" class="e-input-password__popover">
+      <span class="e-input-password__popover-arrow" />
+      <slot name="popover" />
+    </div>
+
+    <div v-if="$slots.extra" class="e-input-password__extra">
+      <slot name="extra" />
+    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
+.e-input-password {
+  position: relative;
+}
+
 .e-input-password__toggle {
   display: inline-flex;
   align-items: center;
@@ -141,6 +184,31 @@ const isDisabled = computed(() => props.disabled || formDisabled.value);
     outline-offset: 2px;
     border-radius: var(--e-radius-sm);
   }
+}
+
+.e-input-password__popover {
+  position: absolute;
+  top: calc(100% + var(--e-space-3));
+  left: 0;
+  right: 0;
+  z-index: var(--e-z-dropdown);
+  background: var(--e-color-surface);
+  border: 1px solid var(--e-color-border);
+  border-radius: var(--e-radius-md);
+  box-shadow: var(--e-shadow-lg);
+  padding: var(--e-space-4);
+}
+
+.e-input-password__popover-arrow {
+  position: absolute;
+  top: -6px;
+  left: var(--e-space-4);
+  width: 12px;
+  height: 12px;
+  background: var(--e-color-surface);
+  border-left: 1px solid var(--e-color-border);
+  border-top: 1px solid var(--e-color-border);
+  transform: rotate(45deg);
 }
 
 .e-input-password__extra {
