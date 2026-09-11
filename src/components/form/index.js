@@ -1,4 +1,5 @@
 import EForm from './EForm.vue';
+import EStepper from './EStepper.vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EInputText from './EInputText.vue';
 import EInputPassword from './EInputPassword.vue';
@@ -18,6 +19,7 @@ import EAddress from './EAddress.vue';
 
 export default {
     EForm,
+    EStepper,
     EInputWrapper,
     EInputText,
     EInputPassword,

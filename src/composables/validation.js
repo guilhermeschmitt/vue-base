@@ -1,5 +1,9 @@
 import { computed, ref, unref, watch } from "vue";
 
+function fieldMatchesErrorKey(errorKey, field) {
+  return errorKey === field || errorKey.startsWith(`${field}.`);
+}
+
 export function useValidation({ schema, data, additionalContext } = {}) {
   const errors = ref({});
   const isValid = computed(() => Object.keys(errors.value).length === 0);
@@ -11,13 +15,28 @@ export function useValidation({ schema, data, additionalContext } = {}) {
   // do usuário sequer tentar salvar uma vez.
   const validated = ref(false);
 
+  // Lembra o último `fields` passado pra `validate()` — o watcher abaixo
+  // revalida repetindo esse mesmo subconjunto a cada mudança, em vez de
+  // sempre validar o schema inteiro (ver JSDoc de `validate` abaixo).
+  let lastFields = null;
+
   function clearErrors() {
     errors.value = {};
     validated.value = false;
+    lastFields = null;
   }
 
-  async function validate() {
+  // `fields`, quando passado, restringe a validação só a esses campos de
+  // topo do schema (via `yupSchema.pick(fields)`, do yup) — pensado pra
+  // validar só o step atual de um `EStepper` antes de liberar "Próximo",
+  // sem reprovar campos obrigatórios de outros steps que o usuário ainda
+  // nem viu. Só os erros desses campos são tocados (limpos e repopulados);
+  // erros de outros campos, validados numa chamada anterior, permanecem
+  // intactos. Sem `fields` (chamada normal, ex. no submit final do
+  // `useForm`), valida o schema inteiro, como sempre.
+  async function validate(fields) {
     validated.value = true;
+    lastFields = fields && fields.length ? fields : null;
 
     const yupSchema = unref(schema);
 
@@ -26,16 +45,28 @@ export function useValidation({ schema, data, additionalContext } = {}) {
       return true;
     }
 
+    const targetSchema = lastFields ? yupSchema.pick(lastFields) : yupSchema;
+
+    const withoutTouchedFields = (current) => {
+      if (!lastFields) return {};
+
+      const next = { ...current };
+      Object.keys(next).forEach((key) => {
+        if (lastFields.some((field) => fieldMatchesErrorKey(key, field))) delete next[key];
+      });
+      return next;
+    };
+
     try {
-      await yupSchema.validate(unref(data), {
+      await targetSchema.validate(unref(data), {
         abortEarly: false,
         context: unref(additionalContext),
       });
 
-      errors.value = {};
+      errors.value = withoutTouchedFields(errors.value);
       return true;
     } catch (error) {
-      const fieldErrors = {};
+      const fieldErrors = withoutTouchedFields(errors.value);
 
       if (error.inner && error.inner.length) {
         error.inner.forEach((issue) => {
@@ -54,13 +85,15 @@ export function useValidation({ schema, data, additionalContext } = {}) {
 
   // Antes da primeira tentativa (`validated` ainda `false`), editar os
   // campos não faz nada — só o clique em salvar valida. Depois da primeira
-  // tentativa (com erro ou não), qualquer alteração revalida sozinha, então
-  // um erro já exibido some assim que o campo é corrigido, sem precisar
-  // clicar em salvar de novo.
+  // tentativa (com erro ou não), qualquer alteração revalida sozinha,
+  // repetindo o mesmo `fields` da última chamada (`lastFields` — `undefined`
+  // se a última foi uma validação cheia), então um erro já exibido some
+  // assim que o campo é corrigido, sem precisar clicar em salvar de novo, e
+  // sem validar campos de um step que o usuário ainda nem visitou.
   watch(
     () => unref(data),
     () => {
-      if (validated.value) validate();
+      if (validated.value) validate(lastFields ?? undefined);
     },
     { deep: true },
   );
