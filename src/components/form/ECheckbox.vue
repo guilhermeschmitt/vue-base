@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import ECheckboxBox from './internal/ECheckboxBox.vue';
 import EFieldMessage from './internal/EFieldMessage.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -81,8 +82,11 @@ const checked = computed(() => (props.binary ? !!model.value : model.value === p
 
 const messageId = computed(() => (props.id && (props.error || props.help) ? `${props.id}-message` : undefined));
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 function toggle() {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   if (props.binary) {
     model.value = !model.value;
@@ -94,27 +98,27 @@ function toggle() {
 
 <template>
   <div class="e-checkbox-field">
-    <label class="e-checkbox" :class="{ 'e-checkbox--disabled': disabled }">
+    <label class="e-checkbox" :class="{ 'e-checkbox--disabled': isDisabled }">
       <input
         :id="id"
         type="checkbox"
         class="e-checkbox__input"
         :checked="checked"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :aria-describedby="messageId"
         :aria-invalid="!!error"
         v-bind="$attrs"
         @change="toggle"
       />
 
-      <ECheckboxBox :checked="checked" :disabled="disabled" />
+      <ECheckboxBox :checked="checked" :disabled="isDisabled" />
 
       <span v-if="label" class="e-checkbox__label">
         {{ label }}<span v-if="required" class="e-checkbox__required" aria-hidden="true">*</span>
       </span>
     </label>
 
-    <EFieldMessage :id="id" :error="error" :help="help" :disabled="disabled" />
+    <EFieldMessage :id="id" :error="error" :help="help" :disabled="isDisabled" />
   </div>
 </template>
 

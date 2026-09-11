@@ -1,6 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue';
 import EFieldMessage from './internal/EFieldMessage.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -100,8 +101,11 @@ function isChecked(option) {
   return model.value === getOptionValue(option);
 }
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 function select(option) {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
   model.value = getOptionValue(option);
 }
 
@@ -124,21 +128,21 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
         v-for="(option, index) in options"
         :key="index"
         class="e-radio-group__item"
-        :class="{ 'e-radio-group__item--disabled': disabled }"
+        :class="{ 'e-radio-group__item--disabled': isDisabled }"
       >
         <input
           type="radio"
           class="e-radio-group__input"
           :name="groupName"
           :checked="isChecked(option)"
-          :disabled="disabled"
+          :disabled="isDisabled"
           v-bind="$attrs"
           @change="select(option)"
         />
 
         <span
           class="e-radio-box"
-          :class="{ 'e-radio-box--checked': isChecked(option), 'e-radio-box--disabled': disabled }"
+          :class="{ 'e-radio-box--checked': isChecked(option), 'e-radio-box--disabled': isDisabled }"
         >
           <span v-if="isChecked(option)" class="e-radio-box__dot" />
         </span>
@@ -147,7 +151,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
       </label>
     </div>
 
-    <EFieldMessage :id="id" :error="error" :help="help" :disabled="disabled" />
+    <EFieldMessage :id="id" :error="error" :help="help" :disabled="isDisabled" />
   </div>
 </template>
 

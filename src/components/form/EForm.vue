@@ -6,6 +6,7 @@ import ECard from '../panel/ECard.vue';
 import ESubHeader from '../misc/ESubHeader.vue';
 import EDivider from '../panel/EDivider.vue';
 import EButton from '../button/EButton.vue';
+import { provideFormDisabled } from '../../composables/formDisabled';
 
 /**
  * EForm — moldura visual padrão de um formulário CRUD: cabeçalho opcional
@@ -23,6 +24,10 @@ import EButton from '../button/EButton.vue';
  *
  * Combine com `useForm()` (src/composables/form.js): passe `:loading` e
  * escute `@submit`/`@cancel` do que o composable retorna.
+ *
+ * Qualquer input concreto da lib dentro do slot padrão desabilita sozinho
+ * quando `state` é `"VIEW"` (ver `useFormDisabled()`, `src/composables/formDisabled.js`)
+ * — não precisa de `:disabled="state === 'VIEW'"` em cada campo.
  *
  * @example
  * <EForm :loading="loading" :form-title="title" @submit="onSubmit" @cancel="onCancel">
@@ -67,6 +72,12 @@ const router = useRouter();
 const rootRef = ref(null);
 
 const isView = computed(() => props.state === VIEW_STATE);
+
+// Qualquer input concreto dentro do slot (EInputText, ESelect, ECheckbox, ...)
+// injeta isso (`useFormDisabled()`) e some combinado com a própria prop
+// `disabled` — assim o campo desabilita sozinho em `state === "VIEW"`, sem
+// precisar de `:disabled="state === 'VIEW'"` manual em cada campo.
+provideFormDisabled(isView);
 
 const cancelButtonLabel = computed(() => (isView.value ? 'Sair' : 'Cancelar'));
 

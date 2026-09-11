@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 import {
   applyMask,
   buildDisplay,
@@ -103,6 +104,9 @@ const model = defineModel({
 const inputRef = ref(null);
 const slots = computed(() => parseMask(props.mask));
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 let tokenValues = [];
 
 function emitModel() {
@@ -163,7 +167,7 @@ function onBlur() {
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
@@ -171,7 +175,7 @@ function onBlur() {
         type="text"
         inputmode="text"
         autocomplete="off"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :placeholder="placeholder"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"

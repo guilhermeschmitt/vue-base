@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -142,6 +143,9 @@ const hasSearched = ref(false);
 const queryText = ref('');
 const labelCache = ref(new Map());
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 let debounceTimer = null;
 
 function getOptionLabel(option) {
@@ -206,7 +210,7 @@ onBeforeUnmount(() => {
 });
 
 function open() {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
   isOpen.value = true;
 }
 
@@ -261,7 +265,7 @@ function handleBlur() {
 }
 
 function selectOption(option) {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   const value = getOptionValue(option);
   labelCache.value.set(value, getOptionLabel(option));
@@ -300,6 +304,7 @@ function toggleSelectAll() {
 
 function clear(event) {
   event.stopPropagation();
+  if (isDisabled.value) return;
   model.value = props.multiple ? [] : null;
   queryText.value = '';
   hasSearched.value = false;
@@ -315,7 +320,7 @@ function handleDocumentClick(event) {
 
 <template>
   <div ref="rootRef" class="e-autocomplete" @keydown.esc="close">
-    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
       <template #default="{ describedBy, invalid }">
         <input
           :id="id"
@@ -327,7 +332,7 @@ function handleDocumentClick(event) {
           :aria-expanded="isOpen"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
-          :disabled="disabled"
+          :disabled="isDisabled"
           :placeholder="placeholder"
           style="flex: 1 1 auto; min-width: 0;"
           v-bind="$attrs"
@@ -343,6 +348,7 @@ function handleDocumentClick(event) {
           type="button"
           class="e-autocomplete__clear"
           aria-label="Limpar seleção"
+          :disabled="isDisabled"
           @click="clear"
         >
           <EIcon icon="close" size="small" />

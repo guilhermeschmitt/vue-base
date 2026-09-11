@@ -1,8 +1,9 @@
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import { documentFormatter } from '../../utils/documentFormatter';
 import { countMeaningfulBefore, extractRawChars, positionForMeaningfulCount } from '../../utils/inputMask';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -90,6 +91,9 @@ const model = defineModel({
 
 const inputRef = ref(null);
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 // Só os caracteres "crus" (sem pontuação), letras já maiusculizadas — o
 // mesmo formato que `documentFormatter` espera receber.
 let rawChars = '';
@@ -144,7 +148,7 @@ function onBlur() {
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
@@ -152,7 +156,7 @@ function onBlur() {
         type="text"
         inputmode="text"
         autocomplete="off"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :placeholder="placeholder"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"

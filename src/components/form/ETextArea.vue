@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -71,6 +72,9 @@ const model = defineModel({
 
 const textareaRef = ref(null);
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 // EInputWrapper reseta <textarea> com `all: unset` (:deep()), então essas
 // regras precisam ir como style inline pra vencer de forma garantida —
 // disputar por especificidade/ordem de bundling contra um `:deep()` com a
@@ -101,13 +105,13 @@ onMounted(resize);
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
     <template #default="{ describedBy, invalid }">
       <textarea
         :id="id"
         ref="textareaRef"
         v-model="model"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         :style="textareaStyle"

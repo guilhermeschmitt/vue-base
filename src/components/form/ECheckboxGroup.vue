@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import ECheckboxBox from './internal/ECheckboxBox.vue';
 import EFieldMessage from './internal/EFieldMessage.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -98,8 +99,11 @@ function isChecked(option) {
   return Array.isArray(model.value) && model.value.includes(getOptionValue(option));
 }
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 function toggle(option) {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   const value = getOptionValue(option);
   const current = Array.isArray(model.value) ? [...model.value] : [];
@@ -130,24 +134,24 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
         v-for="(option, index) in options"
         :key="index"
         class="e-checkbox-group__item"
-        :class="{ 'e-checkbox-group__item--disabled': disabled }"
+        :class="{ 'e-checkbox-group__item--disabled': isDisabled }"
       >
         <input
           type="checkbox"
           class="e-checkbox-group__input"
           :checked="isChecked(option)"
-          :disabled="disabled"
+          :disabled="isDisabled"
           v-bind="$attrs"
           @change="toggle(option)"
         />
 
-        <ECheckboxBox :checked="isChecked(option)" :disabled="disabled" />
+        <ECheckboxBox :checked="isChecked(option)" :disabled="isDisabled" />
 
         <span class="e-checkbox-group__item-label">{{ getOptionLabel(option) }}</span>
       </label>
     </div>
 
-    <EFieldMessage :id="id" :error="error" :help="help" :disabled="disabled" />
+    <EFieldMessage :id="id" :error="error" :help="help" :disabled="isDisabled" />
   </div>
 </template>
 

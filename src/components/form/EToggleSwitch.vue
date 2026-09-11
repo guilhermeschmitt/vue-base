@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -79,8 +80,11 @@ const checked = computed(() => (props.binary ? !!model.value : model.value === p
 
 const hasSideLabels = computed(() => !!props.checkLabel || !!props.uncheckLabel);
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 function toggle() {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   if (props.binary) {
     model.value = !model.value;
@@ -91,7 +95,7 @@ function toggle() {
 </script>
 
 <template>
-  <label class="e-toggle" :class="{ 'e-toggle--disabled': disabled }">
+  <label class="e-toggle" :class="{ 'e-toggle--disabled': isDisabled }">
     <span
       v-if="hasSideLabels"
       class="e-toggle__side-label"
@@ -104,7 +108,7 @@ function toggle() {
       role="switch"
       class="e-toggle__input"
       :checked="checked"
-      :disabled="disabled"
+      :disabled="isDisabled"
       :aria-checked="checked"
       v-bind="$attrs"
       @change="toggle"

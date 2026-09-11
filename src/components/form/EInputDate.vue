@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
 import { formatDisplayDate, parseDisplayDate } from '../../utils/dateDisplayFormat';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -91,6 +92,9 @@ const isOpen = ref(false);
 const typedText = ref('');
 const viewDate = ref(startOfMonth(new Date()));
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 const WEEK_DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 function startOfMonth(date) {
@@ -177,7 +181,7 @@ const calendarDays = computed(() => {
 });
 
 function open() {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   const { start } = selection.value;
   viewDate.value = startOfMonth(start || new Date());
@@ -280,7 +284,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="e-input-date">
-    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
       <template #default="{ describedBy, invalid }">
         <input
           :id="id"
@@ -289,7 +293,7 @@ onBeforeUnmount(() => {
           type="text"
           autocomplete="off"
           :placeholder="range ? `${dateFormat} - ${dateFormat}` : dateFormat"
-          :disabled="disabled"
+          :disabled="isDisabled"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
           style="flex: 1 1 auto; min-width: 0;"

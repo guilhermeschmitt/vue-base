@@ -1,6 +1,8 @@
 <script setup>
+import { computed } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -80,16 +82,19 @@ const model = defineModel({
 function toggleShow() {
   show.value = !show.value;
 }
+
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
         v-model="model"
         :type="show ? 'text' : 'password'"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         style="flex: 1 1 auto; min-width: 0;"
@@ -100,7 +105,7 @@ function toggleShow() {
         v-if="showToggle"
         type="button"
         class="e-input-password__toggle"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :aria-label="show ? 'Ocultar senha' : 'Mostrar senha'"
         :aria-pressed="show"
         @click="toggleShow"

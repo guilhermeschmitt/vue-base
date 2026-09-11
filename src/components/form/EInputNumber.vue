@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -150,6 +151,9 @@ const props = defineProps({
 const model = defineModel();
 
 const inputRef = ref(null);
+
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
 
 const formatter = computed(() => new Intl.NumberFormat('pt-BR', {
   style: props.mode === 'currency' ? 'currency' : 'decimal',
@@ -314,7 +318,7 @@ function onBlur() {
 }
 
 function step(direction) {
-  if (props.disabled) return;
+  if (isDisabled.value) return;
 
   const current = clamp(currentNumericValue()) ?? 0;
   const next = clamp(current + direction);
@@ -325,14 +329,14 @@ function step(direction) {
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
         ref="inputRef"
         type="text"
         inputmode="decimal"
-        :disabled="disabled"
+        :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         style="flex: 1 1 auto; min-width: 0;"
@@ -346,7 +350,7 @@ function step(direction) {
           type="button"
           class="e-input-number__button"
           tabindex="-1"
-          :disabled="disabled"
+          :disabled="isDisabled"
           aria-label="Incrementar"
           @click="step(1)"
         >
@@ -356,7 +360,7 @@ function step(direction) {
           type="button"
           class="e-input-number__button"
           tabindex="-1"
-          :disabled="disabled"
+          :disabled="isDisabled"
           aria-label="Decrementar"
           @click="step(-1)"
         >

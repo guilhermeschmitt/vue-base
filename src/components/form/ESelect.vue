@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -149,6 +150,9 @@ const inputRef = ref(null);
 const isOpen = ref(false);
 const filterText = ref('');
 
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
+
 function getOptionLabel(option) {
   return props.optionLabel === null ? option : option?.[props.optionLabel];
 }
@@ -201,7 +205,7 @@ const filteredOptions = computed(() => {
 const allFilteredSelected = computed(() => filteredOptions.value.length > 0 && filteredOptions.value.every(isSelected));
 
 function open() {
-  if (props.disabled || props.loading) return;
+  if (isDisabled.value || props.loading) return;
   isOpen.value = true;
 }
 
@@ -216,7 +220,7 @@ function toggleOpen() {
 }
 
 function selectOption(option) {
-  if (props.disabled || props.loading) return;
+  if (isDisabled.value || props.loading) return;
 
   const value = getOptionValue(option);
 
@@ -246,6 +250,7 @@ function toggleSelectAll() {
 
 function clear(event) {
   event.stopPropagation();
+  if (isDisabled.value) return;
   model.value = props.multiple ? [] : null;
 }
 
@@ -266,7 +271,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="e-select" @keydown.esc="close">
-    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+    <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled">
       <template #default="{ describedBy, invalid }">
         <input
           :id="id"
@@ -278,7 +283,7 @@ onBeforeUnmount(() => {
           :aria-expanded="isOpen"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
-          :disabled="disabled"
+          :disabled="isDisabled"
           :placeholder="placeholder"
           :value="displayValue"
           style="flex: 1 1 auto; min-width: 0; cursor: pointer;"
@@ -296,6 +301,7 @@ onBeforeUnmount(() => {
           type="button"
           class="e-select__clear"
           aria-label="Limpar seleção"
+          :disabled="isDisabled"
           @click="clear"
         >
           <EIcon icon="close" size="small" />

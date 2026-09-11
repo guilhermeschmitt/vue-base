@@ -1,5 +1,7 @@
 <script setup>
+import { computed } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
+import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,7 +17,7 @@ defineOptions({ inheritAttrs: false });
  * @example
  * <EInputText id="username" label="Username" required v-model="form.username" :error="errors?.username" />
  */
-defineProps({
+const props = defineProps({
   /** Id do campo — associa o label ao input e conecta a mensagem de erro/ajuda via aria-describedby. */
   id: {
     type: String,
@@ -63,16 +65,19 @@ const model = defineModel({
   type: String,
   default: '',
 });
+
+const formDisabled = useFormDisabled();
+const isDisabled = computed(() => props.disabled || formDisabled.value);
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled" :loading="loading">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled" :loading="loading">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
         v-model="model"
         type="text"
-        :disabled="disabled || loading"
+        :disabled="isDisabled || loading"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         v-bind="$attrs"
