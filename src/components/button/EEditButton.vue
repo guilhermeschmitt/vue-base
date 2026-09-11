@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import EButton from './EButton.vue';
-import { usePermission } from '../../composables/permission';
+// import { usePermission } from '../../composables/permission';
 
 /**
  * EEditButton — botão de ação "editar" para linhas de tabela (ver
@@ -13,6 +13,11 @@ import { usePermission } from '../../composables/permission';
  * `permission` aceita um booleano já resolvido (mesmo padrão do
  * `createPermission` do `EHeader`) ou uma permissão por chave (string/array),
  * checada via `usePermission().hasPermission(...)`.
+ *
+ * TEMPORARIAMENTE DESLIGADO: ainda não existe back-end de autenticação/
+ * permissões, então a checagem via `usePermission()` está comentada — o
+ * botão nunca fica desabilitado por `permission`, só por `disabled`.
+ * Reative removendo os comentários abaixo quando o back-end existir.
  *
  * @example
  * <EEditButton :params="{ id: item.id }" permission="UPDATE_USER" />
@@ -51,10 +56,10 @@ const props = defineProps({
 
 const route = useRoute();
 const router = useRouter();
-const { hasPermission } = usePermission();
+// const { hasPermission } = usePermission();
 
 const targetRoute = computed(() => props.to || route.name.replace(/\.list$/, '.edit'));
-const isDisabled = computed(() => props.disabled || !hasPermission(props.permission));
+const isDisabled = computed(() => props.disabled /* || !hasPermission(props.permission) */);
 
 function handleClick() {
   router.push({ name: targetRoute.value, params: props.params });

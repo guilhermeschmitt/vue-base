@@ -19,6 +19,7 @@ export default {
     error: { control: 'text' },
     help: { control: 'text' },
     disabled: { control: 'boolean' },
+    loading: { control: 'boolean' },
   },
   args: {
     id: 'username',
@@ -27,6 +28,7 @@ export default {
     error: '',
     help: '',
     disabled: false,
+    loading: false,
   },
   render: (args) => ({
     components: { EInputWrapper },
@@ -78,5 +80,12 @@ export const Disabled = {
   args: {
     disabled: true,
     error: 'This username is already taken.',
+  },
+};
+
+/** Spinner dentro da caixa — usado, por exemplo, pelo `EAddress` enquanto busca o CEP. */
+export const Loading = {
+  args: {
+    loading: true,
   },
 };

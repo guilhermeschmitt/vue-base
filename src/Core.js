@@ -1,47 +1,115 @@
-import { registerRouterGuards } from './router/guards';
-import { registerComponents } from './plugins/components';
-import { useTheme } from './composables/theme';
-import { useAppInfo } from './composables/appInfo';
-import { usePermission } from './composables/permission';
+import { registerRouterGuards } from "./router/guards";
+import { registerComponents } from "./plugins/components";
+import { useTheme } from "./composables/theme";
+import { useAppInfo } from "./composables/appInfo";
+import { usePermission } from "./composables/permission";
 
-export class Core {
-  static instance = null;
+class Core {
+  _vue;
+  _store;
+  _router;
+  _baseURL;
+  _auth;
+  _options;
 
-  static init(app, router, options = {}) {
-    if (!Core.instance) {
-      Core.instance = new Core();
-    }
-
-    Core.instance.initialize(app, router, options);
-
-    return Core.instance;
+  constructor() {
+    if (!window.Core) window.Core = this;
+    return window.Core;
   }
 
-  initialize(app, router, options) {
-    // this.router = router;
+  async init(app, router, routes = [], options) {
+    return new Promise((resolve) => {
+      this._options = options;
 
-    // this.configureApi(options);
-    registerComponents(app);
-    registerRouterGuards(router);
-    // this.registerComposables();
+      // this._store = StoreServiceProvider.init();
+      // app.use(this._store);
 
-    if (options.theme) {
-      useTheme().setTheme(options.theme);
-    }
+      // RouteServiceProvider.add(routes);
 
-    if (options.menu || options.user || options.company) {
-      useAppInfo().setAppInfo({
-        menu: options.menu,
-        user: options.user,
-        company: options.company,
-      });
-    }
+      // this._router = RouteServiceProvider.init();
 
-    if (options.permissions || options.clientUf) {
-      usePermission().setPermissions({
-        permissions: options.permissions,
-        clientUf: options.clientUf,
-      });
-    }
+      // app.use(this.router)
+
+      registerComponents(app);
+      registerRouterGuards(router);
+
+      if (options.theme) {
+        useTheme().setTheme(options.theme);
+      }
+
+      if (options.menu || options.user || options.company) {
+        useAppInfo().setAppInfo({
+          menu: options.menu,
+          user: options.user,
+          company: options.company,
+        });
+      }
+
+      this._baseURL = options.baseURL;
+
+      // this._auth = new AuthService();
+
+      window.Core = this;
+      resolve();
+    });
+  }
+
+  get routes() {
+    // return RouteServiceProvider
+    return "";
+  }
+
+  get router() {
+    // return this._router;
+    return "";
+  }
+
+  get stores() {
+    // return StoreServiceProvider;
+    return "";
+  }
+
+  get store() {
+    return this._store;
+  }
+
+  get vue() {
+    return this._vue;
+  }
+
+  get config() {
+    return this._config;
+  }
+
+  get baseURL() {
+    return this._baseURL;
+  }
+
+  get auth() {
+    return this._auth;
+  }
+
+  get options() {
+    return this._options;
+  }
+
+  get serviceProviders() {
+    // return this._store;
+    return {
+      // route: RouteServiceProvider
+      // store: StoreServiceProvider
+    };
+  }
+
+  async registerInstance(instance, config = null) {
+    this._vue = instance;
+    this._config = config;
+
+    // if(this.auth.mustRefreshToken()) {
+    //   await this.auth.refreshToken();
+    // }
   }
 }
+
+const instance = new Core();
+export { instance as default };

@@ -5,13 +5,16 @@ import EInputPassword from './EInputPassword.vue';
 import EInputNumber from './EInputNumber.vue';
 import EInputDate from './EInputDate.vue';
 import EInputMask from './EInputMask.vue';
+import EInputDocument from './EInputDocument.vue';
 import ESelect from './ESelect.vue';
+import EBooleanSelect from './EBooleanSelect.vue';
 import EAutoComplete from './EAutoComplete.vue';
 import ETextArea from './ETextArea.vue';
 import ECheckbox from './ECheckbox.vue';
 import ECheckboxGroup from './ECheckboxGroup.vue';
 import ERadioButtonGroup from './ERadioButtonGroup.vue';
 import EToggleSwitch from './EToggleSwitch.vue';
+import EAddress from './EAddress.vue';
 
 export default {
     EForm,
@@ -21,11 +24,14 @@ export default {
     EInputNumber,
     EInputDate,
     EInputMask,
+    EInputDocument,
     ESelect,
+    EBooleanSelect,
     EAutoComplete,
     ETextArea,
     ECheckbox,
     ECheckboxGroup,
     ERadioButtonGroup,
     EToggleSwitch,
+    EAddress,
 };

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import EIcon from '../icon/EIcon.vue';
 
 /**
  * EInputWrapper — moldura visual compartilhada por todos os inputs de
@@ -74,6 +75,12 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  /** Mostra um spinner dentro da caixa (mesmo ícone/estilo do ECard) — pra um campo sendo preenchido por uma busca assíncrona (ex.: EAddress buscando o CEP). Não desabilita nada sozinho; o input concreto ainda precisa receber `disabled` se quiser bloquear a edição durante o carregamento. */
+  loading: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const showError = computed(() => !!props.error && !props.disabled);
@@ -96,6 +103,7 @@ const messageId = computed(() => (props.id && (showError.value || showHelp.value
 
       <div class="e-input-wrapper__control">
         <slot :described-by="messageId" :invalid="showError" />
+        <EIcon v-if="loading" icon="progress_activity" size="small" class="e-input-wrapper__loading-icon" />
       </div>
     </div>
 
@@ -149,6 +157,7 @@ const messageId = computed(() => (props.id && (showError.value || showHelp.value
 .e-input-wrapper__control {
   display: flex;
   align-items: center;
+  gap: var(--e-space-2);
 
   :deep(input),
   :deep(select),
@@ -156,6 +165,8 @@ const messageId = computed(() => (props.id && (showError.value || showHelp.value
     all: unset;
     display: block;
     width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
     box-sizing: border-box;
     font: inherit;
     color: inherit;
@@ -164,6 +175,21 @@ const messageId = computed(() => (props.id && (showError.value || showHelp.value
   :deep(input::placeholder),
   :deep(textarea::placeholder) {
     color: var(--e-color-text-disabled);
+  }
+}
+
+.e-input-wrapper__loading-icon {
+  flex: 0 0 auto;
+  color: var(--e-color-text-secondary);
+  animation: e-input-wrapper-spin 0.8s linear infinite;
+}
+
+@keyframes e-input-wrapper-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

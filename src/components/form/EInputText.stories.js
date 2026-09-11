@@ -12,6 +12,7 @@ export default {
     error: { control: 'text' },
     help: { control: 'text' },
     disabled: { control: 'boolean' },
+    loading: { control: 'boolean' },
     modelValue: { control: 'text' },
   },
   args: {
@@ -21,6 +22,7 @@ export default {
     error: '',
     help: '',
     disabled: false,
+    loading: false,
     modelValue: '',
   },
   render: (args) => ({
@@ -46,4 +48,8 @@ export const WithError = {
 
 export const Disabled = {
   args: { disabled: true, modelValue: 'Enter text' },
+};
+
+export const Loading = {
+  args: { loading: true, modelValue: 'Enter text' },
 };

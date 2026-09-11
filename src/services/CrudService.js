@@ -21,14 +21,24 @@ export default class CrudService extends ApiService {
 
     filters = await this.beforeFilter(filters);
 
-    let url = this.formatUrlParams(page, sort, filters, size, {
+    // `formatUrlParams` (queryParamsHelper.collectionURL) já devolve a
+    // string com o "?" incluído (ou "" se não há parâmetros) — não
+    // prependar outro aqui, senão vira "??" (bug real, gerava 500 na API).
+    const queryString = this.formatUrlParams(page, sort, filters, size, {
       useSimpleSearch,
     });
 
+    // Monta a URL absoluta em vez de deixar o axios combinar `baseURL` com
+    // um `url` relativo: `combineURLs` do axios sempre insere uma "/" entre
+    // os dois (mesmo quando o "url" é só uma query string começando com
+    // "?"), o que gerava `.../products/?size=10` (com barra antes da
+    // query) — alguns backends (ex. Spring Boot 3, que não trata mais
+    // `/x` e `/x/` como a mesma rota por padrão) recusam essa barra a mais.
+    // Uma URL absoluta é usada como está, sem passar pelo combine.
+    const url = `${this.baseURL}/${this.resource}${queryString}`;
+
     try {
       const headers = {};
-
-      url = url ? `?${url}` : "";
 
       const response = await this.request.get(url, {
         headers,
@@ -47,7 +57,11 @@ export default class CrudService extends ApiService {
   }
 
   async loadRecord(id) {
-    const response = await this.request.get(id);
+    // `id` precisa ser string pro axios montar a URL — se vier como number
+    // (ex.: `route.params.id` já convertido, ou `record.id` vindo direto de
+    // um JSON de API), o axios tenta rodar `.replace()` numa regex sobre
+    // isso internamente e quebra (`t.replace is not a function`).
+    const response = await this.request.get(String(id));
     const record = await this.prepareRecordOnLoad(response.data);
     return Promise.resolve(record);
   }
@@ -99,7 +113,8 @@ export default class CrudService extends ApiService {
         params.responseID = true;
       }
 
-      response = await this.request.put(id, attributes, { params });
+      // ver comentário do loadRecord — `id` precisa ser string pro axios.
+      response = await this.request.put(String(id), attributes, { params });
       await this.afterSave(originalAttributes, response.data);
 
       return Promise.resolve(response);
@@ -116,7 +131,8 @@ export default class CrudService extends ApiService {
 
   async deleteRecord(id) {
     try {
-      const response = await this.request.delete(id);
+      // ver comentário do loadRecord — `id` precisa ser string pro axios.
+      const response = await this.request.delete(String(id));
       return Promise.resolve(response);
     } catch (error) {
       return Promise.reject(error.response ? error.response.data : error);
@@ -132,14 +148,18 @@ export default class CrudService extends ApiService {
   } = {}) {
     filters = await this.beforeFilter(filters);
 
-    let url = this.formatUrlParams(page, sort, filters, size, {
+    // Mesma observação do loadCollection acima: `formatUrlParams` já vem
+    // com o "?" incluído, e a URL é montada absoluta pelo mesmo motivo
+    // (evitar a barra que o combine do axios insere antes da query).
+    const queryString = this.formatUrlParams(page, sort, filters, size, {
       useSimpleSearch: true,
     });
 
+    const url = `${this.baseURL}/${this.resource}/report${queryString}`;
+
     try {
       let response = {};
-      url = url ? `?${url}` : "";
-      response = await this.request.get(`report/${url}`, { ignoreErrors });
+      response = await this.request.get(url, { ignoreErrors });
       const collection = await this.prepareCollectionOnLoad(response.data);
       return Promise.resolve(collection);
     } catch (error) {

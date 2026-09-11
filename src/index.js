@@ -1,12 +1,17 @@
 import './styles/index.scss';
 import * as yup from 'yup';
-import { Core } from './Core';
+import Core  from './Core';
 import crudRoute from './router/createCrudRoute';
 import checkPermissions from './router/checkPermissions';
 import { FILTER_TYPE } from './utils/Filter';
 import Filter from './utils/Filter';
+import { currencyFormatter } from './utils/currencyFormatter';
+import { documentFormatter } from './utils/documentFormatter';
+import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
+import './utils/yupExtensions';
 import ApiService from './services/ApiService';
 import CrudService from './services/CrudService';
+import { scopeErrors } from './composables/validation';
 import composables from './composables';
 
 const { useForm, useValidation, useTheme, useModal, useToast, useTable, useAppInfo, usePermission } = composables;
@@ -17,11 +22,17 @@ export {
   checkPermissions,
   FILTER_TYPE,
   Filter,
+  currencyFormatter,
+  documentFormatter,
+  isValidCPF,
+  isValidCNPJ,
+  isValidDocument,
   ApiService,
   CrudService,
   yup,
   useForm,
   useValidation,
+  scopeErrors,
   useTheme,
   useModal,
   useToast,

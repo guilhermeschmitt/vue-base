@@ -60,7 +60,7 @@ const props = defineProps({
   /** Faz a altura do campo crescer automaticamente conforme o texto ultrapassa a área visível, em vez de mostrar uma barra de rolagem interna. */
   autoResize: {
     type: Boolean,
-    default: false,
+    default: true,
   },
 });
 

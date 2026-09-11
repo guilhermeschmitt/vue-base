@@ -51,6 +51,12 @@ defineProps({
     type: Boolean,
     default: false,
   },
+
+  /** Mostra um spinner dentro do campo (ex.: sendo preenchido por uma busca assíncrona) — também desabilita a edição enquanto `true`. */
+  loading: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const model = defineModel({
@@ -60,13 +66,13 @@ const model = defineModel({
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled">
+  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="disabled" :loading="loading">
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"
         v-model="model"
         type="text"
-        :disabled="disabled"
+        :disabled="disabled || loading"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         v-bind="$attrs"

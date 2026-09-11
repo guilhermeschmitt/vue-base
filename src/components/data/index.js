@@ -3,6 +3,7 @@ import EFilter from './EFilter.vue';
 import ELegenda from './ELegenda.vue';
 import ETableEmpty from './ETableEmpty.vue';
 import EStatus from './EStatus.vue';
+import EStatusBadge from './EStatusBadge.vue';
 
 export default {
     ETable,
@@ -10,4 +11,5 @@ export default {
     ELegenda,
     ETableEmpty,
     EStatus,
+    EStatusBadge,
 }
