@@ -169,14 +169,11 @@
   --e-z-toast: 1400;
   --e-z-tooltip: 1500;
 
-  // Layout do menu lateral — únicos tokens deste arquivo lidos por DOIS
-  // componentes que não são pai/filho na árvore (`ESidebarMenu`, que fixa a
-  // própria largura/posição neles, e `ELayoutAuthenticated`, que calcula o
-  // padding-left do conteúdo a partir deles). Uma CSS custom property só
-  // "desce" pra descendentes — como os dois ficam lado a lado no DOM (não um
-  // dentro do outro), o valor precisa morar aqui, em `:root`, pra ambos
-  // enxergarem o mesmo número sem duplicar a conta em cada arquivo.
-  --e-sidebar-offset: 40px;
+  // Largura do rail do ESidebarMenu (expandido/recolhido) — público pra uma
+  // app hospedeira branded poder ajustar sem sobrescrever a regra CSS
+  // inteira. O redimensionamento do conteúdo ao lado (`ELayoutAuthenticated`)
+  // não depende desses valores — os dois ficam num container flex, então é
+  // o próprio flexbox que resolve o espaço restante sozinho.
   --e-sidebar-width: 280px;
   --e-sidebar-width-collapsed: 70px;
 }

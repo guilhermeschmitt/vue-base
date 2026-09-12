@@ -21,15 +21,22 @@ import ELayoutPublic from './ELayoutPublic.vue';
  * uma vez perto da raiz da app substitui a necessidade de lembrar de
  * adicionar `<RouterView />`, `<EModalContainer />` e `<EToast />` na mão.
  *
+ * Repassa pra fora o `logout` emitido pelo botão de logout do
+ * `ESidebarMenu` (dentro do `ELayoutAuthenticated`) — ainda não existe
+ * autenticação de verdade no projeto, então é só um evento; quem consome
+ * decide o que fazer (limpar sessão, navegar pra rota de login, etc.).
+ *
  * @example
- * <ELayout />
+ * <ELayout @logout="onLogout" />
  */
 const route = useRoute();
 const isPublic = computed(() => !!route.meta?.public);
+
+defineEmits(['logout']);
 </script>
 
 <template>
-  <component :is="isPublic ? ELayoutPublic : ELayoutAuthenticated">
+  <component :is="isPublic ? ELayoutPublic : ELayoutAuthenticated" @logout="$emit('logout')">
     <RouterView />
   </component>
   <EModalContainer />

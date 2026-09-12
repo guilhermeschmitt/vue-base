@@ -4,14 +4,16 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useAppInfo } from '../../composables/appInfo';
 import { useTheme } from '../../composables/theme';
 import EIcon from '../icon/EIcon.vue';
-import EToggleSwitch from '../form/EToggleSwitch.vue';
+import ETooltip from '../overlay/ETooltip.vue';
 
 /**
- * ESidebarMenu — menu lateral fixo, recolhível, com os dados de menu/
- * usuário/empresa vindos de `Core.init(app, router, { menu, user, company })`
- * (via `useAppInfo()`, mesmo padrão "singleton" do `useTheme`/`useModal`) —
- * não recebe nada disso por prop, só chamar `<ESidebarMenu />` já basta.
- * Pensado pra morar dentro de um futuro `ELayoutAuthenticated`.
+ * ESidebarMenu — menu lateral recolhível, altura da tela inteira, grudado na
+ * borda esquerda (não é mais `position: fixed`/flutuante — é um item de flex
+ * normal dentro do `ELayoutAuthenticated`, que é quem monta este componente
+ * de verdade; ver JSDoc dele). Dados de menu/usuário/empresa vêm de
+ * `Core.init(app, router, { menu, user, company })` (via `useAppInfo()`,
+ * mesmo padrão "singleton" do `useTheme`/`useModal`) — não recebe nada disso
+ * por prop, só `<ESidebarMenu />` já basta.
  *
  * `menu` é um array de itens `{ label, icon, to }` (folha, navega via
  * `vue-router`) ou `{ label, icon, children: [...] }` (grupo — expande/
@@ -21,16 +23,33 @@ import EToggleSwitch from '../form/EToggleSwitch.vue';
  * contém a rota ativa se auto-expande. Se `to` referenciar uma rota ainda
  * não registrada no router, o item vira um elemento inerte (mesmo visual,
  * sem navegar) em vez de quebrar o menu inteiro — `RouterLink` lança
- * exceção pra nome de rota inexistente, então isso é checado antes.
+ * exceção pra nome de rota inexistente, então isso é checado antes. Com o
+ * rail recolhido, um item **sem filhos** (folha, tema, logout) ganha um
+ * `ETooltip` com o nome completo; um **grupo** (com filhos) nunca usa
+ * tooltip — abre o flyout ao lado com os filhos no hover/foco em vez disso
+ * (`.nav-flyout`), já que o flyout mostra o nome do grupo por conta própria
+ * (`.nav-flyout__title`).
  *
- * O interruptor de tema usa `useTheme()` de verdade (`resolvedTheme`/
- * `toggleTheme`) — reflete e alterna entre claro/escuro mesmo quando o modo
- * selecionado é "system" (nesse caso, mostra o que está resolvido na tela
- * no momento, e alternar sai do "system" pra um valor explícito).
+ * O avatar do usuário mostra a imagem de `user.avatar` se houver, senão um
+ * ícone `person` genérico no lugar (nunca fica vazio).
+ *
+ * O botão de tema usa `useTheme()` de verdade (`resolvedTheme`/
+ * `toggleTheme`) — não é mais um toggle switch, é um botão de ação só que
+ * troca de rótulo/ícone conforme o tema **resolvido** no momento (mesmo em
+ * modo "system"): mostra "Modo escuro" (lua) se a tela está clara, ou "Modo
+ * claro" (sol) se está escura — sempre descrevendo o que vai acontecer ao
+ * clicar, não o estado atual. Por baixo dos panos, `resolvedTheme` já reage
+ * em tempo real a mudança de preferência do SO via um listener em
+ * `matchMedia`. Por último, sempre no fundo do menu, um botão de "Logout"
+ * (cor de destaque/perigo, pra se diferenciar do resto) — o componente não
+ * sabe nada sobre autenticação de verdade (ainda não existe back-end pra
+ * isso), só emite `logout` ao ser clicado; quem consome decide o que fazer
+ * (limpar sessão, navegar pra rota de login, etc.).
  *
  * O estado de recolhido é local (não persiste entre recarregamentos) e
  * também disponível via `v-model:collapsed`, pra um layout por fora reagir
- * a ele (ex.: ajustar a margem do conteúdo principal).
+ * a ele (o `ELayoutAuthenticated` usa isso pra dimensionar a área de
+ * conteúdo ao lado).
  *
  * @example
  * // Core.init(app, router, {
@@ -43,12 +62,14 @@ import EToggleSwitch from '../form/EToggleSwitch.vue';
  * //   user: { name: 'Fulano', role: 'Administrador', avatar: '/avatar.png' },
  * //   company: { name: 'Shopping', logo: '/logo.svg' },
  * // });
- * <ESidebarMenu />
+ * <ESidebarMenu @logout="onLogout" />
  */
 const collapsed = defineModel('collapsed', {
   type: Boolean,
   default: false,
 });
+
+const emit = defineEmits(['logout']);
 
 const { appInfo } = useAppInfo();
 const { resolvedTheme, toggleTheme } = useTheme();
@@ -127,10 +148,11 @@ function toggleCollapsed() {
   collapsed.value = !collapsed.value;
 }
 
-const isDarkModel = computed({
-  get: () => resolvedTheme.value === 'dark',
-  set: () => toggleTheme(),
-});
+// O botão sempre descreve a AÇÃO (pro que vai mudar ao clicar), não o
+// estado atual — por isso o rótulo/ícone de "modo escuro" aparece quando a
+// tela está clara, e vice-versa.
+const themeButtonLabel = computed(() => (resolvedTheme.value === 'dark' ? 'Modo claro' : 'Modo escuro'));
+const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_mode' : 'dark_mode'));
 </script>
 
 <!-- TODO: https://www.instagram.com/p/DcHg0e0jHDS/?img_index=2 -->
@@ -154,6 +176,7 @@ const isDarkModel = computed({
       <div class="profile">
         <span class="avatar">
           <img v-if="appInfo.user?.avatar" :src="appInfo.user.avatar" :alt="appInfo.user?.name" />
+          <EIcon v-else icon="person" />
         </span>
         <span class="profile-text label">
           <span class="profile-name">{{ appInfo.user?.name }}</span>
@@ -171,6 +194,10 @@ const isDarkModel = computed({
           @focusin="handleGroupHover(item, true)"
           @focusout="handleGroupHover(item, false)"
         >
+          <!-- Tooltip só é usado em item SEM filhos (a `ETooltip` do topo do
+               menu até o rodapé) — um grupo (com filhos) abre o flyout ao
+               lado no lugar (já mostra o nome dele, ver `.nav-flyout__title`
+               abaixo), nunca os dois ao mesmo tempo. -->
           <template v-if="isGroup(item)">
             <button
               type="button"
@@ -178,7 +205,6 @@ const isDarkModel = computed({
               :class="{ active: isActive(item) }"
               :aria-expanded="isExpanded(item)"
               :aria-label="item.label"
-              :title="collapsed ? item.label : undefined"
               @click="toggleGroup(item)"
             >
               <EIcon :icon="item.icon" />
@@ -198,10 +224,14 @@ const isDarkModel = computed({
                   <EIcon :icon="child.icon" />
                   <span class="label">{{ child.label }}</span>
                 </RouterLink>
-                <span v-else class="nav-item nav-item--inert" :aria-label="child.label" title="Rota não configurada">
-                  <EIcon :icon="child.icon" />
-                  <span class="label">{{ child.label }}</span>
-                </span>
+                <ETooltip v-else text="Rota não configurada">
+                  <template #default="{ describedBy }">
+                    <span class="nav-item nav-item--inert" :aria-label="child.label" :aria-describedby="describedBy">
+                      <EIcon :icon="child.icon" />
+                      <span class="label">{{ child.label }}</span>
+                    </span>
+                  </template>
+                </ETooltip>
               </li>
             </ul>
 
@@ -224,33 +254,51 @@ const isDarkModel = computed({
             </div>
           </template>
 
-          <RouterLink
-            v-else-if="routeExists(item.to)"
-            :to="toLocation(item.to)"
-            class="nav-item"
-            :class="{ active: isActive(item) }"
-            :aria-label="item.label"
-            :title="collapsed ? item.label : undefined"
-          >
-            <EIcon :icon="item.icon" />
-            <span class="label">{{ item.label }}</span>
-          </RouterLink>
-          <span
-            v-else
-            class="nav-item nav-item--inert"
-            :aria-label="item.label"
-            :title="collapsed ? item.label : 'Rota não configurada'"
-          >
-            <EIcon :icon="item.icon" />
-            <span class="label">{{ item.label }}</span>
-          </span>
+          <ETooltip v-else-if="routeExists(item.to)" :text="item.label" :disabled="!collapsed" placement="right">
+            <template #default="{ describedBy }">
+              <RouterLink
+                :to="toLocation(item.to)"
+                class="nav-item"
+                :class="{ active: isActive(item) }"
+                :aria-label="item.label"
+                :aria-describedby="describedBy"
+              >
+                <EIcon :icon="item.icon" />
+                <span class="label">{{ item.label }}</span>
+              </RouterLink>
+            </template>
+          </ETooltip>
+          <ETooltip v-else :text="collapsed ? item.label : 'Rota não configurada'" placement="right">
+            <template #default="{ describedBy }">
+              <span class="nav-item nav-item--inert" :aria-label="item.label" :aria-describedby="describedBy">
+                <EIcon :icon="item.icon" />
+                <span class="label">{{ item.label }}</span>
+              </span>
+            </template>
+          </ETooltip>
         </li>
       </ul>
 
-      <div class="theme-toggle">
-        <EIcon icon="dark_mode" />
-        <span class="theme-label label">Modo escuro</span>
-        <EToggleSwitch v-model="isDarkModel" />
+      <div class="bottom-actions">
+        <ETooltip :text="themeButtonLabel" :disabled="!collapsed" placement="right">
+          <template #default="{ describedBy }">
+            <button type="button" class="nav-item theme-btn" :aria-describedby="describedBy" @click="toggleTheme">
+              <EIcon :icon="themeButtonIcon" />
+              <span class="label">{{ themeButtonLabel }}</span>
+            </button>
+          </template>
+        </ETooltip>
+
+        <hr class="divider" />
+
+        <ETooltip text="Logout" :disabled="!collapsed" placement="right">
+          <template #default="{ describedBy }">
+            <button type="button" class="nav-item logout-btn" :aria-describedby="describedBy" @click="emit('logout')">
+              <EIcon icon="logout" />
+              <span class="label">Logout</span>
+            </button>
+          </template>
+        </ETooltip>
       </div>
     </div>
   </aside>
@@ -275,37 +323,34 @@ const isDarkModel = computed({
   --surface: var(--e-color-surface);
   --surface-hover: var(--e-color-surface-hover);
   --pad: var(--e-space-6);
-  --icon: 22px;
   --avatar: 46px;
   --avatar-pad: var(--e-space-3);
 
-  position: fixed;
-  top: 50%;
-  left: var(--e-sidebar-offset);
-  translate: 0 -50%;
+  // `sticky` (não `fixed`/`absolute`) de propósito: precisa continuar
+  // ocupando espaço de verdade no layout flex do `ELayoutAuthenticated`
+  // (senão a área de conteúdo não teria como saber quanto encolher/esticar
+  // quando o rail recolhe/expande — é o próprio flex que resolve isso,
+  // sozinho, sem nenhum cálculo de padding manual), mas sem rolar junto com
+  // o conteúdo caso ele seja mais alto que a tela.
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex: 0 0 auto;
   width: var(--e-sidebar-width);
-  max-height: calc(100vh - 48px);
-  overflow: hidden;
-  border-radius: 24px;
+  height: 100vh;
+  border-right: 1px solid var(--divider);
   background: var(--card);
-  box-shadow: var(--e-shadow-xl);
   // O rail (largura) usa `--e-transition-slow` (320ms) — é o movimento
   // "âncora" da coreografia de recolher/expandir; o conteúdo (fade dos
   // labels, ver `.label` abaixo) usa `--e-transition-fast` (120ms), bem
   // mais rápido, pra terminar de sumir bem antes do rail acabar de encolher
   // (e só começar a aparecer depois que o rail já abriu espaço) — é essa
   // diferença de ritmo entre os dois que faz a transição parecer fluida em
-  // vez de tudo saltando junto de uma vez. Os dois usam tokens públicos da
-  // lib (não uma duração inventada só pra esse componente) de propósito:
-  // `ELayoutAuthenticated`, que reage ao `v-model:collapsed` deste
-  // componente pra ajustar a própria margem do conteúdo, usa esses mesmos
-  // tokens na própria transição de padding, pra andar em sincronia com o
-  // rail em vez de terminar antes/depois dele (largura/posição do próprio
-  // rail também vêm de tokens públicos — `--e-sidebar-width`/
-  // `--e-sidebar-width-collapsed`/`--e-sidebar-offset`, ver `tokens.scss` —
-  // pelo mesmo motivo: os dois componentes são irmãos no DOM, não pai/filho,
-  // então só uma CSS custom property em `:root` chega nos dois ao mesmo
-  // tempo).
+  // vez de tudo saltando junto de uma vez. `--e-sidebar-width`/
+  // `--e-sidebar-width-collapsed` (ver `tokens.scss`) são tokens públicos em
+  // vez de valores locais porque, mesmo com a largura resolvida aqui, uma
+  // app hospedeira branded pode querer um rail mais largo/estreito — mudar
+  // só o token, sem precisar sobrescrever a regra CSS inteira.
   transition:
     width var(--e-transition-slow),
     background var(--e-transition-slow);
@@ -318,7 +363,7 @@ const isDarkModel = computed({
 .e-sidebar__inner {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 48px);
+  height: 100%;
   padding: 22px 0;
 }
 
@@ -394,13 +439,16 @@ const isDarkModel = computed({
 }
 
 .avatar {
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
   width: var(--avatar);
   height: var(--avatar);
   border-radius: 50%;
   border: 3px solid var(--card);
   overflow: hidden;
-  background: var(--card);
+  background: var(--surface-hover);
+  color: var(--muted);
   box-shadow: var(--e-shadow-sm);
   transition:
     border-color var(--e-transition-slow),
@@ -443,11 +491,23 @@ const isDarkModel = computed({
 }
 
 .nav {
-  flex: 0 1 auto;
+  // `flex: 1` (não `0 1 auto`) de propósito — é isso que faz o menu ocupar
+  // todo o espaço que sobra entre o bloco de usuário e o rodapé (tema +
+  // logout), empurrando o rodapé pro fim da tela, em vez de os dois
+  // ficarem colados logo abaixo do último item de menu.
+  flex: 1 1 auto;
   list-style: none;
   margin: 0;
   padding: 0;
+  // `overflow-x: visible` explícito é necessário aqui: por spec, quando um
+  // eixo tem overflow diferente de `visible` (aqui, `overflow-y: auto`) e o
+  // outro fica em `visible`, o eixo `visible` é computado como `auto`
+  // também — sem essa linha, `.nav` viraria um contexto de clipping nos
+  // dois eixos, cortando qualquer coisa que extrapole a largura dele (o
+  // `ETooltip` com `placement="right"` de um item folha, ou o `.nav-flyout`
+  // de um grupo, ver abaixo).
   overflow-y: auto;
+  overflow-x: visible;
   scrollbar-width: none;
 }
 
@@ -591,23 +651,27 @@ const isDarkModel = computed({
   border-radius: var(--e-radius-sm);
 }
 
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  height: 54px;
-  padding: 0 var(--pad);
+// Botões de tema/logout reaproveitam a classe `.nav-item` (mesmo tamanho,
+// padding e comportamento de hover/label dos itens de menu) — o padding
+// horizontal (`--pad`) já bate exatamente com a largura do rail recolhido
+// (`--pad` + ícone + `--pad`), então o ícone fica centralizado sozinho
+// nesse estado, sem precisar de nenhuma regra extra de centralização.
+.bottom-actions {
+  flex: 0 0 auto;
   margin-top: 12px;
-  color: var(--muted);
 }
 
-.theme-label {
-  flex: 1 1 auto;
+// Precisa vir DEPOIS de `.nav-item:hover` (declarado bem acima neste
+// arquivo) — mesma especificidade (classe + pseudo-classe), então quem
+// decide é a ordem de declaração, não qual regra é logicamente "mais
+// específica pro caso". Já existiu um bug real nesse arquivo por causa
+// dessa pegadinha (ver nota em `.label` mais acima) — cuidado ao reordenar.
+.logout-btn {
+  color: var(--e-color-danger);
 }
 
-.e-sidebar.collapsed .theme-toggle {
-  justify-content: center;
-  padding-inline: 0;
+.logout-btn:hover {
+  background: var(--e-color-danger-subtle);
+  color: var(--e-color-danger);
 }
 </style>
