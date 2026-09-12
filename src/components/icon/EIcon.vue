@@ -41,7 +41,7 @@ const props = defineProps({
   },
 
   /**
-   * Cor do ícone — aceita qualquer valor CSS válido (ex.: "#ff5a1f",
+   * Cor do ícone — aceita qualquer valor CSS válido (ex.: "#c98c36",
    * "var(--e-color-danger)"). Se não for passada, o ícone herda a cor do
    * elemento pai (`currentColor`), que segue sendo o comportamento padrão.
    */

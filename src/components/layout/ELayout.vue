@@ -1,30 +1,37 @@
 <script setup>
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import EModalContainer from '../overlay/EModalContainer.vue';
 import EToast from '../overlay/EToast.vue';
+import ELayoutAuthenticated from './ELayoutAuthenticated.vue';
+import ELayoutPublic from './ELayoutPublic.vue';
 
 /**
- * ELayout — layout base da aplicação hospedeira. Renderiza o conteúdo
- * passado (tipicamente o `<RouterView />`) e, junto, monta o
- * `EModalContainer` e o `EToast` — as duas peças "singleton" que
+ * ELayout — ponto único de layout da aplicação hospedeira. Decide sozinho,
+ * pela rota atual (`route.meta.public` — mesma convenção de
+ * `publicRoutes.js`, onde toda rota pública já tem `meta: { public: true }`),
+ * se o `<RouterView />` (que ele já renderiza por dentro, não recebe mais
+ * como slot) entra dentro do `ELayoutAuthenticated` (menu lateral + área de
+ * conteúdo) ou do `ELayoutPublic` (sem menu, conteúdo centralizado — telas
+ * de login/recuperação de senha).
+ *
+ * Também monta `EModalContainer`/`EToast` (as duas peças "singleton" que
  * `useModal()`/`useToast()` precisam ter em algum lugar da árvore pra
- * funcionar (ver JSDoc de `EModalContainer.vue`/`EToast.vue`).
- *
- * Colocar isso uma vez perto da raiz da app substitui a necessidade de
- * lembrar de adicionar `<EModalContainer />`/`<EToast />` manualmente.
- *
- * Pensado como o primeiro de uma futura família de layouts (`ELayoutAuth`,
- * `ELayoutAuthenticated`, etc.) — por enquanto só isso mesmo, sem nenhuma
- * estrutura visual própria (sem header/sidebar/nada opinativo).
+ * funcionar, ver JSDoc de `EModalContainer.vue`/`EToast.vue`) — colocar isso
+ * uma vez perto da raiz da app substitui a necessidade de lembrar de
+ * adicionar `<RouterView />`, `<EModalContainer />` e `<EToast />` na mão.
  *
  * @example
- * <ELayout>
- *   <RouterView />
- * </ELayout>
+ * <ELayout />
  */
+const route = useRoute();
+const isPublic = computed(() => !!route.meta?.public);
 </script>
 
 <template>
-  <slot />
+  <component :is="isPublic ? ELayoutPublic : ELayoutAuthenticated">
+    <RouterView />
+  </component>
   <EModalContainer />
   <EToast />
 </template>

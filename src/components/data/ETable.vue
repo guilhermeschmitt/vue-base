@@ -17,6 +17,7 @@ import EFilter from './EFilter.vue';
 import ELegenda from './ELegenda.vue';
 import ETableEmpty from './ETableEmpty.vue';
 import EStatus from './EStatus.vue';
+import ESkeleton from '../panel/ESkeleton.vue';
 
 /**
  * ETable — tabela de dados completa: cabeçalho de página opcional, barra de
@@ -458,6 +459,15 @@ const totalColumnCount = computed(() => accessoryColumnCount.value + columns.val
 
 const showThead = computed(() => loading.value || getRecords.value.length > 0);
 
+// Larguras variando por linha/coluna (55%-90%, num ciclo de 4) em vez de uma
+// largura fixa pra toda barrinha — parece mais "texto real prestes a
+// aparecer" do que uma grade uniforme de retângulos idênticos.
+const SKELETON_WIDTHS = ['90%', '65%', '80%', '55%'];
+
+function skeletonCellWidth(row, col) {
+  return SKELETON_WIDTHS[(row + col) % SKELETON_WIDTHS.length];
+}
+
 // ---- ordenação ----
 
 function sortIcon(header) {
@@ -758,7 +768,7 @@ defineExpose({
             <template v-if="loading">
               <tr v-for="n in options.size" :key="`skeleton-${n}`">
                 <td v-for="c in totalColumnCount" :key="c">
-                  <span class="e-table__skeleton" />
+                  <ESkeleton height="14px" :width="skeletonCellWidth(n, c)" />
                 </td>
               </tr>
             </template>
@@ -1050,24 +1060,6 @@ tbody tr:nth-child(odd) .e-table__col-actions {
 .e-table__expansion-row td {
   background: var(--e-color-surface-hover);
   padding: var(--e-space-4) var(--e-space-6);
-}
-
-.e-table__skeleton {
-  display: block;
-  height: 14px;
-  border-radius: var(--e-radius-sm);
-  background: var(--e-color-surface-hover);
-  animation: e-table-skeleton-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes e-table-skeleton-pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 .e-table__totalizer {

@@ -57,6 +57,17 @@ const router = useRouter();
 
 const expandedGroups = ref(new Set());
 
+// Com o rail recolhido, um grupo (que tem filhos) não tem onde mostrar a
+// sub-lista — os filhos ficariam inalcançáveis. Em vez disso, passar o
+// mouse (ou focar via teclado) sobre o ícone do grupo abre um flyout ao
+// lado com os filhos, só enquanto `collapsed` (ver `.nav-flyout` no CSS).
+const hoveredGroupCollapsed = ref(null);
+
+function handleGroupHover(item, isHovering) {
+  if (!isGroup(item)) return;
+  hoveredGroupCollapsed.value = isHovering ? item : null;
+}
+
 function isGroup(item) {
   return Array.isArray(item.children) && item.children.length > 0;
 }
@@ -151,7 +162,15 @@ const isDarkModel = computed({
       </div>
 
       <ul class="nav">
-        <li v-for="item in appInfo.menu" :key="item.label">
+        <li
+          v-for="item in appInfo.menu"
+          :key="item.label"
+          class="nav-li"
+          @mouseenter="handleGroupHover(item, true)"
+          @mouseleave="handleGroupHover(item, false)"
+          @focusin="handleGroupHover(item, true)"
+          @focusout="handleGroupHover(item, false)"
+        >
           <template v-if="isGroup(item)">
             <button
               type="button"
@@ -159,6 +178,7 @@ const isDarkModel = computed({
               :class="{ active: isActive(item) }"
               :aria-expanded="isExpanded(item)"
               :aria-label="item.label"
+              :title="collapsed ? item.label : undefined"
               @click="toggleGroup(item)"
             >
               <EIcon :icon="item.icon" />
@@ -184,6 +204,24 @@ const isDarkModel = computed({
                 </span>
               </li>
             </ul>
+
+            <!-- Rail recolhido: os filhos do grupo (escondidos pelo CSS
+                 `.collapsed .nav-group`) reaparecem aqui, num flyout ao
+                 lado, só enquanto o mouse/foco estiver sobre o item. -->
+            <div v-if="collapsed" class="nav-flyout" :class="{ 'nav-flyout--visible': hoveredGroupCollapsed === item }">
+              <span class="nav-flyout__title">{{ item.label }}</span>
+              <template v-for="child in item.children" :key="child.label">
+                <RouterLink
+                  v-if="routeExists(child.to)"
+                  :to="toLocation(child.to)"
+                  class="nav-item"
+                  :class="{ active: isActive(child) }"
+                >
+                  <EIcon :icon="child.icon" />
+                  <span class="label">{{ child.label }}</span>
+                </RouterLink>
+              </template>
+            </div>
           </template>
 
           <RouterLink
@@ -192,11 +230,17 @@ const isDarkModel = computed({
             class="nav-item"
             :class="{ active: isActive(item) }"
             :aria-label="item.label"
+            :title="collapsed ? item.label : undefined"
           >
             <EIcon :icon="item.icon" />
             <span class="label">{{ item.label }}</span>
           </RouterLink>
-          <span v-else class="nav-item nav-item--inert" :aria-label="item.label" title="Rota não configurada">
+          <span
+            v-else
+            class="nav-item nav-item--inert"
+            :aria-label="item.label"
+            :title="collapsed ? item.label : 'Rota não configurada'"
+          >
             <EIcon :icon="item.icon" />
             <span class="label">{{ item.label }}</span>
           </span>
@@ -219,9 +263,10 @@ const isDarkModel = computed({
   // do prototipo original, só trocando os nomes de classe que dependiam de
   // elemento (`button`) por causa dos itens de menu agora serem
   // `<RouterLink>` (`<a>`) de verdade, não `<button>` decorativos.
-  --purple: var(--e-color-primary);
+  --accent: var(--e-color-primary);
   --page: var(--e-color-bg);
   --card: var(--e-color-surface);
+  --card-raised: var(--e-color-surface-raised);
   --text: var(--e-color-text);
   --muted: var(--e-color-text-secondary);
   --band: var(--e-color-primary-subtle);
@@ -236,20 +281,38 @@ const isDarkModel = computed({
 
   position: fixed;
   top: 50%;
-  left: 40px;
+  left: var(--e-sidebar-offset);
   translate: 0 -50%;
-  width: 280px;
+  width: var(--e-sidebar-width);
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border-radius: 24px;
   background: var(--card);
+  box-shadow: var(--e-shadow-xl);
+  // O rail (largura) usa `--e-transition-slow` (320ms) — é o movimento
+  // "âncora" da coreografia de recolher/expandir; o conteúdo (fade dos
+  // labels, ver `.label` abaixo) usa `--e-transition-fast` (120ms), bem
+  // mais rápido, pra terminar de sumir bem antes do rail acabar de encolher
+  // (e só começar a aparecer depois que o rail já abriu espaço) — é essa
+  // diferença de ritmo entre os dois que faz a transição parecer fluida em
+  // vez de tudo saltando junto de uma vez. Os dois usam tokens públicos da
+  // lib (não uma duração inventada só pra esse componente) de propósito:
+  // `ELayoutAuthenticated`, que reage ao `v-model:collapsed` deste
+  // componente pra ajustar a própria margem do conteúdo, usa esses mesmos
+  // tokens na própria transição de padding, pra andar em sincronia com o
+  // rail em vez de terminar antes/depois dele (largura/posição do próprio
+  // rail também vêm de tokens públicos — `--e-sidebar-width`/
+  // `--e-sidebar-width-collapsed`/`--e-sidebar-offset`, ver `tokens.scss` —
+  // pelo mesmo motivo: os dois componentes são irmãos no DOM, não pai/filho,
+  // então só uma CSS custom property em `:root` chega nos dois ao mesmo
+  // tempo).
   transition:
-    width 0.35s ease,
-    background 0.3s;
+    width var(--e-transition-slow),
+    background var(--e-transition-slow);
 }
 
 .e-sidebar.collapsed {
-  width: calc(var(--icon) + var(--pad) * 2);
+  width: var(--e-sidebar-width-collapsed);
 }
 
 .e-sidebar__inner {
@@ -266,11 +329,14 @@ const isDarkModel = computed({
   min-height: 48px;
   padding: 0 var(--pad);
   margin-bottom: 14px;
-  color: var(--purple);
+  color: var(--accent);
+  opacity: 1;
+  transition: opacity var(--e-transition-fast);
 }
 
 .e-sidebar.collapsed .brand {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .brand-mark {
@@ -305,8 +371,9 @@ const isDarkModel = computed({
   color: var(--muted);
   cursor: pointer;
   transition:
-    background 0.25s,
-    color 0.25s;
+    right var(--e-transition-slow),
+    background var(--e-transition-fast),
+    color var(--e-transition-fast);
 }
 
 .collapse-btn:hover {
@@ -334,10 +401,10 @@ const isDarkModel = computed({
   border: 3px solid var(--card);
   overflow: hidden;
   background: var(--card);
-  box-shadow: 0 6px 16px rgb(31 26 74 / 16%);
+  box-shadow: var(--e-shadow-sm);
   transition:
-    border-color 0.3s,
-    background 0.3s;
+    border-color var(--e-transition-slow),
+    background var(--e-transition-slow);
 }
 
 .avatar img {
@@ -372,7 +439,7 @@ const isDarkModel = computed({
   border: 0;
   margin: 20px 16px;
   background: var(--divider);
-  transition: background 0.3s;
+  transition: background var(--e-transition-slow);
 }
 
 .nav {
@@ -382,6 +449,10 @@ const isDarkModel = computed({
   padding: 0;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.nav-li {
+  position: relative;
 }
 
 .nav-item {
@@ -398,8 +469,8 @@ const isDarkModel = computed({
   text-decoration: none;
   cursor: pointer;
   transition:
-    background 0.25s,
-    color 0.25s;
+    background var(--e-transition-fast),
+    color var(--e-transition-fast);
 }
 
 .nav-item .label {
@@ -426,12 +497,37 @@ const isDarkModel = computed({
   width: 6px;
   height: 34px;
   border-radius: 8px 0 8px 0;
-  background: var(--purple);
+  background: var(--accent);
 }
 
 .nav-item--inert {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+// Regra compartilhada de todo texto que precisa sumir quando o rail
+// recolhe (nome da marca, texto do perfil, label de cada item de menu,
+// label do toggle de tema) — desaparece com um fade, não um corte seco
+// (`display:none`/`visibility:hidden`), e o `overflow`/`white-space` evita
+// que o texto quebre linha ou vaze por cima de outro elemento no meio da
+// animação de largura do rail.
+.label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity var(--e-transition-fast);
+}
+
+.e-sidebar.collapsed .label {
+  opacity: 0;
+}
+
+// Labels de dentro do flyout (ver `.nav-flyout` abaixo) não seguem a regra
+// acima — ali sempre representam o rail "aberto" visualmente, então o texto
+// fica sempre visível, não importa se o rail em si está recolhido.
+.nav-flyout .label {
+  opacity: 1;
 }
 
 .nav-group {
@@ -448,6 +544,51 @@ const isDarkModel = computed({
 .e-sidebar.collapsed .nav-group,
 .e-sidebar.collapsed .chevron {
   display: none;
+}
+
+// Flyout dos filhos de um grupo, só existe (no DOM) enquanto o rail está
+// recolhido — ver `handleGroupHover`/`hoveredGroupCollapsed` no script.
+// Fica coladinho na borda direita do rail (sem gap) de propósito: o mouse
+// precisa conseguir ir do ícone do grupo até o flyout sem sair da área de
+// hover do `<li>` (que envolve os dois), senão ele fecharia sozinho no meio
+// do caminho.
+.nav-flyout {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  z-index: var(--e-z-dropdown);
+  min-width: 200px;
+  padding: var(--e-space-2);
+  margin-left: var(--e-space-2);
+  border-radius: var(--e-radius-md);
+  background: var(--card-raised);
+  box-shadow: var(--e-shadow-lg);
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  transition:
+    opacity var(--e-transition-fast),
+    transform var(--e-transition-fast);
+}
+
+.nav-flyout--visible {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.nav-flyout__title {
+  display: block;
+  padding: var(--e-space-2) var(--e-space-3);
+  font-size: var(--e-font-size-xs);
+  font-weight: var(--e-font-weight-semibold);
+  color: var(--muted);
+}
+
+.nav-flyout .nav-item {
+  height: 40px;
+  padding: 0 var(--e-space-3);
+  border-radius: var(--e-radius-sm);
 }
 
 .theme-toggle {
@@ -468,9 +609,5 @@ const isDarkModel = computed({
 .e-sidebar.collapsed .theme-toggle {
   justify-content: center;
   padding-inline: 0;
-}
-
-.e-sidebar.collapsed .label {
-  display: none;
 }
 </style>

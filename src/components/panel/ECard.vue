@@ -1,21 +1,34 @@
 <script setup>
-import EIcon from '../icon/EIcon.vue';
+import ESkeleton from './ESkeleton.vue';
 
 /**
  * ECard — container com borda/sombra, usado como moldura de conteúdo (ex.:
  * corpo do EForm). Enquanto `loading` é `true`, o conteúdo (slot padrão e
- * slot `footer`) fica escondido e um spinner centralizado aparece no lugar
- * — então qualquer botão/campo dentro do card também some enquanto
- * carrega, sem precisar desabilitar cada um manualmente.
+ * slot `footer`) fica escondido e um placeholder em skeleton aparece no
+ * lugar — então qualquer botão/campo dentro do card também some enquanto
+ * carrega, sem precisar desabilitar cada um manualmente. O skeleton padrão
+ * é um formato genérico (título + linhas de texto, e dois botões no rodapé
+ * se `footer` estiver preenchido); passe o slot `#skeleton` pra desenhar um
+ * formato específico pro seu conteúdo (ex.: imitando a tabela/formulário
+ * real que vai aparecer).
  *
  * @example
  * <ECard :loading="loading">
  *   Conteúdo do card
  *   <template #footer>Rodapé</template>
  * </ECard>
+ *
+ * @example Skeleton customizado
+ * <ECard :loading="loading">
+ *   <template #skeleton>
+ *     <ESkeleton circle width="48px" height="48px" />
+ *     <ESkeleton height="1rem" width="60%" />
+ *   </template>
+ *   Conteúdo do card
+ * </ECard>
  */
 defineProps({
-  /** Enquanto `true`, esconde o conteúdo (slot padrão + `footer`) e mostra um spinner no lugar. */
+  /** Enquanto `true`, esconde o conteúdo (slot padrão + `footer`) e mostra um placeholder em skeleton no lugar. */
   loading: {
     type: Boolean,
     default: false,
@@ -31,9 +44,21 @@ defineProps({
 
 <template>
   <div class="e-card" :class="{ 'e-card--transparent': transparent }">
-    <div v-if="loading" class="e-card__loading">
-      <EIcon icon="progress_activity" size="large" class="e-card__loading-icon" />
-    </div>
+    <template v-if="loading">
+      <div class="e-card__body">
+        <slot name="skeleton">
+          <ESkeleton height="1.25rem" width="35%" />
+          <ESkeleton height="0.875rem" width="92%" />
+          <ESkeleton height="0.875rem" width="78%" />
+          <ESkeleton height="0.875rem" width="85%" />
+        </slot>
+      </div>
+
+      <div v-if="$slots.footer" class="e-card__footer e-card__footer--skeleton">
+        <ESkeleton height="2.5rem" width="96px" radius="var(--e-radius-md)" />
+        <ESkeleton height="2.5rem" width="96px" radius="var(--e-radius-md)" />
+      </div>
+    </template>
 
     <template v-else>
       <div class="e-card__body">
@@ -71,28 +96,13 @@ defineProps({
 }
 
 .e-card__footer {
+  display: flex;
   padding: var(--e-space-4) var(--e-space-6);
   border-top: 1px solid var(--e-color-border);
 }
 
-.e-card__loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--e-space-16) var(--e-space-6);
-}
-
-.e-card__loading-icon {
-  color: var(--e-color-primary);
-  animation: e-card-spin 0.8s linear infinite;
-}
-
-@keyframes e-card-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.e-card__footer--skeleton {
+  justify-content: flex-end;
+  gap: var(--e-space-3);
 }
 </style>

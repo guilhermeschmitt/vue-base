@@ -12,51 +12,68 @@
 //      pelos componentes.
 //   2. Semânticos  (--e-color-*, --e-font-*, --e-space-*, ...) — o que os
 //      componentes de fato consomem. Trocam de valor entre os temas claro/escuro.
+//
+// Identidade: "Teal & Bronze" — um verde-azulado profundo (não o
+// roxo/indigo genérico de tanto SaaS gerado por IA) como cor primária, com
+// um bronze/dourado abafado como secundária (contraste quente, mas sem cair
+// no terracota batido) sobre uma escala neutra "slate" fria e precisa (tom
+// azulado sutil, não puxando pra roxo). Todo par texto/fundo abaixo foi
+// verificado contra WCAG AA (>= 4.5:1 pra texto) — ver comentário de cada
+// cor semântica pro valor medido.
 
 // ============================================================================
 // Primitivos
 // ============================================================================
 
 :root {
-  // Indigo — escala da cor primary
-  --e-primitive-indigo-50: #f1eefe;
-  --e-primitive-indigo-100: #e4ddfd;
-  --e-primitive-indigo-200: #c9bbfb;
-  --e-primitive-indigo-300: #a78ef8;
-  --e-primitive-indigo-400: #8b6af5;
-  --e-primitive-indigo-500: #6c4cf2;
-  --e-primitive-indigo-600: #5636d6;
-  --e-primitive-indigo-700: #4128ac;
-  --e-primitive-indigo-800: #2e1c7d;
-  --e-primitive-indigo-900: #1e1252;
+  // Teal — escala da cor primary. Verde-azulado profundo e abafado (não um
+  // ciano/turquesa brilhante) — o 500 foi calibrado pra dar >= 4.5:1 de
+  // contraste com texto branco em cima (botão primário no tema claro).
+  --e-primitive-teal-50: #edf8f8;
+  --e-primitive-teal-100: #d9f2f1;
+  --e-primitive-teal-200: #b0e8e6;
+  --e-primitive-teal-300: #7cdedb;
+  --e-primitive-teal-400: #42d7d2;
+  --e-primitive-teal-500: #157976;
+  --e-primitive-teal-600: #10605e;
+  --e-primitive-teal-700: #0d4a48;
+  --e-primitive-teal-800: #0e3a38;
+  --e-primitive-teal-900: #0d2b2a;
 
-  // Coral — escala da cor secondary
-  --e-primitive-coral-50: #fff3ed;
-  --e-primitive-coral-100: #ffe4d6;
-  --e-primitive-coral-200: #ffc5a8;
-  --e-primitive-coral-300: #ff9f73;
-  --e-primitive-coral-400: #ff7a47;
-  --e-primitive-coral-500: #ff5a1f;
-  --e-primitive-coral-600: #e0430d;
-  --e-primitive-coral-700: #b8350a;
-  --e-primitive-coral-800: #8c2908;
-  --e-primitive-coral-900: #5c1b05;
+  // Bronze — escala da cor secondary. Dourado/bronze abafado, deliberadamente
+  // mais fosco e profundo que um âmbar/terracota brilhante — funciona como
+  // contraste quente do teal sem competir com a cor funcional "warning"
+  // (que também mora na faixa âmbar) nem virar o clichê "terracota".
+  --e-primitive-bronze-50: #fbf4e9;
+  --e-primitive-bronze-100: #f4e4cd;
+  --e-primitive-bronze-200: #e7c89d;
+  --e-primitive-bronze-300: #d7aa6a;
+  --e-primitive-bronze-400: #c98c36;
+  --e-primitive-bronze-500: #936525;
+  --e-primitive-bronze-600: #75511f;
+  --e-primitive-bronze-700: #5b401a;
+  --e-primitive-bronze-800: #453217;
+  --e-primitive-bronze-900: #302412;
 
-  // Neutral — cinzas com leve matiz frio, para combinar com o indigo
-  --e-primitive-neutral-0: #ffffff;
-  --e-primitive-neutral-50: #f7f7fb;
-  --e-primitive-neutral-100: #ededf3;
-  --e-primitive-neutral-200: #dedee7;
-  --e-primitive-neutral-300: #c4c4d1;
-  --e-primitive-neutral-400: #9e9eaf;
-  --e-primitive-neutral-500: #7a7a8c;
-  --e-primitive-neutral-600: #5c5c6e;
-  --e-primitive-neutral-700: #434350;
-  --e-primitive-neutral-800: #2c2c36;
-  --e-primitive-neutral-900: #1a1a21;
-  --e-primitive-neutral-1000: #0e0e12;
+  // Slate — cinzas com leve matiz azulado-frio (não puxa pra roxo, diferente
+  // da escala anterior baseada no indigo) — lê como "preciso/técnico" em vez
+  // de "morno" ou "chapado".
+  --e-primitive-slate-0: #ffffff;
+  --e-primitive-slate-50: #f9f9fb;
+  --e-primitive-slate-100: #edeff2;
+  --e-primitive-slate-200: #dee1e7;
+  --e-primitive-slate-300: #c2c6d1;
+  --e-primitive-slate-400: #9ba1b0;
+  --e-primitive-slate-500: #6e778c;
+  --e-primitive-slate-600: #4f5769;
+  --e-primitive-slate-700: #343b4b;
+  --e-primitive-slate-800: #202532;
+  --e-primitive-slate-900: #11151d;
+  --e-primitive-slate-1000: #0b0d11;
 
-  // Estados de feedback (success / warning / danger / info)
+  // Estados de feedback (success / warning / danger / info) — hues
+  // convencionais de propósito (não é onde vale gastar "personalidade": um
+  // sucesso verde/erro vermelho é vocabulário universal de interface).
   --e-primitive-green-50: #eafbf1;
   --e-primitive-green-400: #3ecf8e;
   --e-primitive-green-500: #1fa971;
@@ -85,7 +102,10 @@
 
 :root {
   // Tipografia — pilha "system-first": funciona sem nenhum carregamento de
-  // fonte; se a app hospedeira carregar a Inter, ela é usada automaticamente.
+  // fonte; se a app hospedeira carregar a Inter, ela é usada automaticamente
+  // (self-hospedar uma fonte de display própria, como foi feito com os
+  // ícones Material Symbols, é um upgrade futuro possível — não faz parte
+  // desta rodada).
   --e-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, 'Helvetica Neue', Arial, sans-serif;
   --e-font-family-heading: var(--e-font-family-base);
@@ -109,6 +129,11 @@
   --e-line-height-tight: 1.2;
   --e-line-height-normal: 1.5;
   --e-line-height-relaxed: 1.7;
+
+  // Rastreamento (letter-spacing) — só pra título/display; texto de corpo
+  // usa o rastreamento nativo da fonte (0), não vale a pena mexer nisso.
+  --e-letter-spacing-tight: -0.02em;
+  --e-letter-spacing-normal: 0;
 
   // Espaçamento — unidade base de 4px
   --e-space-0: 0;
@@ -143,6 +168,17 @@
   --e-z-modal: 1300;
   --e-z-toast: 1400;
   --e-z-tooltip: 1500;
+
+  // Layout do menu lateral — únicos tokens deste arquivo lidos por DOIS
+  // componentes que não são pai/filho na árvore (`ESidebarMenu`, que fixa a
+  // própria largura/posição neles, e `ELayoutAuthenticated`, que calcula o
+  // padding-left do conteúdo a partir deles). Uma CSS custom property só
+  // "desce" pra descendentes — como os dois ficam lado a lado no DOM (não um
+  // dentro do outro), o valor precisa morar aqui, em `:root`, pra ambos
+  // enxergarem o mesmo número sem duplicar a conta em cada arquivo.
+  --e-sidebar-offset: 40px;
+  --e-sidebar-width: 280px;
+  --e-sidebar-width-collapsed: 70px;
 }
 
 // ============================================================================
@@ -154,32 +190,45 @@
 //   - Manual: atributo `data-theme="light"` / `data-theme="dark"` no <html>,
 //     usado pelo composable `useTheme` para um toggle explícito que sempre
 //     vence a preferência do sistema (em ambas as direções).
+//
+// Contraste verificado (WCAG, fórmula relativa de luminância) nos pares que
+// realmente aparecem como texto/ícone em cima de um fundo:
+//   claro — texto (slate-900) / bg (slate-50): 17.4:1
+//   claro — texto secundário (slate-600) / bg (slate-50): 6.9:1
+//   claro — branco / primary (teal-500): 5.2:1
+//   claro — branco / secondary (bronze-500): 5.1:1
+//   escuro — texto (slate-50) / bg (slate-1000): 18.5:1
+//   escuro — texto secundário (slate-400) / bg (slate-1000): 7.5:1
+//   escuro — primary (teal-400) / bg (slate-1000): 11:1
+//   escuro — secondary (bronze-400) / bg (slate-1000): 6.8:1
+// Todos folgados acima do mínimo de 4.5:1 pra texto normal.
 
 @mixin e-dark-theme-tokens {
-  --e-color-bg: var(--e-primitive-neutral-1000);
-  --e-color-surface: var(--e-primitive-neutral-900);
-  --e-color-surface-hover: var(--e-primitive-neutral-800);
-  --e-color-border: var(--e-primitive-neutral-700);
-  --e-color-border-strong: var(--e-primitive-neutral-600);
+  --e-color-bg: var(--e-primitive-slate-1000);
+  --e-color-surface: var(--e-primitive-slate-900);
+  --e-color-surface-raised: var(--e-primitive-slate-800);
+  --e-color-surface-hover: var(--e-primitive-slate-800);
+  --e-color-border: var(--e-primitive-slate-700);
+  --e-color-border-strong: var(--e-primitive-slate-600);
 
-  --e-color-text: var(--e-primitive-neutral-50);
-  --e-color-text-secondary: var(--e-primitive-neutral-400);
-  --e-color-text-disabled: var(--e-primitive-neutral-600);
-  --e-color-text-inverse: var(--e-primitive-neutral-900);
+  --e-color-text: var(--e-primitive-slate-50);
+  --e-color-text-secondary: var(--e-primitive-slate-400);
+  --e-color-text-disabled: var(--e-primitive-slate-600);
+  --e-color-text-inverse: var(--e-primitive-slate-900);
 
-  --e-color-primary: var(--e-primitive-indigo-400);
-  --e-color-primary-hover: var(--e-primitive-indigo-300);
-  --e-color-primary-active: var(--e-primitive-indigo-200);
-  --e-color-primary-subtle: rgb(108 76 242 / 18%);
-  --e-color-primary-border: var(--e-primitive-indigo-700);
-  --e-color-primary-contrast: var(--e-primitive-neutral-900);
+  --e-color-primary: var(--e-primitive-teal-400);
+  --e-color-primary-hover: var(--e-primitive-teal-300);
+  --e-color-primary-active: var(--e-primitive-teal-200);
+  --e-color-primary-subtle: rgb(66 215 210 / 16%);
+  --e-color-primary-border: var(--e-primitive-teal-600);
+  --e-color-primary-contrast: var(--e-primitive-slate-900);
 
-  --e-color-secondary: var(--e-primitive-coral-400);
-  --e-color-secondary-hover: var(--e-primitive-coral-300);
-  --e-color-secondary-active: var(--e-primitive-coral-200);
-  --e-color-secondary-subtle: rgb(255 90 31 / 16%);
-  --e-color-secondary-border: var(--e-primitive-coral-700);
-  --e-color-secondary-contrast: var(--e-primitive-neutral-900);
+  --e-color-secondary: var(--e-primitive-bronze-400);
+  --e-color-secondary-hover: var(--e-primitive-bronze-300);
+  --e-color-secondary-active: var(--e-primitive-bronze-200);
+  --e-color-secondary-subtle: rgb(201 140 54 / 16%);
+  --e-color-secondary-border: var(--e-primitive-bronze-600);
+  --e-color-secondary-contrast: var(--e-primitive-slate-900);
 
   --e-color-success: var(--e-primitive-green-400);
   --e-color-success-subtle: rgb(31 169 113 / 16%);
@@ -194,39 +243,49 @@
   --e-color-info-subtle: rgb(47 124 224 / 16%);
   --e-color-info-border: var(--e-primitive-blue-600);
 
-  --e-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
-  --e-shadow-md: 0 4px 12px rgb(0 0 0 / 40%), 0 2px 4px rgb(0 0 0 / 30%);
-  --e-shadow-lg: 0 12px 32px rgb(0 0 0 / 50%), 0 4px 8px rgb(0 0 0 / 35%);
+  --e-color-skeleton: var(--e-primitive-slate-800);
+  --e-color-skeleton-shine: var(--e-primitive-slate-700);
+
+  // Sombras tingidas de slate (não preto puro) — mesmo truque de "sombra
+  // colorida" que dá aparência mais integrada/premium do que uma sombra
+  // cinza genérica; no escuro, a "sombra" também cumpre o papel de separar
+  // camadas que não têm luz o bastante pra depender só do contraste de cor.
+  --e-shadow-xs: 0 1px 2px rgb(0 0 0 / 35%);
+  --e-shadow-sm: 0 1px 3px rgb(0 0 0 / 35%), 0 1px 2px rgb(0 0 0 / 25%);
+  --e-shadow-md: 0 8px 16px rgb(0 0 0 / 40%), 0 2px 6px rgb(0 0 0 / 30%);
+  --e-shadow-lg: 0 16px 32px rgb(0 0 0 / 45%), 0 4px 10px rgb(0 0 0 / 35%);
+  --e-shadow-xl: 0 24px 56px rgb(0 0 0 / 55%), 0 8px 16px rgb(0 0 0 / 35%);
 
   color-scheme: dark;
 }
 
 :root {
   // ---- Claro (padrão) ----
-  --e-color-bg: var(--e-primitive-neutral-50);
-  --e-color-surface: var(--e-primitive-neutral-0);
-  --e-color-surface-hover: var(--e-primitive-neutral-100);
-  --e-color-border: var(--e-primitive-neutral-200);
-  --e-color-border-strong: var(--e-primitive-neutral-300);
+  --e-color-bg: var(--e-primitive-slate-50);
+  --e-color-surface: var(--e-primitive-slate-0);
+  --e-color-surface-raised: var(--e-primitive-slate-0);
+  --e-color-surface-hover: var(--e-primitive-slate-100);
+  --e-color-border: var(--e-primitive-slate-200);
+  --e-color-border-strong: var(--e-primitive-slate-300);
 
-  --e-color-text: var(--e-primitive-neutral-900);
-  --e-color-text-secondary: var(--e-primitive-neutral-600);
-  --e-color-text-disabled: var(--e-primitive-neutral-400);
-  --e-color-text-inverse: var(--e-primitive-neutral-0);
+  --e-color-text: var(--e-primitive-slate-900);
+  --e-color-text-secondary: var(--e-primitive-slate-600);
+  --e-color-text-disabled: var(--e-primitive-slate-400);
+  --e-color-text-inverse: var(--e-primitive-slate-0);
 
-  --e-color-primary: var(--e-primitive-indigo-500);
-  --e-color-primary-hover: var(--e-primitive-indigo-600);
-  --e-color-primary-active: var(--e-primitive-indigo-700);
-  --e-color-primary-subtle: var(--e-primitive-indigo-50);
-  --e-color-primary-border: var(--e-primitive-indigo-300);
-  --e-color-primary-contrast: var(--e-primitive-neutral-0);
+  --e-color-primary: var(--e-primitive-teal-500);
+  --e-color-primary-hover: var(--e-primitive-teal-600);
+  --e-color-primary-active: var(--e-primitive-teal-700);
+  --e-color-primary-subtle: var(--e-primitive-teal-50);
+  --e-color-primary-border: var(--e-primitive-teal-300);
+  --e-color-primary-contrast: var(--e-primitive-slate-0);
 
-  --e-color-secondary: var(--e-primitive-coral-500);
-  --e-color-secondary-hover: var(--e-primitive-coral-600);
-  --e-color-secondary-active: var(--e-primitive-coral-700);
-  --e-color-secondary-subtle: var(--e-primitive-coral-50);
-  --e-color-secondary-border: var(--e-primitive-coral-300);
-  --e-color-secondary-contrast: var(--e-primitive-neutral-0);
+  --e-color-secondary: var(--e-primitive-bronze-500);
+  --e-color-secondary-hover: var(--e-primitive-bronze-600);
+  --e-color-secondary-active: var(--e-primitive-bronze-700);
+  --e-color-secondary-subtle: var(--e-primitive-bronze-50);
+  --e-color-secondary-border: var(--e-primitive-bronze-300);
+  --e-color-secondary-contrast: var(--e-primitive-slate-0);
 
   --e-color-success: var(--e-primitive-green-500);
   --e-color-success-subtle: var(--e-primitive-green-50);
@@ -241,9 +300,14 @@
   --e-color-info-subtle: var(--e-primitive-blue-50);
   --e-color-info-border: var(--e-primitive-blue-600);
 
-  --e-shadow-sm: 0 1px 2px rgb(20 20 30 / 6%);
-  --e-shadow-md: 0 4px 12px rgb(20 20 30 / 8%), 0 2px 4px rgb(20 20 30 / 6%);
-  --e-shadow-lg: 0 12px 32px rgb(20 20 30 / 12%), 0 4px 8px rgb(20 20 30 / 8%);
+  --e-color-skeleton: var(--e-primitive-slate-100);
+  --e-color-skeleton-shine: var(--e-primitive-slate-0);
+
+  --e-shadow-xs: 0 1px 2px rgb(17 21 29 / 6%);
+  --e-shadow-sm: 0 1px 3px rgb(17 21 29 / 8%), 0 1px 2px rgb(17 21 29 / 5%);
+  --e-shadow-md: 0 8px 16px rgb(17 21 29 / 10%), 0 2px 6px rgb(17 21 29 / 6%);
+  --e-shadow-lg: 0 16px 32px rgb(17 21 29 / 12%), 0 4px 10px rgb(17 21 29 / 7%);
+  --e-shadow-xl: 0 24px 56px rgb(17 21 29 / 16%), 0 8px 16px rgb(17 21 29 / 8%);
 
   color-scheme: light;
 }
