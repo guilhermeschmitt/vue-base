@@ -16,6 +16,7 @@ import ECheckboxGroup from './ECheckboxGroup.vue';
 import ERadioButtonGroup from './ERadioButtonGroup.vue';
 import EToggleSwitch from './EToggleSwitch.vue';
 import EAddress from './EAddress.vue';
+import EFileInput from './EFileInput.vue';
 
 export default {
     EForm,
@@ -36,4 +37,5 @@ export default {
     ERadioButtonGroup,
     EToggleSwitch,
     EAddress,
+    EFileInput,
 };

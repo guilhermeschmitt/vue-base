@@ -1,5 +1,7 @@
 import ApiService from './ApiService';
 import Core from '../Core';
+import { useAppInfo } from '../composables/appInfo';
+import { decodeJwtPayload } from '../utils/jwt';
 
 const STORAGE_KEYS = {
   accessToken: 'e-auth-access-token',
@@ -60,6 +62,23 @@ export default class AuthService extends ApiService {
   _expiresAt = Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0;
   _refreshPromise = null;
 
+  // URL local (`URL.createObjectURL`) da última foto de perfil buscada —
+  // guardada só pra poder revogar (`URL.revokeObjectURL`) antes de criar a
+  // próxima, ou ao remover a foto; ver `_syncAvatarFromApi`.
+  _avatarObjectUrl = null;
+
+  constructor() {
+    super();
+    // Restaura a role também num F5 (sessão sobrevivendo via localStorage),
+    // não só depois de um login/refresh novo — ver `_syncRoleFromAccessToken`.
+    this._syncRoleFromAccessToken();
+    // Sem `await` de propósito — o constructor não pode ser assíncrono; o
+    // perfil/avatar só chegam quando a resposta voltar, sem travar nada
+    // nesse meio tempo. Ver `_syncUserFromApi`/`_syncAvatarFromApi`.
+    this._syncUserFromApi();
+    this._syncAvatarFromApi();
+  }
+
   config() {
     return {
       baseURL: `${Core.baseURL}/api`,
@@ -81,11 +100,30 @@ export default class AuthService extends ApiService {
     this._accessToken = accessToken;
     this._refreshTokenValue = refreshToken;
     this._expiresAt = Date.now() + expiresIn * 1000;
+    this._syncRoleFromAccessToken();
 
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(STORAGE_KEYS.accessToken, accessToken);
     window.localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
     window.localStorage.setItem(STORAGE_KEYS.expiresAt, String(this._expiresAt));
+  }
+
+  /**
+   * Lê a claim `role` (string única) do payload do access token vigente e
+   * sincroniza em `appInfo.user.role` (`useAppInfo()`, mesma fonte que o
+   * `ESidebarMenu` já usa pro perfil) — é daí que `usePermission()` lê a
+   * role pra checar permissão de rota/menu/botão, então isso precisa
+   * acontecer sempre que o access token muda: no `login()`/`refreshToken()`
+   * (via `_storeTokens`) e na restauração de uma sessão existente do
+   * `localStorage` num F5 (ver `constructor`). Só mexe em `user` quando há
+   * token de verdade — sem sessão, não inventa um objeto `user` do nada.
+   */
+  _syncRoleFromAccessToken() {
+    if (!this._accessToken) return;
+
+    const role = decodeJwtPayload(this._accessToken)?.role ?? null;
+    const { appInfo, setAppInfo } = useAppInfo();
+    setAppInfo({ user: { ...(appInfo.user || {}), role } });
   }
 
   _clearTokens() {
@@ -99,11 +137,106 @@ export default class AuthService extends ApiService {
     window.localStorage.removeItem(STORAGE_KEYS.expiresAt);
   }
 
-  /** `POST /api/auth/login` — só e-mail/senha (sem 2FA/SSO). Guarda o par de tokens devolvido. */
+  /** `POST /api/auth/login` — só e-mail/senha (sem 2FA/SSO). Guarda o par de tokens devolvido e busca perfil (`_syncUserFromApi`) + foto (`_syncAvatarFromApi`) antes de resolver. */
   async login(email, password) {
     const { data } = await this.request.post('/login', { email, password });
     this._storeTokens(data);
+    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
     return data;
+  }
+
+  /** `GET /api/auth/me` — perfil do usuário logado (`{ email, name }`). Chamada automaticamente após login e na restauração de sessão (ver `_syncUserFromApi`) — exposta aqui só pra quem quiser recarregar o perfil sob demanda. */
+  async me() {
+    const { data } = await this.request.get('/me');
+    return data;
+  }
+
+  /**
+   * Busca `GET /api/auth/me` e mescla `{ email, name }` em `appInfo.user`
+   * (`useAppInfo()`, mesmo destino de `_syncRoleFromAccessToken`) — é dali
+   * que o `ESidebarMenu` já lê `name` pro perfil (`email` fica disponível
+   * pra quem quiser, sem uso automático na UI da lib ainda). Chamada depois
+   * de um login novo (`login()`, com `await`) e na restauração de uma
+   * sessão existente (`constructor`, sem `await` — ver lá). Best-effort:
+   * uma falha (rede fora, endpoint indisponível) não derruba o login nem a
+   * restauração da sessão, só deixa `name`/`email` como já estavam (ex.: o
+   * que foi passado em `Core.init(..., { user })`, se algo).
+   */
+  async _syncUserFromApi() {
+    if (!this._accessToken) return;
+
+    try {
+      const { email, name } = await this.me();
+      const { appInfo, setAppInfo } = useAppInfo();
+      setAppInfo({ user: { ...(appInfo.user || {}), email, name } });
+    } catch {
+      // Ignorado de propósito — ver JSDoc.
+    }
+  }
+
+  /**
+   * Busca `GET /api/auth/me/profile-picture` (bytes crus, com o
+   * Content-Type armazenado) e sincroniza em `appInfo.user.avatar` como um
+   * object URL local (`URL.createObjectURL` — um `<img src>` não consegue
+   * mandar o header `Authorization`, então não dá pra apontar direto pro
+   * endpoint). Chamada na restauração de sessão (`constructor`, sem
+   * `await`) e depois de login (`login()`, com `await`), igual
+   * `_syncUserFromApi` — também chamada de novo depois de
+   * `uploadProfilePicture`, pra `avatar` refletir o que ficou salvo de
+   * verdade em vez de só assumir que a chamada funcionou.
+   *
+   * Sem foto salva, o backend responde 404 — tratado como "sem avatar", não
+   * como erro (best-effort, igual `_syncUserFromApi`): qualquer falha (404,
+   * rede fora, etc.) só deixa `avatar` como estava antes.
+   */
+  async _syncAvatarFromApi() {
+    if (!this._accessToken) return;
+
+    try {
+      const { data } = await this.request.get('/me/profile-picture', { responseType: 'blob' });
+      this._setAvatarUrl(URL.createObjectURL(data));
+    } catch {
+      // Sem foto salva (404) ou qualquer outra falha — ver JSDoc.
+    }
+  }
+
+  // Ponto único que atualiza `appInfo.user.avatar`, revogando o object URL
+  // anterior antes de trocar (ou de limpar, com `url: null`) — evita vazar
+  // memória a cada foto nova.
+  _setAvatarUrl(url) {
+    if (this._avatarObjectUrl) URL.revokeObjectURL(this._avatarObjectUrl);
+    this._avatarObjectUrl = url;
+
+    const { appInfo, setAppInfo } = useAppInfo();
+    setAppInfo({ user: { ...(appInfo.user || {}), avatar: url } });
+  }
+
+  /**
+   * `POST /api/auth/me/profile-picture` (multipart) — troca a foto de
+   * perfil e já resincroniza `appInfo.user.avatar` com o que ficou salvo
+   * (`_syncAvatarFromApi`) em vez de só assumir que a chamada funcionou.
+   */
+  async uploadProfilePicture(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // Sem isso, o `Content-Type: application/json` padrão da instância (ver
+    // `HttpRequest.js`) venceria e quebraria o multipart — `undefined`
+    // remove o header por completo, deixando o navegador montar o
+    // `multipart/form-data; boundary=...` sozinho (só ele sabe o boundary
+    // certo; um `Content-Type` explícito sem boundary faz o servidor não
+    // conseguir separar as partes do corpo).
+    await this.request.post('/me/profile-picture', formData, {
+      headers: { 'Content-Type': undefined },
+    });
+
+    await this._syncAvatarFromApi();
+  }
+
+  /** `DELETE /api/auth/me/profile-picture` — remove a foto de perfil e limpa `appInfo.user.avatar` (volta a mostrar o ícone genérico no `ESidebarMenu`). */
+  async deleteProfilePicture() {
+    await this.request.delete('/me/profile-picture');
+    this._setAvatarUrl(null);
   }
 
   /**

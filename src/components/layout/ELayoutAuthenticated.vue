@@ -14,8 +14,9 @@
  * Não é chamado diretamente por quem consome a lib — `ELayout` é quem
  * escolhe renderizar este componente (ou `ELayoutPublic`) conforme a rota
  * atual, e também é quem repassa o evento `logout` emitido pelo
- * `ESidebarMenu` (o botão de logout do menu não faz nada sozinho — ainda
- * não existe autenticação de verdade no projeto, ver TODO abaixo).
+ * `ESidebarMenu` (o botão de logout do menu não chama `Core.auth.logout()`
+ * sozinho — só emite o evento; é a app hospedeira que decide o que fazer,
+ * tipicamente navegando pra `base.logout`, ver `publicRoutes.js`).
  *
  * @example
  * <ELayoutAuthenticated @logout="onLogout">
@@ -23,16 +24,15 @@
  * </ELayoutAuthenticated>
  */
 
-// TODO: quando existir back-end de autenticação, checar aqui se o usuário
-// está logado e redirecionar pra rota pública de login caso não esteja —
-// hoje não há nenhuma noção de sessão/token no projeto (mesma situação já
-// documentada em `usePermission`/`checkPermissions.js`), então isso fica só
-// comentado, pra reativar quando o back-end existir:
+// TODO: `registerRouterGuards` (src/router/guards.js) já protege a rota
+// catch-all (`base.not-found`, sem sessão válida) e qualquer rota com
+// `meta.permission` (sem a role exigida) — mas nenhuma rota autenticada
+// "comum" (sem `meta.permission`) é bloqueada por falta de sessão ainda.
+// Quando isso for endereçado, entra aqui (ou no próprio guard):
 //
 // import { useRouter } from 'vue-router';
-// import { isAuthenticated } from '../../composables/auth'; // ainda não existe
 // const router = useRouter();
-// if (!isAuthenticated()) {
+// if (!Core.auth?.isAuthenticated) {
 //   router.replace({ name: 'base.login' });
 // }
 

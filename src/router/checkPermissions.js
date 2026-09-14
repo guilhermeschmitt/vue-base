@@ -1,19 +1,25 @@
 import { isArray } from "lodash";
 
-export default function (permissionNeeded, ufNeeded, permissions, clientUf) {
+/**
+ * `checkPermissions(permissionNeeded, ufNeeded, role, clientUf)` — checa se
+ * a `role` do usuário logado (string única — ver `AuthService._syncRoleFromAccessToken`)
+ * atende `permissionNeeded` (string ou array de strings; `null`/`undefined`/
+ * array vazio significa "sem restrição", sempre libera). `role === "ADMIN"`
+ * sempre libera, mesmo que `"ADMIN"` não esteja em `permissionNeeded` —
+ * bypass deliberado pro super-usuário.
+ *
+ * `ufNeeded`/`clientUf` continuam aceitos (checagem adicional de UF, `!==`
+ * quando `ufNeeded` é passado) mas nenhum chamador da lib usa isso ainda —
+ * fica pronto pra quando precisar, sem afetar quem só passa permissão.
+ */
+export default function checkPermissions(permissionNeeded, ufNeeded, role, clientUf) {
   const isValidUf = () => !ufNeeded || ufNeeded === clientUf;
 
-  if ((permissions.includes("ADMIN") && isValidUf()) || !permissionNeeded)
-    return true;
+  if (!isValidUf()) return false;
+  if (role === "ADMIN") return true;
 
-  permissionNeeded = isArray(permissionNeeded)
-    ? permissionNeeded
-    : [permissionNeeded];
+  const needed = isArray(permissionNeeded) ? permissionNeeded : [permissionNeeded].filter(Boolean);
+  if (needed.length === 0) return true;
 
-  if (permissionNeeded.length === 0 && isValidUf()) return true;
-
-  return (
-    isValidUf() &&
-    permissionNeeded.some((permission) => permissions.includes(permission))
-  );
+  return needed.includes(role);
 }

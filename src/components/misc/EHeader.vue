@@ -1,8 +1,9 @@
 <script setup>
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import EButton from '../button/EButton.vue';
 import EIcon from '../icon/EIcon.vue';
-// import { usePermission } from '../../composables/permission';
+import { usePermission } from '../../composables/permission';
 
 /**
  * EHeader — cabeçalho de página: título/sub-título, link opcional de
@@ -11,15 +12,9 @@ import EIcon from '../icon/EIcon.vue';
  *
  * `createPermission` aceita um booleano já resolvido (passa direto) ou uma
  * permissão por chave — string ou array de strings, checada via
- * `usePermission().hasPermission(...)` contra o que foi passado em
- * `Core.init(app, router, { permissions, clientUf })` (ver
- * `src/composables/permission.js`).
- *
- * TEMPORARIAMENTE DESLIGADO: ainda não existe back-end de autenticação/
- * permissões, então a checagem via `usePermission()` está comentada — o
- * botão de "criar novo" aparece sempre que `createRoute` for passado,
- * independente de `createPermission`. Reative removendo os comentários
- * abaixo quando o back-end de permissões existir.
+ * `usePermission().hasPermission(...)` contra a role atual
+ * (`appInfo.user.role`, ver `src/composables/permission.js`) — quando
+ * resolve pra `false`, o botão de "criar novo" não aparece.
  *
  * @example
  * <EHeader title="Usuários" with-back-link create-route="users.list.create" button-label="Novo usuário" create-permission="CREATE_USER" />
@@ -81,8 +76,8 @@ const props = defineProps({
 });
 
 const router = useRouter();
-// const { hasPermission } = usePermission();
-// const resolvedCreatePermission = computed(() => hasPermission(props.createPermission));
+const { hasPermission } = usePermission();
+const resolvedCreatePermission = computed(() => hasPermission(props.createPermission));
 
 function handleBack() {
   if (props.goBack) {
@@ -119,8 +114,7 @@ function handleCreate() {
       </div>
     </div>
 
-    <!-- Checagem de permissão comentada (ver JSDoc acima) — mostra sempre que createRoute existir. -->
-    <EButton v-if="createRoute" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
+    <EButton v-if="createRoute && resolvedCreatePermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
   </div>
 </template>
 

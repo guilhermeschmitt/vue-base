@@ -5,6 +5,7 @@ import crudRoute from './router/createCrudRoute';
 import checkPermissions from './router/checkPermissions';
 import { publicRoutes, publicRoutesRedirected } from './router/publicRoutes';
 import notFoundRoute from './router/notFoundRoute';
+import settingsRoute from './router/settingsRoute';
 import { FILTER_TYPE, resetFilterForm } from './utils/Filter';
 import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
@@ -26,6 +27,7 @@ export {
   publicRoutes,
   publicRoutesRedirected,
   notFoundRoute,
+  settingsRoute,
   FILTER_TYPE,
   Filter,
   resetFilterForm,

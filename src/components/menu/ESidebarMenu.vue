@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useAppInfo } from '../../composables/appInfo';
 import { useTheme } from '../../composables/theme';
+import { usePermission } from '../../composables/permission';
 import EIcon from '../icon/EIcon.vue';
 import ETooltip from '../overlay/ETooltip.vue';
 
@@ -15,23 +16,40 @@ import ETooltip from '../overlay/ETooltip.vue';
  * mesmo padrão "singleton" do `useTheme`/`useModal`) — não recebe nada disso
  * por prop, só `<ESidebarMenu />` já basta.
  *
- * `menu` é um array de itens `{ label, icon, to }` (folha, navega via
- * `vue-router`) ou `{ label, icon, children: [...] }` (grupo — expande/
- * recolhe uma sub-lista de folhas; grupos não navegam sozinhos e não
- * suportam mais de um nível de aninhamento). O item ativo é derivado da
- * rota atual (`route.name`), não de estado próprio — inclusive o grupo que
- * contém a rota ativa se auto-expande. Se `to` referenciar uma rota ainda
+ * `menu` é um array de itens `{ label, icon, to, permissions? }` (folha,
+ * navega via `vue-router`) ou `{ label, icon, children: [...], permissions? }`
+ * (grupo — expande/recolhe uma sub-lista de folhas; grupos não navegam
+ * sozinhos e não suportam mais de um nível de aninhamento). `permissions`
+ * (string ou array de strings, mesmo formato aceito em qualquer prop de
+ * permissão da lib — ver `usePermission()`) é opcional; sem ela, o item
+ * aparece pra qualquer usuário logado. Um item (folha ou filho de grupo)
+ * some do menu quando a role atual não atende `permissions`; um grupo some
+ * inteiro quando nenhum dos filhos sobra visível (mesmo que o grupo em si
+ * não tenha `permissions` própria) — não faz sentido mostrar um grupo vazio.
+ * O item ativo é derivado da rota atual (`route.name`), não de estado
+ * próprio — inclusive o grupo que contém a rota ativa se auto-expande. Se
+ * `to` referenciar uma rota ainda
  * não registrada no router, o item vira um elemento inerte (mesmo visual,
  * sem navegar) em vez de quebrar o menu inteiro — `RouterLink` lança
  * exceção pra nome de rota inexistente, então isso é checado antes. Com o
- * rail recolhido, um item **sem filhos** (folha, tema, logout) ganha um
- * `ETooltip` com o nome completo; um **grupo** (com filhos) nunca usa
- * tooltip — abre o flyout ao lado com os filhos no hover/foco em vez disso
- * (`.nav-flyout`), já que o flyout mostra o nome do grupo por conta própria
- * (`.nav-flyout__title`).
+ * rail recolhido, um item **sem filhos** (folha, tema, settings, logout)
+ * ganha um `ETooltip` com o nome completo; um **grupo** (com filhos) nunca
+ * usa tooltip — abre o flyout ao lado com os filhos no hover/foco em vez
+ * disso (`.nav-flyout`), já que o flyout mostra o nome do grupo por conta
+ * própria (`.nav-flyout__title`).
  *
- * O avatar do usuário mostra a imagem de `user.avatar` se houver, senão um
- * ícone `person` genérico no lugar (nunca fica vazio).
+ * O avatar do usuário mostra a imagem de `user.avatar` se houver (ver
+ * `AuthService._syncAvatarFromApi`, `src/services/AuthService.js` —
+ * sincronizada automaticamente depois do login), senão um ícone `person`
+ * genérico no lugar (nunca fica vazio).
+ *
+ * Logo acima do botão de tema, sempre no fundo do rail, um item "Settings"
+ * (ícone `settings`) navega pra `base.settings` (`settingsRoute`, ver
+ * `src/router/settingsRoute.js`) — igual ao `Logout` abaixo, é estrutural
+ * do próprio componente, não um item do array `menu` de `Core.init`; sem
+ * `settingsRoute` espalhada nas rotas da app hospedeira, vira um elemento
+ * inerte (mesmo tratamento de um item de `menu` apontando pra uma rota não
+ * registrada).
  *
  * O botão de tema usa `useTheme()` de verdade (`resolvedTheme`/
  * `toggleTheme`) — não é mais um toggle switch, é um botão de ação só que
@@ -73,10 +91,34 @@ const emit = defineEmits(['logout']);
 
 const { appInfo } = useAppInfo();
 const { resolvedTheme, toggleTheme } = useTheme();
+const { hasPermission } = usePermission();
 const route = useRoute();
 const router = useRouter();
 
 const expandedGroups = ref(new Set());
+
+// Filtra `appInfo.menu` pela `permissions` de cada item (ver JSDoc acima) —
+// mantém as MESMAS referências de objeto de `appInfo.menu` (só filtra o
+// array, nunca clona/remapeia um item), porque `expandedGroups` é um `Set`
+// de referências de item: um item filtrado (clonado) não bateria mais com
+// o que já está no Set, quebrando o auto-expandir/lembrar do grupo aberto.
+function isMenuItemVisible(item) {
+  return hasPermission(item.permissions);
+}
+
+// Filhos são sempre folha (só um nível de aninhamento, ver JSDoc acima) —
+// não precisam preservar identidade de objeto (nada os guarda num Set),
+// então filtrar por valor a cada chamada é seguro.
+function visibleChildren(item) {
+  return (item.children || []).filter(isMenuItemVisible);
+}
+
+const visibleMenu = computed(() =>
+  appInfo.menu.filter((item) => {
+    if (!isMenuItemVisible(item)) return false;
+    return !isGroup(item) || visibleChildren(item).length > 0;
+  }),
+);
 
 // Com o rail recolhido, um grupo (que tem filhos) não tem onde mostrar a
 // sub-lista — os filhos ficariam inalcançáveis. Em vez disso, passar o
@@ -186,7 +228,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
 
       <ul class="nav">
         <li
-          v-for="item in appInfo.menu"
+          v-for="item in visibleMenu"
           :key="item.label"
           class="nav-li"
           @mouseenter="handleGroupHover(item, true)"
@@ -213,7 +255,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
             </button>
 
             <ul v-show="isExpanded(item)" class="nav-group">
-              <li v-for="child in item.children" :key="child.label">
+              <li v-for="child in visibleChildren(item)" :key="child.label">
                 <RouterLink
                   v-if="routeExists(child.to)"
                   :to="toLocation(child.to)"
@@ -240,7 +282,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
                  lado, só enquanto o mouse/foco estiver sobre o item. -->
             <div v-if="collapsed" class="nav-flyout" :class="{ 'nav-flyout--visible': hoveredGroupCollapsed === item }">
               <span class="nav-flyout__title">{{ item.label }}</span>
-              <template v-for="child in item.children" :key="child.label">
+              <template v-for="child in visibleChildren(item)" :key="child.label">
                 <RouterLink
                   v-if="routeExists(child.to)"
                   :to="toLocation(child.to)"
@@ -280,6 +322,25 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
       </ul>
 
       <div class="bottom-actions">
+        <ETooltip text="Settings" :disabled="!collapsed" placement="right">
+          <template #default="{ describedBy }">
+            <RouterLink
+              v-if="router.hasRoute('base.settings')"
+              :to="{ name: 'base.settings' }"
+              class="nav-item"
+              :class="{ active: route.name === 'base.settings' }"
+              :aria-describedby="describedBy"
+            >
+              <EIcon icon="settings" />
+              <span class="label">Settings</span>
+            </RouterLink>
+            <span v-else class="nav-item nav-item--inert" aria-label="Settings" :aria-describedby="describedBy">
+              <EIcon icon="settings" />
+              <span class="label">Settings</span>
+            </span>
+          </template>
+        </ETooltip>
+
         <ETooltip :text="themeButtonLabel" :disabled="!collapsed" placement="right">
           <template #default="{ describedBy }">
             <button type="button" class="nav-item theme-btn" :aria-describedby="describedBy" @click="toggleTheme">
