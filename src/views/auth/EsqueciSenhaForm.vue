@@ -41,9 +41,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthCard title="Esqueci minha senha" subtitle="Informe seu e-mail para receber um link de recuperação de senha.">
+  <AuthCard subtitle="Enter your email address to receive a password recovery link.">
     <p v-if="sent" class="auth-form__success">
-      Se o e-mail informado estiver cadastrado, você vai receber um link para redefinir sua senha em instantes.
+      If the email address provided is registered, you will receive a link to reset your password shortly.
     </p>
 
     <form v-else novalidate class="auth-form" @submit.prevent="onSubmit">
@@ -58,14 +58,14 @@ async function onSubmit() {
 
       <EButton
         native-type="submit"
-        label="Enviar"
-        loading-label="Enviando..."
+        label="Send"
+        loading-label="Loading..."
         :loading="loading"
         class="auth-form__submit"
       />
     </form>
 
-    <RouterLink :to="{ name: 'base.login' }" class="auth-form__back">Voltar para o login</RouterLink>
+    <RouterLink :to="{ name: 'base.login' }" class="auth-form__back">Return to login</RouterLink>
   </AuthCard>
 </template>
 
@@ -78,6 +78,7 @@ async function onSubmit() {
 
 .auth-form__submit {
   width: 100%;
+  text-transform: uppercase;
 }
 
 .auth-form__success {
@@ -93,7 +94,7 @@ async function onSubmit() {
   display: block;
   margin-top: var(--e-space-4);
   text-align: center;
-  font-size: var(--e-font-size-sm);
+  font-size: var(--e-font-size-xs);
   color: var(--e-color-primary);
   text-decoration: none;
 }

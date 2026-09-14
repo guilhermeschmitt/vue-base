@@ -1,7 +1,6 @@
 import LoginForm from "../views/auth/LoginForm.vue";
 import EsqueciSenhaForm from "../views/auth/EsqueciSenhaForm.vue";
 import RecuperarSenhaForm from "../views/auth/RecuperarSenhaForm.vue";
-import RenovarSenhaForm from "../views/auth/RenovarSenhaForm.vue";
 import Core from "../Core";
 
 const publicRoutes = [
@@ -43,14 +42,6 @@ const publicRoutes = [
     name: "base.recuperar-senha",
     component: RecuperarSenhaForm,
     props: (route) => ({ token: route.query.token }),
-    meta: {
-      public: true,
-    },
-  },
-  {
-    path: "/renovar-senha",
-    name: "base.renovar-senha",
-    component: RenovarSenhaForm,
     meta: {
       public: true,
     },

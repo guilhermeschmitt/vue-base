@@ -59,12 +59,12 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthCard title="Recuperar senha" subtitle="Escolha uma nova senha para sua conta.">
+  <AuthCard subtitle="Choose a new password for your account.">
     <form novalidate class="auth-form" @submit.prevent="onSubmit">
       <EInputPassword
         id="reset-new-password"
         v-model="form.newPassword"
-        label="Nova senha"
+        label="New password"
         required
         :error="errors?.newPassword"
         autocomplete="new-password"
@@ -73,7 +73,7 @@ async function onSubmit() {
       <EInputPassword
         id="reset-confirm-password"
         v-model="form.confirmPassword"
-        label="Confirmar senha"
+        label="Confirm password"
         required
         :error="errors?.confirmPassword"
         autocomplete="new-password"
@@ -81,8 +81,8 @@ async function onSubmit() {
 
       <EButton
         native-type="submit"
-        label="Salvar"
-        loading-label="Salvando..."
+        label="Submit"
+        loading-label="Loading..."
         :loading="loading"
         class="auth-form__submit"
       />
@@ -99,5 +99,6 @@ async function onSubmit() {
 
 .auth-form__submit {
   width: 100%;
+  text-transform: uppercase;
 }
 </style>

@@ -14,10 +14,6 @@ import { useAppInfo } from '../../../composables/appInfo';
  * autenticada e as telas públicas sem nenhuma configuração a mais.
  */
 defineProps({
-  title: {
-    type: String,
-    required: true,
-  },
   subtitle: {
     type: String,
     default: '',
@@ -29,14 +25,13 @@ const { appInfo } = useAppInfo();
 
 <template>
   <div class="auth-card">
-    <div v-if="appInfo.company?.name || appInfo.company?.logo" class="auth-card__brand">
-      <img v-if="appInfo.company?.logo" :src="appInfo.company.logo" :alt="appInfo.company?.name" />
-      <span v-if="appInfo.company?.name">{{ appInfo.company.name }}</span>
-    </div>
-
     <div class="auth-card__box">
-      <h1 class="auth-card__title">{{ title }}</h1>
-      <p v-if="subtitle" class="auth-card__subtitle">{{ subtitle }}</p>
+      <div v-if="appInfo.company?.name || appInfo.company?.logo" class="auth-card__brand">
+        <img v-if="appInfo.company?.logo" :src="appInfo.company.logo" :alt="appInfo.company?.name" />
+        <span v-if="appInfo.company?.name">{{ appInfo.company.name }}</span>
+      </div>
+
+      <p v-if="subtitle" class="auth-card__subtitle">{{ subtitle }}</p> 
 
       <slot />
     </div>
@@ -67,22 +62,22 @@ const { appInfo } = useAppInfo();
 
 .auth-card__box {
   padding: var(--e-space-8);
-  background: var(--e-color-surface);
-  border: 1px solid var(--e-color-border);
-  border-radius: var(--e-radius-lg);
-  box-shadow: var(--e-shadow-md);
-}
-
-.auth-card__title {
-  margin: 0 0 var(--e-space-2);
-  font-size: var(--e-font-size-xl);
-  font-weight: var(--e-font-weight-semibold);
-  color: var(--e-color-text);
+  // Glass: superfície translúcida + blur, no lugar do card opaco padrão —
+  // `color-mix`/blur já são usados em outras partes da lib (ex. EStatusBadge),
+  // mantém a mesma técnica em vez de introduzir alfa fixo hardcoded.
+  background: color-mix(in srgb, var(--e-color-surface-raised) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--e-color-primary) 24%, var(--e-color-border));
+  border-radius: var(--e-radius-xl);
+  box-shadow: var(--e-shadow-xl);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .auth-card__subtitle {
-  margin: 0 0 var(--e-space-6);
+  text-transform: uppercase;
+  text-align: center;
+  margin: var(--e-space-6) 0;
   color: var(--e-color-text-secondary);
-  font-size: var(--e-font-size-sm);
+  font-size: var(--e-font-size-xs);
 }
 </style>
