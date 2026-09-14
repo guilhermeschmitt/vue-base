@@ -3,6 +3,7 @@ import { registerComponents } from "./plugins/components";
 import { useTheme } from "./composables/theme";
 import { useAppInfo } from "./composables/appInfo";
 import { usePermission } from "./composables/permission";
+import AuthService from "./services/AuthService";
 
 class Core {
   _vue;
@@ -46,8 +47,9 @@ class Core {
       }
 
       this._baseURL = options.baseURL;
+      this._router = router;
 
-      // this._auth = new AuthService();
+      this._auth = new AuthService();
 
       window.Core = this;
       resolve();
@@ -60,8 +62,7 @@ class Core {
   }
 
   get router() {
-    // return this._router;
-    return "";
+    return this._router;
   }
 
   get stores() {
@@ -105,9 +106,9 @@ class Core {
     this._vue = instance;
     this._config = config;
 
-    // if(this.auth.mustRefreshToken()) {
-    //   await this.auth.refreshToken();
-    // }
+    if (this.auth?.mustRefreshToken()) {
+      await this.auth.refreshToken();
+    }
   }
 }
 

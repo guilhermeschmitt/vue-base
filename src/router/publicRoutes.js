@@ -2,6 +2,7 @@ import LoginForm from "../views/auth/LoginForm.vue";
 import EsqueciSenhaForm from "../views/auth/EsqueciSenhaForm.vue";
 import RecuperarSenhaForm from "../views/auth/RecuperarSenhaForm.vue";
 import RenovarSenhaForm from "../views/auth/RenovarSenhaForm.vue";
+import Core from "../Core";
 
 const publicRoutes = [
   {
@@ -13,15 +14,20 @@ const publicRoutes = [
     },
   },
   {
-    path: "logout",
+    path: "/logout",
     name: "base.logout",
     meta: {
       public: true,
     },
     beforeEnter: async (to, from, next) => {
-      //logout
-      window.location.href = window.location.origin;
-      next();
+      // `AuthService.logout()` já limpa a sessão local e redireciona pro
+      // login sozinha via `window.location.href` (best-effort mesmo se a
+      // chamada ao backend falhar) — ver `AuthService._forceLogout`.
+      // `next(false)` só evita o Vue Router tentar renderizar esta rota
+      // (sem `component`) no instante entre o `await` e o navegador
+      // efetivamente trocar de página.
+      await Core.auth?.logout();
+      next(false);
     },
   },
   {
@@ -36,7 +42,7 @@ const publicRoutes = [
     path: "/recuperar-senha",
     name: "base.recuperar-senha",
     component: RecuperarSenhaForm,
-    props: (route) => ({ query: route.query.token }),
+    props: (route) => ({ token: route.query.token }),
     meta: {
       public: true,
     },
