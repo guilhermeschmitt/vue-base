@@ -124,11 +124,54 @@ const visibleMenu = computed(() =>
 // sub-lista — os filhos ficariam inalcançáveis. Em vez disso, passar o
 // mouse (ou focar via teclado) sobre o ícone do grupo abre um flyout ao
 // lado com os filhos, só enquanto `collapsed` (ver `.nav-flyout` no CSS).
+//
+// O flyout é teleportado pro `<body>` (mesma técnica do `ETooltip`, ver
+// JSDoc dele) em vez de `position: absolute` ancorado no próprio `<li>`:
+// `.e-sidebar` é `position: sticky`, que sempre cria um novo stacking
+// context (mesmo com `z-index: auto`), e a área de conteúdo do
+// `ELayoutAuthenticated` (irmã flex declarada depois no DOM) pintava por
+// cima do flyout inteiro, mesmo com `overflow`/`z-index` corretos — o
+// `z-index` nunca chegava a ser comparado contra o conteúdo, porque estava
+// preso um nível acima. Só existe UM flyout por vez (`hoveredGroupCollapsed`
+// guarda o item, não um Set), então um único elemento teleportado (fora do
+// `v-for`) já basta.
+const FLYOUT_GAP = 8; // px, mesmo valor de `--e-space-2` (ver ETooltip)
 const hoveredGroupCollapsed = ref(null);
+const flyoutPosition = ref({ top: 0, left: 0 });
+let closeFlyoutTimer = null;
 
-function handleGroupHover(item, isHovering) {
+// Como o flyout deixou de ser descendente do `<li>` no DOM (teleportado),
+// mover o mouse do ícone até ele pode passar por um instante sem estar
+// sobre nenhum dos dois elementos — sem essa folga, `mouseleave` do `<li>`
+// fecharia o flyout antes do cursor chegar. Por isso fechar é agendado com
+// um pequeno atraso, cancelado se o mouse (ou foco) entrar no `<li>` ou no
+// próprio flyout antes do tempo passar.
+function cancelFlyoutClose() {
+  clearTimeout(closeFlyoutTimer);
+}
+
+function scheduleFlyoutClose() {
+  clearTimeout(closeFlyoutTimer);
+  closeFlyoutTimer = setTimeout(() => {
+    hoveredGroupCollapsed.value = null;
+  }, 150);
+}
+
+function updateFlyoutPosition(anchorEl) {
+  const rect = anchorEl?.getBoundingClientRect();
+  if (!rect) return;
+  flyoutPosition.value = { top: rect.top, left: rect.right + FLYOUT_GAP };
+}
+
+function handleGroupHover(item, isHovering, event) {
   if (!isGroup(item)) return;
-  hoveredGroupCollapsed.value = isHovering ? item : null;
+  if (isHovering) {
+    cancelFlyoutClose();
+    updateFlyoutPosition(event?.currentTarget);
+    hoveredGroupCollapsed.value = item;
+  } else {
+    scheduleFlyoutClose();
+  }
 }
 
 function isGroup(item) {
@@ -197,8 +240,6 @@ const themeButtonLabel = computed(() => (resolvedTheme.value === 'dark' ? 'Modo 
 const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_mode' : 'dark_mode'));
 </script>
 
-<!-- TODO: https://www.instagram.com/p/DcHg0e0jHDS/?img_index=2 -->
-
 <template>
   <aside class="e-sidebar" :class="{ collapsed }">
     <div class="e-sidebar__inner">
@@ -231,9 +272,9 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
           v-for="item in visibleMenu"
           :key="item.label"
           class="nav-li"
-          @mouseenter="handleGroupHover(item, true)"
+          @mouseenter="handleGroupHover(item, true, $event)"
           @mouseleave="handleGroupHover(item, false)"
-          @focusin="handleGroupHover(item, true)"
+          @focusin="handleGroupHover(item, true, $event)"
           @focusout="handleGroupHover(item, false)"
         >
           <!-- Tooltip só é usado em item SEM filhos (a `ETooltip` do topo do
@@ -241,6 +282,13 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
                lado no lugar (já mostra o nome dele, ver `.nav-flyout__title`
                abaixo), nunca os dois ao mesmo tempo. -->
           <template v-if="isGroup(item)">
+            <!-- O cabeçalho do grupo NUNCA usa `isActive(item)` pro próprio
+                 estilo — `isActive` num grupo considera os filhos (pra saber
+                 quando auto-expandir, ver watch abaixo), mas visualmente o
+                 destaque de "rota atual" pertence só ao filho de fato ativo
+                 (dentro de `.nav-group`/`.nav-flyout`), não ao grupo em si;
+                 senão o cabeçalho ficava com o mesmo negrito/barra colorida
+                 de um item ativo mesmo sem ser ele a rota atual. -->
             <button
               type="button"
               class="nav-item"
@@ -260,7 +308,6 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
                   v-if="routeExists(child.to)"
                   :to="toLocation(child.to)"
                   class="nav-item"
-                  :class="{ active: isActive(child) }"
                   :aria-label="child.label"
                 >
                   <EIcon :icon="child.icon" />
@@ -276,24 +323,6 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
                 </ETooltip>
               </li>
             </ul>
-
-            <!-- Rail recolhido: os filhos do grupo (escondidos pelo CSS
-                 `.collapsed .nav-group`) reaparecem aqui, num flyout ao
-                 lado, só enquanto o mouse/foco estiver sobre o item. -->
-            <div v-if="collapsed" class="nav-flyout" :class="{ 'nav-flyout--visible': hoveredGroupCollapsed === item }">
-              <span class="nav-flyout__title">{{ item.label }}</span>
-              <template v-for="child in visibleChildren(item)" :key="child.label">
-                <RouterLink
-                  v-if="routeExists(child.to)"
-                  :to="toLocation(child.to)"
-                  class="nav-item"
-                  :class="{ active: isActive(child) }"
-                >
-                  <EIcon :icon="child.icon" />
-                  <span class="label">{{ child.label }}</span>
-                </RouterLink>
-              </template>
-            </div>
           </template>
 
           <ETooltip v-else-if="routeExists(item.to)" :text="item.label" :disabled="!collapsed" placement="right">
@@ -320,6 +349,53 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
           </ETooltip>
         </li>
       </ul>
+
+      <!-- Rail recolhido: os filhos do grupo em hover/foco (escondidos pelo
+           CSS `.collapsed .nav-group`) reaparecem aqui, num flyout ao lado.
+           Teleportado pro `<body>` (ver comentário de `hoveredGroupCollapsed`
+           no script) — por isso as cores abaixo usam os tokens `--e-color-*`
+           completos em vez dos aliases locais de `.e-sidebar` (`--muted`,
+           `--band`, `--accent`, ...), que não seriam herdados fora da
+           subárvore do componente. -->
+      <Teleport to="body">
+        <!-- `v-if="collapsed"` mantém o elemento montado o tempo todo (não
+             só enquanto um grupo está em hover) de propósito — é isso que
+             permite a transição de opacidade/`transform` de entrada/saída
+             (`.nav-flyout--visible`, ver CSS); montar/desmontar a cada
+             hover perderia o fade, aparecendo/sumindo de forma seca. -->
+        <div
+          v-if="collapsed"
+          class="nav-flyout"
+          :class="{ 'nav-flyout--visible': !!hoveredGroupCollapsed }"
+          :style="{ top: `${flyoutPosition.top}px`, left: `${flyoutPosition.left}px` }"
+          @mouseenter="cancelFlyoutClose"
+          @mouseleave="scheduleFlyoutClose"
+          @focusin="cancelFlyoutClose"
+          @focusout="scheduleFlyoutClose"
+        >
+          <template v-if="hoveredGroupCollapsed">
+            <span class="nav-flyout__title">{{ hoveredGroupCollapsed.label }}</span>
+            <template v-for="child in visibleChildren(hoveredGroupCollapsed)" :key="child.label">
+              <RouterLink
+                v-if="routeExists(child.to)"
+                :to="toLocation(child.to)"
+                class="nav-item"
+              >
+                <EIcon :icon="child.icon" />
+                <span class="label">{{ child.label }}</span>
+              </RouterLink>
+              <ETooltip v-else text="Rota não configurada">
+                <template #default="{ describedBy }">
+                  <span class="nav-item nav-item--inert" :aria-label="child.label" :aria-describedby="describedBy">
+                    <EIcon :icon="child.icon" />
+                    <span class="label">{{ child.label }}</span>
+                  </span>
+                </template>
+              </ETooltip>
+            </template>
+          </template>
+        </div>
+      </Teleport>
 
       <div class="bottom-actions">
         <ETooltip text="Settings" :disabled="!collapsed" placement="right">
@@ -667,22 +743,28 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
   display: none;
 }
 
-// Flyout dos filhos de um grupo, só existe (no DOM) enquanto o rail está
-// recolhido — ver `handleGroupHover`/`hoveredGroupCollapsed` no script.
-// Fica coladinho na borda direita do rail (sem gap) de propósito: o mouse
-// precisa conseguir ir do ícone do grupo até o flyout sem sair da área de
-// hover do `<li>` (que envolve os dois), senão ele fecharia sozinho no meio
-// do caminho.
+// Flyout dos filhos de um grupo, mostrado com o rail recolhido — ver
+// `handleGroupHover`/`hoveredGroupCollapsed`/`updateFlyoutPosition` no
+// script. Teleportado pro `<body>` (mesma técnica do `ETooltip`): um
+// ancestral `position: sticky`/`fixed` (aqui, `.e-sidebar`) sempre cria um
+// novo stacking context, então um `.nav-flyout` só `position: absolute`
+// ficava preso dentro dele e a área de conteúdo (irmã flex declarada depois
+// no DOM, dentro do `ELayoutAuthenticated`) pintava por cima mesmo com
+// z-index maior. `position: fixed` + `top`/`left` calculados em JS
+// (`getBoundingClientRect()` do `<li>`, recalculado a cada hover) substitui
+// o antigo `top: 0; left: 100%` relativo ao próprio item.
+//
+// Por estar fora da subárvore de `.e-sidebar`, não herda os aliases locais
+// definidos lá (`--muted`, `--band`, `--accent`, `--card-raised`, ...) — por
+// isso usa os tokens `--e-color-*` completos direto, tanto aqui quanto nas
+// regras `.nav-flyout .nav-item*`/`.nav-flyout__title` abaixo.
 .nav-flyout {
-  position: absolute;
-  top: 0;
-  left: 100%;
+  position: fixed;
   z-index: var(--e-z-dropdown);
   min-width: 200px;
   padding: var(--e-space-2);
-  margin-left: var(--e-space-2);
   border-radius: var(--e-radius-md);
-  background: var(--card-raised);
+  background: var(--e-color-surface-raised);
   box-shadow: var(--e-shadow-lg);
   opacity: 0;
   transform: translateX(-6px);
@@ -703,13 +785,27 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
   padding: var(--e-space-2) var(--e-space-3);
   font-size: var(--e-font-size-xs);
   font-weight: var(--e-font-weight-semibold);
-  color: var(--muted);
+  color: var(--e-color-text-secondary);
 }
 
 .nav-flyout .nav-item {
   height: 40px;
   padding: 0 var(--e-space-3);
   border-radius: var(--e-radius-sm);
+  color: var(--e-color-text-secondary);
+}
+
+.nav-flyout .nav-item:hover {
+  color: var(--e-color-text);
+}
+
+.nav-flyout .nav-item.active {
+  background: var(--e-color-primary-subtle);
+  color: var(--e-color-primary);
+}
+
+.nav-flyout .nav-item.active::after {
+  background: var(--e-color-primary);
 }
 
 // Botões de tema/logout reaproveitam a classe `.nav-item` (mesmo tamanho,
