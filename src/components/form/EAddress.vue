@@ -171,6 +171,7 @@ async function handleZipCodeBlur() {
           mask="99999-999"
           label="Zip code"
           placeholder="99999-999"
+          inputmode="numeric"
           required
           :error="errors?.zipCode"
           :disabled="disabled || loadingAddress"

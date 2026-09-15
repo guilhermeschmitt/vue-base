@@ -46,9 +46,11 @@ const collapsed = ref(false);
 
 <template>
   <div class="e-layout-authenticated">
+    <a href="#e-layout-authenticated-content" class="e-layout-authenticated__skip-link">Pular para o conteúdo</a>
+
     <ESidebarMenu v-model:collapsed="collapsed" @logout="$emit('logout')" />
 
-    <div class="e-layout-authenticated__content">
+    <div id="e-layout-authenticated-content" class="e-layout-authenticated__content" tabindex="-1">
       <slot />
     </div>
   </div>
@@ -58,6 +60,39 @@ const collapsed = ref(false);
 .e-layout-authenticated {
   display: flex;
   min-height: 100vh;
+}
+
+// Some visualmente (clip pra 1px, técnica padrão de "sr-only") até ganhar
+// foco via Tab — é sempre o primeiro elemento focável da página, antes do
+// próprio ESidebarMenu, pra quem navega por teclado/leitor de tela pular
+// direto pro conteúdo sem passar por todo o menu a cada troca de página.
+.e-layout-authenticated__skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--e-z-toast);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  padding: var(--e-space-3) var(--e-space-4);
+  background: var(--e-color-surface);
+  color: var(--e-color-primary);
+  border: 1px solid var(--e-color-border);
+  border-radius: 0 0 var(--e-radius-md) 0;
+
+  &:focus {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 2px;
+  }
 }
 
 .e-layout-authenticated__content {

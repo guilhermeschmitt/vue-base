@@ -886,10 +886,10 @@ defineExpose({
 
         <div v-if="paginator" class="e-table__paginator">
           <div class="e-table__paginator-nav">
-            <button type="button" :disabled="currentPage === 1" @click="goToPage(1)">
+            <button type="button" aria-label="Primeira página" :disabled="currentPage === 1" @click="goToPage(1)">
               <EIcon icon="first_page" />
             </button>
-            <button type="button" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
+            <button type="button" aria-label="Página anterior" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
               <EIcon icon="chevron_left" />
             </button>
 
@@ -899,15 +899,17 @@ defineExpose({
               type="button"
               class="e-table__page-number"
               :class="{ 'e-table__page-number--active': page === currentPage }"
+              :aria-label="`Página ${page}`"
+              :aria-current="page === currentPage ? 'page' : undefined"
               @click="goToPage(page)"
             >
               {{ page }}
             </button>
 
-            <button type="button" :disabled="currentPage === totalPages" @click="goToPage(currentPage + 1)">
+            <button type="button" aria-label="Próxima página" :disabled="currentPage === totalPages" @click="goToPage(currentPage + 1)">
               <EIcon icon="chevron_right" />
             </button>
-            <button type="button" :disabled="currentPage === totalPages" @click="goToPage(totalPages)">
+            <button type="button" aria-label="Última página" :disabled="currentPage === totalPages" @click="goToPage(totalPages)">
               <EIcon icon="last_page" />
             </button>
           </div>

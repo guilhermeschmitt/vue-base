@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
       @drop.prevent="onDrop"
     >
       <template v-if="previewSrc">
-        <img :src="previewSrc" class="e-file-input__preview-img" alt="" />
+        <img :src="previewSrc" class="e-file-input__preview-img" alt="Pré-visualização do arquivo selecionado" />
         <div class="e-file-input__overlay">
           <EIcon icon="edit" size="small" />
         </div>
