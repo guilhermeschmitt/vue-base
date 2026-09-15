@@ -885,6 +885,10 @@ defineExpose({
         </div>
 
         <div v-if="paginator" class="e-table__paginator">
+          <span class="e-table__paginator-summary">
+            Exibindo {{ pageStart }}-{{ pageEnd }} de {{ totalRecords }} resultados
+          </span>
+          
           <div class="e-table__paginator-nav">
             <button type="button" aria-label="Primeira página" :disabled="currentPage === 1" @click="goToPage(1)">
               <EIcon icon="first_page" />
@@ -914,10 +918,6 @@ defineExpose({
             </button>
           </div>
 
-          <span class="e-table__paginator-summary">
-            Exibindo {{ pageStart }}-{{ pageEnd }} de {{ totalRecords }} resultados
-          </span>
-
           <div class="e-table__page-size">
             <label>Exibir</label>
             <ESelect
@@ -926,6 +926,7 @@ defineExpose({
               :options="sizeOptions"
               option-label="value"
               option-value="value"
+              :show-clear="false"
             />
             <label>registros</label>
           </div>
@@ -1079,6 +1080,7 @@ tbody tr:nth-child(odd) .e-table__col-actions {
   justify-content: space-between;
   gap: var(--e-space-4);
   flex-wrap: wrap;
+  flex: 1 1 auto;
 }
 
 .e-table__paginator-nav {

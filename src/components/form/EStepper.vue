@@ -1,11 +1,10 @@
 <script setup>
-import { computed, nextTick, ref, useAttrs, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import EForm from './EForm.vue';
-import EDivider from '../panel/EDivider.vue';
-import EButton from '../button/EButton.vue';
-import EIcon from '../icon/EIcon.vue';
-import { isCoarsePointer } from '../../utils/isCoarsePointer';
+import { computed, nextTick, ref, useAttrs, watch } from "vue";
+import { useRouter } from "vue-router";
+import EForm from "./EForm.vue";
+import EButton from "../button/EButton.vue";
+import EIcon from "../icon/EIcon.vue";
+import { isCoarsePointer } from "../../utils/isCoarsePointer";
 
 /**
  * EStepper — usa o `EForm` por composição pra virar um formulário CRUD em
@@ -56,7 +55,7 @@ import { isCoarsePointer } from '../../utils/isCoarsePointer';
  *   </template>
  * </EStepper>
  */
-const emit = defineEmits(['update:modelValue', 'finish', 'cancel']);
+const emit = defineEmits(["update:modelValue", "finish", "cancel"]);
 
 const props = defineProps({
   /** Passos do wizard — `{ key: string, label: string }[]`. Cada um vira um item no indicador e usa `#${step.key}` como nome do slot com o conteúdo daquele passo. */
@@ -86,19 +85,19 @@ const props = defineProps({
   /** Texto do botão de voltar. */
   backButtonLabel: {
     type: String,
-    default: 'Voltar',
+    default: "Voltar",
   },
 
   /** Texto do botão de avançar, em qualquer passo que não seja o último. */
   nextButtonLabel: {
     type: String,
-    default: 'Próximo',
+    default: "Próximo",
   },
 
   /** Texto do botão do último passo — clicar (ou Enter) emite `finish`. */
   finishButtonLabel: {
     type: String,
-    default: 'Concluir',
+    default: "Concluir",
   },
 
   // ---- repassadas pro EForm interno (mesmo significado — ver EForm.vue) ----
@@ -132,7 +131,7 @@ const attrs = useAttrs();
 const router = useRouter();
 const rootRef = ref(null);
 
-const isView = computed(() => props.state === 'VIEW');
+const isView = computed(() => props.state === "VIEW");
 
 const currentIndex = computed(() => {
   const index = props.steps.findIndex((step) => step.key === model.value);
@@ -140,7 +139,9 @@ const currentIndex = computed(() => {
 });
 
 const currentStep = computed(() => props.steps[currentIndex.value]);
-const isLastStep = computed(() => currentIndex.value === props.steps.length - 1);
+const isLastStep = computed(
+  () => currentIndex.value === props.steps.length - 1,
+);
 
 // Enquanto `state !== "VIEW"` e `linear`, só deixa pular pro indicador de um
 // passo já visitado (crescente — nunca "esquece" um passo depois de sair
@@ -178,13 +179,13 @@ function back() {
 async function handlePrimaryAction() {
   if (props.loading) return;
 
-  if (!isView.value && typeof props.beforeNext === 'function') {
+  if (!isView.value && typeof props.beforeNext === "function") {
     const canAdvance = await props.beforeNext(currentStep.value);
     if (!canAdvance) return;
   }
 
   if (isLastStep.value) {
-    if (!isView.value) emit('finish');
+    if (!isView.value) emit("finish");
     return;
   }
 
@@ -193,11 +194,11 @@ async function handlePrimaryAction() {
 
 const showPrimaryButton = computed(() => !isView.value || !isLastStep.value);
 
-const cancelButtonLabel = computed(() => (isView.value ? 'Sair' : 'Cancelar'));
+const cancelButtonLabel = computed(() => (isView.value ? "Sair" : "Cancelar"));
 
 function handleCancel() {
-  if (typeof attrs.onCancel === 'function') {
-    emit('cancel');
+  if (typeof attrs.onCancel === "function") {
+    emit("cancel");
     return;
   }
 
@@ -213,7 +214,7 @@ watch(currentIndex, () => {
   if (isCoarsePointer()) return;
 
   nextTick(() => {
-    rootRef.value?.querySelector('input, select, textarea')?.focus();
+    rootRef.value?.querySelector("input, select, textarea")?.focus();
   });
 });
 </script>
@@ -234,7 +235,10 @@ watch(currentIndex, () => {
           <button
             type="button"
             class="e-stepper__step"
-            :class="{ 'e-stepper__step--active': index === currentIndex, 'e-stepper__step--done': index < currentIndex }"
+            :class="{
+              'e-stepper__step--active': index === currentIndex,
+              'e-stepper__step--done': index < currentIndex,
+            }"
             :disabled="!canJumpTo(step)"
             :aria-current="index === currentIndex ? 'step' : undefined"
             @click="goToStep(step)"
@@ -257,27 +261,30 @@ watch(currentIndex, () => {
       <slot v-if="currentStep" :name="currentStep.key" />
 
       <template #footer>
-        <EDivider />
-
         <div class="e-stepper__footer">
-          <EButton id="btn_stepper_cancel" :label="cancelButtonLabel" type="secondary" outlined @click="handleCancel" />
+          <EButton
+            v-if="currentIndex === 0 || state === 'VIEW'"
+            id="btn_stepper_cancel"
+            :label="cancelButtonLabel"
+            type="secondary"
+            outlined
+            @click="handleCancel"
+          />
+          <EButton
+            v-else
+            id="btn_stepper_back"
+            :label="backButtonLabel"
+            type="secondary"
+            outlined
+            @click="back"
+          />
 
-          <div class="e-stepper__footer-primary">
-            <EButton
-              v-if="currentIndex > 0"
-              id="btn_stepper_back"
-              :label="backButtonLabel"
-              type="secondary"
-              outlined
-              @click="back"
-            />
-            <EButton
-              v-if="showPrimaryButton"
-              id="btn_stepper_next"
-              native-type="submit"
-              :label="isLastStep ? finishButtonLabel : nextButtonLabel"
-            />
-          </div>
+          <EButton
+            v-if="showPrimaryButton"
+            id="btn_stepper_next"
+            native-type="submit"
+            :label="isLastStep ? finishButtonLabel : nextButtonLabel"
+          />
         </div>
       </template>
     </EForm>
@@ -379,10 +386,6 @@ watch(currentIndex, () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--e-space-3);
-}
-
-.e-stepper__footer-primary {
-  display: flex;
-  gap: var(--e-space-3);
+  width: 100%;
 }
 </style>

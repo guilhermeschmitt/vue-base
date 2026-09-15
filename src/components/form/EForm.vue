@@ -132,10 +132,8 @@ watch(() => props.loading, (loading, wasLoading) => {
 
       <slot />
 
-      <EDivider v-if="!hideFotter && !$slots['footer']" />
-
       <template v-if="!hideFotter" #footer>
-        <div v-if="$slots['footer']">
+        <div v-if="$slots['footer']" class="e-form__custom-footer">
           <slot name="footer" />
         </div>
 
@@ -166,9 +164,14 @@ watch(() => props.loading, (loading, wasLoading) => {
   gap: var(--e-space-4);
 }
 
+.e-form__custom-footer {
+  width: 100%;
+}
+
 .e-form__footer {
   display: flex;
-  justify-content: flex-end;
+  width: 100%;
+  justify-content: space-between;
   gap: var(--e-space-3);
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup>
-import ESkeleton from './ESkeleton.vue';
+import ESkeleton from "./ESkeleton.vue";
+import EDivider from "../panel/EDivider.vue";
 
 /**
  * ECard — container com borda/sombra, usado como moldura de conteúdo (ex.:
@@ -66,6 +67,7 @@ defineProps({
       </div>
 
       <div v-if="$slots.footer" class="e-card__footer">
+        <EDivider />
         <slot name="footer" />
       </div>
     </template>
@@ -97,12 +99,17 @@ defineProps({
 
 .e-card__footer {
   display: flex;
+  justify-content: flex-end;
   padding: var(--e-space-4) var(--e-space-6);
-  border-top: 1px solid var(--e-color-border);
+  padding-top: 0px;
+
+  flex-direction: column;
+  gap: var(--e-space-4);
 }
 
 .e-card__footer--skeleton {
-  justify-content: flex-end;
+  flex-direction: row;
+  justify-content: space-between;
   gap: var(--e-space-3);
 }
 </style>
