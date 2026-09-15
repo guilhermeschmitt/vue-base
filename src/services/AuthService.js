@@ -81,7 +81,7 @@ export default class AuthService extends ApiService {
 
   config() {
     return {
-      baseURL: `${Core.baseURL}/api`,
+      baseURL: `${Core.baseURL}:8080/api`,
       resource: 'auth',
     };
   }
