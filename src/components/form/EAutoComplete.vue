@@ -329,6 +329,7 @@ function handleDocumentClick(event) {
           type="text"
           role="combobox"
           aria-haspopup="listbox"
+          autocomplete="off"
           :aria-expanded="isOpen"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"

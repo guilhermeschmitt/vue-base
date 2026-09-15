@@ -126,6 +126,8 @@ function handleFocusOut(event) {
           :id="id"
           v-model="model"
           :type="show ? 'text' : 'password'"
+          autocomplete="new-password"
+          spellcheck="false"
           :disabled="isDisabled"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"

@@ -336,6 +336,7 @@ function step(direction) {
         ref="inputRef"
         type="text"
         inputmode="decimal"
+        autocomplete="off"
         :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"

@@ -175,6 +175,7 @@ function onBlur() {
         type="text"
         inputmode="text"
         autocomplete="off"
+        spellcheck="false"
         :disabled="isDisabled"
         :placeholder="placeholder"
         :aria-describedby="describedBy"

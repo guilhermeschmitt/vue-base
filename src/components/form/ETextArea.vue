@@ -111,6 +111,7 @@ onMounted(resize);
         :id="id"
         ref="textareaRef"
         v-model="model"
+        autocomplete="off"
         :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
