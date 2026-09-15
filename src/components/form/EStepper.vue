@@ -5,6 +5,7 @@ import EForm from './EForm.vue';
 import EDivider from '../panel/EDivider.vue';
 import EButton from '../button/EButton.vue';
 import EIcon from '../icon/EIcon.vue';
+import { isCoarsePointer } from '../../utils/isCoarsePointer';
 
 /**
  * EStepper — usa o `EForm` por composição pra virar um formulário CRUD em
@@ -209,6 +210,8 @@ function handleCancel() {
 // template ref direto no componente EForm) — um `<script setup>` sem
 // `defineExpose` não garante acesso a `$el` de fora.
 watch(currentIndex, () => {
+  if (isCoarsePointer()) return;
+
   nextTick(() => {
     rootRef.value?.querySelector('input, select, textarea')?.focus();
   });

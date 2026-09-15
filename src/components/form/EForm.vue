@@ -7,6 +7,7 @@ import ESubHeader from '../misc/ESubHeader.vue';
 import EDivider from '../panel/EDivider.vue';
 import EButton from '../button/EButton.vue';
 import { provideFormDisabled } from '../../composables/formDisabled';
+import { isCoarsePointer } from '../../utils/isCoarsePointer';
 
 /**
  * EForm — moldura visual padrão de um formulário CRUD: cabeçalho opcional
@@ -92,7 +93,11 @@ function handleCancel() {
   router.back();
 }
 
+// Só em ponteiro fino (mouse/trackpad) — em touch, focar sozinho abriria o
+// teclado virtual sem o usuário ter tocado em nada.
 function focusFirstField() {
+  if (isCoarsePointer()) return;
+
   nextTick(() => {
     rootRef.value?.querySelector('input, select, textarea')?.focus();
   });
