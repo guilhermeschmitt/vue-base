@@ -17,6 +17,7 @@ import ERadioButtonGroup from './ERadioButtonGroup.vue';
 import EToggleSwitch from './EToggleSwitch.vue';
 import EAddress from './EAddress.vue';
 import EFileInput from './EFileInput.vue';
+import EUploadImage from './EUploadImage.vue';
 
 export default {
     EForm,
@@ -38,4 +39,5 @@ export default {
     EToggleSwitch,
     EAddress,
     EFileInput,
+    EUploadImage,
 };
