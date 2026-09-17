@@ -2,3 +2,4 @@
 // src/index.js para que o Vite extraia um único CSS no build (dist/style.css).
 @use './tokens';
 @use './icons';
+@use './rowActions';

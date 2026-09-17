@@ -83,6 +83,8 @@ function handleClick() {
     label="Excluir"
     ghost
     rounded
+    size="small"
+    class="e-row-action-btn e-row-action-btn--delete"
     :disabled="isDisabled"
     :title="isDisabled ? disabledReason : undefined"
     @click="handleClick"

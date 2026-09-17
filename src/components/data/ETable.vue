@@ -964,6 +964,11 @@ defineExpose({
     font-size: var(--e-font-size-sm);
   }
 
+  th.e-table__col-actions,
+  td.e-table__col-actions {
+    text-align: right;
+  }
+
   thead th {
     font-weight: var(--e-font-weight-semibold);
     color: var(--e-color-text);
@@ -1053,7 +1058,7 @@ tbody tr:nth-child(odd) .e-table__col-actions {
 .e-table__actions {
   display: flex;
   align-items: center;
-  gap: var(--e-space-1);
+  justify-content: flex-end;
 
   &--shadow {
     box-shadow: -8px 0 8px -8px rgb(0 0 0 / 15%);

@@ -68,6 +68,8 @@ function handleClick() {
     label="Editar"
     ghost
     rounded
+    size="small"
+    class="e-row-action-btn"
     :disabled="isDisabled"
     :title="isDisabled ? disabledReason : undefined"
     @click="handleClick"

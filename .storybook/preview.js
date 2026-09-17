@@ -1,5 +1,6 @@
 import 'material-symbols/outlined.css';
 import '../src/styles/tokens.scss';
+import '../src/styles/rowActions.scss';
 import { setup } from '@storybook/vue3-vite';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useTheme } from '../src/composables/theme';

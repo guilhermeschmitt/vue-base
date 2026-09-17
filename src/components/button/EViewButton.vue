@@ -69,6 +69,8 @@ function handleClick() {
     label="Visualizar"
     ghost
     rounded
+    size="small"
+    class="e-row-action-btn"
     :disabled="isDisabled"
     :title="isDisabled ? disabledReason : undefined"
     @click="handleClick"

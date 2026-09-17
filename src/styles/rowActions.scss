@@ -1,0 +1,46 @@
+// Estilo reutilizável dos botões de ação de linha (visualizar/editar/excluir
+// — `EViewButton`/`EEditButton`/`EDeleteButton`, ver `src/components/button/`).
+//
+// Não é `scoped` de propósito: precisa valer tanto nos três componentes
+// oficiais quanto em qualquer `EButton` que uma app consumidora monte à mão
+// dentro de um slot `#acoes` customizado do `ETable` (mesmo caso de uso real
+// do vite-project — sub-tabelas de formulário com array local, sem rota/API,
+// que não podem usar os componentes oficiais mas querem o mesmo visual).
+// Basta aplicar a classe `e-row-action-btn` (ou `e-row-action-btn--delete`
+// pra uma ação destrutiva) num `EButton` `ghost` qualquer.
+//
+// Existe porque o hover padrão do `ghost` (`--e-color-surface-hover`) usa o
+// mesmo token da listra das linhas ímpares do `ETable` — numa linha ímpar,
+// hover e listra ficam com a mesma cor, então o hover fica invisível. Em vez
+// de mudar o hover do `ghost` pra todo o sistema (mudaria qualquer botão
+// ghost fora de tabela também), essa classe cria um hover tingido com a cor
+// do próprio `type` do botão (`--e-button-accent`, já definida pelo
+// `EButton`) — sempre visível, não importa o fundo por trás. `!important`
+// porque a regra de hover do `ghost` no `EButton` é `scoped` (Vue adiciona um
+// atributo `[data-v-*]` a cada seletor dela, subindo a especificidade), então
+// uma classe utilitária comum não venceria sem isso — mesmo padrão já usado
+// em `ETable.vue` (`.e-table__row--selected`, `.e-table__page-number--active`).
+.e-row-action-btn {
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--e-button-accent, var(--e-color-primary)) 14%, transparent) !important;
+  }
+
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--e-button-accent, var(--e-color-primary)) 22%, transparent) !important;
+  }
+}
+
+// Variante pra ação destrutiva (excluir) — sempre tingida de `--e-color-danger`,
+// independente do `type` do botão (`EDeleteButton` já usa `type="danger"`,
+// então na prática o resultado seria igual ao de `.e-row-action-btn` sozinha,
+// mas fixar aqui deixa o hover de "excluir" sempre vermelho mesmo se algum
+// dia o `type` do botão mudar).
+.e-row-action-btn--delete {
+  &:hover:not(:disabled) {
+    background: var(--e-color-danger-subtle) !important;
+  }
+
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--e-color-danger) 24%, transparent) !important;
+  }
+}
