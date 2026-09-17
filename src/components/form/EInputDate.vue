@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
-import { formatDisplayDate, parseDisplayDate } from '../../utils/dateDisplayFormat';
+import { formatDisplayDate, parseDisplayDate, parseDigitsOnlyDate, coerceToDate } from '../../utils/dateDisplayFormat';
 import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
@@ -12,9 +12,13 @@ defineOptions({ inheritAttrs: false });
  *
  * O `v-model` recebe um `Date` (ou `null`) no modo simples; no modo
  * `range`, recebe um array `[Date | null, Date | null]` (o primeiro sempre
- * anterior ou igual ao segundo). O usuário pode digitar a data direto no
- * campo (validada contra `date-format`) ou escolher pelo calendário — os
- * dois caminhos ficam sincronizados.
+ * anterior ou igual ao segundo). Pra leitura, também aceita string
+ * "yyyy-mm-dd" (LocalDate de API Java) sem precisar converter antes —
+ * útil pra jogar o valor de um registro carregado direto no v-model; ao
+ * escrever (digitação ou seleção no calendário) o componente sempre emite
+ * `Date`. O usuário pode digitar a data direto no campo (validada contra
+ * `date-format`) ou escolher pelo calendário — os dois caminhos ficam
+ * sincronizados.
  *
  * @example Data simples
  * <EInputDate id="nascimento" label="Nascimento" v-model="form.nascimento" :max="new Date()" />
@@ -109,22 +113,38 @@ function isSameDay(a, b) {
   return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+// Ponto único de leitura do v-model: normaliza pra `Date` aqui (via
+// `coerceToDate`) pra que `displayValue`/`calendarDays`/`open()`, que
+// derivam todos de `selection`, nunca precisem lidar com string.
 const selection = computed(() => {
   if (props.range) {
     const [start, end] = Array.isArray(model.value) ? model.value : [null, null];
-    return { start: start ?? null, end: end ?? null };
+    return { start: coerceToDate(start), end: coerceToDate(end) };
   }
-  return { start: model.value ?? null, end: null };
+  return { start: coerceToDate(model.value), end: null };
 });
 
-const displayValue = computed(() => {
-  const { start, end } = selection.value;
+// Formata um par start/end explícito (em vez de ler `selection.value`) —
+// usado tanto pelo `displayValue` computed (deriva do model atual) quanto por
+// qualquer lugar que precise sincronizar `typedText` na hora, logo após
+// escrever em `model.value`. Isso importa porque `defineModel()`, quando o
+// componente pai tem um `v-model` completo (prop + listener — o caso normal
+// de uso), não atualiza `model.value` localmente de forma síncrona: só emite
+// o evento e espera o valor voltar pelo prop (round-trip assíncrono). Ler
+// `selection`/`displayValue` (que dependem de `model.value`) logo depois de
+// escrever nele pegaria o valor ANTERIOR, não o recém-selecionado.
+function formatDateRangeText(start, end) {
   if (!start) return '';
 
   const startStr = formatDisplayDate(start, props.dateFormat);
   if (!props.range || !end) return startStr;
 
   return `${startStr} - ${formatDisplayDate(end, props.dateFormat)}`;
+}
+
+const displayValue = computed(() => {
+  const { start, end } = selection.value;
+  return formatDateRangeText(start, end);
 });
 
 watch(displayValue, (value) => {
@@ -209,6 +229,7 @@ function selectDay(day) {
 
   if (!props.range) {
     model.value = day.date;
+    typedText.value = formatDateRangeText(day.date, null);
     close();
     return;
   }
@@ -217,45 +238,47 @@ function selectDay(day) {
 
   if (!start || (start && end)) {
     model.value = [day.date, null];
+    typedText.value = formatDateRangeText(day.date, null);
     return;
   }
 
   if (day.date < start) {
     model.value = [day.date, null];
+    typedText.value = formatDateRangeText(day.date, null);
     return;
   }
 
   model.value = [start, day.date];
+  typedText.value = formatDateRangeText(start, day.date);
   close();
 }
 
 function commitTypedText() {
   const text = typedText.value.trim();
+  let start = null;
+  let end = null;
 
-  if (!text) {
-    model.value = props.range ? [null, null] : null;
-    return;
-  }
+  if (text && !props.range) {
+    start = parseDisplayDate(text, props.dateFormat) ?? parseDigitsOnlyDate(text, props.dateFormat);
+  } else if (text) {
+    const [startText, endText] = text.split('-').map((part) => part.trim());
+    const parsedStart = startText ? parseDisplayDate(startText, props.dateFormat) ?? parseDigitsOnlyDate(startText, props.dateFormat) : null;
+    const parsedEnd = endText ? parseDisplayDate(endText, props.dateFormat) ?? parseDigitsOnlyDate(endText, props.dateFormat) : null;
 
-  if (!props.range) {
-    const parsed = parseDisplayDate(text, props.dateFormat);
-    if (parsed) {
-      model.value = parsed;
-    } else {
-      typedText.value = displayValue.value;
+    if (parsedStart && (!parsedEnd || parsedStart <= parsedEnd)) {
+      start = parsedStart;
+      end = parsedEnd;
     }
-    return;
   }
 
-  const [startText, endText] = text.split('-').map((part) => part.trim());
-  const start = startText ? parseDisplayDate(startText, props.dateFormat) : null;
-  const end = endText ? parseDisplayDate(endText, props.dateFormat) : null;
+  model.value = props.range ? [start, end] : start;
 
-  if (start && (!end || start <= end)) {
-    model.value = [start, end];
-  } else {
-    typedText.value = displayValue.value;
-  }
+  // sincroniza a partir de start/end direto (não de `displayValue`/`model`):
+  // `defineModel()` não ecoa `model.value` de volta de forma síncrona quando
+  // o componente pai tem um v-model completo (prop + listener, o caso normal
+  // de uso) — reler `displayValue.value` aqui pegaria o valor ANTERIOR ao
+  // que acabamos de escrever, não o novo.
+  typedText.value = formatDateRangeText(start, end);
 }
 
 function handleBlur() {

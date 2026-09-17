@@ -10,6 +10,7 @@ import { FILTER_TYPE, resetFilterForm } from './utils/Filter';
 import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
 import { documentFormatter } from './utils/documentFormatter';
+import { dateFormatter } from './utils/dateFormatter';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import './utils/yupExtensions';
 import ApiService from './services/ApiService';
@@ -33,6 +34,7 @@ export {
   resetFilterForm,
   currencyFormatter,
   documentFormatter,
+  dateFormatter,
   isValidCPF,
   isValidCNPJ,
   isValidDocument,

@@ -68,6 +68,11 @@ yup.addMethod(yup.Schema, "requiredIf", function requiredIf(condition, message =
 
     if (!isRequired) return true;
 
-    return value !== undefined && value !== null && value !== "";
+    if (value === undefined || value === null || value === "") return false;
+
+    // Array (ex.: `yup.array().requiredIf(...)`) só conta como "preenchido" com pelo menos um item.
+    if (Array.isArray(value)) return value.length > 0;
+
+    return true;
   });
 });

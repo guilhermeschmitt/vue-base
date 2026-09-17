@@ -4,6 +4,28 @@
 // para o formato digitável/legível de um EInputDate.
 const TOKEN_PATTERN = /yyyy|dd|mm/g;
 
+const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// Normaliza um valor vindo do v-model de EInputDate pra `Date`. Além de
+// `Date`, aceita string "yyyy-mm-dd" — formato em que APIs Java serializam
+// `LocalDate` — pra quem carrega um registro do back-end e joga o valor cru
+// direto no v-model sem converter antes. Parseia os componentes na mão em
+// vez de `new Date(str)`: esse construtor interpreta string data-only como
+// UTC meia-noite, o que em fusos negativos (ex. Brasil, UTC-3) desloca a
+// data um dia pra trás na exibição.
+export function coerceToDate(value) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  if (typeof value === 'string' && ISO_DATE_ONLY.test(value)) {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  return null;
+}
+
 export function formatDisplayDate(date, format = 'dd/mm/yyyy') {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
 
@@ -15,9 +37,7 @@ export function formatDisplayDate(date, format = 'dd/mm/yyyy') {
     .replace(/dd/g, pad(date.getDate()));
 }
 
-export function parseDisplayDate(text, format = 'dd/mm/yyyy') {
-  if (!text) return null;
-
+function getTokenPositions(format) {
   const positions = [];
   let match;
 
@@ -26,6 +46,34 @@ export function parseDisplayDate(text, format = 'dd/mm/yyyy') {
   }
   TOKEN_PATTERN.lastIndex = 0;
 
+  return positions;
+}
+
+function tokenLength(token) {
+  return token === 'yyyy' ? 4 : 2;
+}
+
+function buildValidDate(dd, mm, yyyy) {
+  if (!dd || !mm || !yyyy) return null;
+
+  const parsed = new Date(yyyy, mm - 1, dd);
+
+  // rejeita datas que o construtor "rolou" silenciosamente (ex.: 31/02 -> 03/03)
+  if (
+    parsed.getFullYear() !== yyyy ||
+    parsed.getMonth() !== mm - 1 ||
+    parsed.getDate() !== dd
+  ) {
+    return null;
+  }
+
+  return parsed;
+}
+
+export function parseDisplayDate(text, format = 'dd/mm/yyyy') {
+  if (!text) return null;
+
+  const positions = getTokenPositions(format);
   if (positions.length < 3) return null;
 
   const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,18 +97,32 @@ export function parseDisplayDate(text, format = 'dd/mm/yyyy') {
   });
 
   const { dd, mm, yyyy } = values;
-  if (!dd || !mm || !yyyy) return null;
+  return buildValidDate(dd, mm, yyyy);
+}
 
-  const parsed = new Date(yyyy, mm - 1, dd);
+// Fallback pra texto digitado sem os separadores do dateFormat (ex.: "03031994"
+// para "dd/mm/yyyy") — distribui os dígitos crus pelos tokens na ordem em que
+// aparecem no format, exigindo a contagem exata de dígitos (2 para dd/mm, 4
+// para yyyy); qualquer sobra/falta de dígito já invalida.
+export function parseDigitsOnlyDate(text, format = 'dd/mm/yyyy') {
+  if (!text) return null;
 
-  // rejeita datas que o construtor "rolou" silenciosamente (ex.: 31/02 -> 03/03)
-  if (
-    parsed.getFullYear() !== yyyy ||
-    parsed.getMonth() !== mm - 1 ||
-    parsed.getDate() !== dd
-  ) {
-    return null;
-  }
+  const positions = getTokenPositions(format);
+  if (positions.length < 3) return null;
 
-  return parsed;
+  const digits = text.trim().replace(/\D/g, '');
+  const expectedLength = positions.reduce((sum, { token }) => sum + tokenLength(token), 0);
+  if (digits.length !== expectedLength) return null;
+
+  const values = {};
+  let cursor = 0;
+
+  positions.forEach(({ token }) => {
+    const length = tokenLength(token);
+    values[token] = Number(digits.slice(cursor, cursor + length));
+    cursor += length;
+  });
+
+  const { dd, mm, yyyy } = values;
+  return buildValidDate(dd, mm, yyyy);
 }
