@@ -276,8 +276,39 @@ function handleClick(event) {
   }
 
   &--icon-only {
-    padding-inline: 0;
-    aspect-ratio: 1;
+    padding: 0;
+    flex-shrink: 0;
+    transition:
+      background var(--e-transition-fast),
+      color var(--e-transition-fast),
+      border-color var(--e-transition-fast),
+      box-shadow var(--e-transition-fast),
+      opacity var(--e-transition-fast),
+      transform var(--e-transition-fast);
+
+    &.e-button--size-small {
+      width: var(--e-space-8);
+      height: var(--e-space-8);
+    }
+
+    &.e-button--size-medium {
+      width: var(--e-space-10);
+      height: var(--e-space-10);
+    }
+
+    &.e-button--size-large {
+      width: var(--e-space-12);
+      height: var(--e-space-12);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--e-button-accent) 45%, transparent);
+    }
   }
 
   // ---- modificadores ----
