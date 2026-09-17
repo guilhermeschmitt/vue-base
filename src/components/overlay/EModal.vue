@@ -9,10 +9,11 @@ defineOptions({ inheritAttrs: false });
  * EModal — diálogo modal, no mesmo modelo do Dialog do PrimeVue
  * (https://primevue.dev/dialog/). Controlado via `v-model:visible`.
  *
- * Tem três slots: `#header` (padrão: `title`), `#content` (padrão:
- * `message`) e `#footer` (padrão: botões cancelar/confirmar). O `#content`
- * ganha rolagem própria automaticamente quando o conteúdo é maior que a
- * altura disponível do modal.
+ * Tem três slots: `#header` (padrão: `title`), `#content` (padrão: os
+ * children passados sem nome de slot, e por fim `message`) e `#footer`
+ * (padrão: botões cancelar/confirmar). O `#content` ganha rolagem própria
+ * automaticamente quando o conteúdo é maior que a altura disponível do
+ * modal.
  *
  * A cor do botão de confirmar segue o `type` do modal (`basic` → primary,
  * `danger` → danger, `success` → success). Em `basic`/`success`, cancelar
@@ -255,7 +256,7 @@ onBeforeUnmount(() => {
               <EIcon icon="progress_activity" size="large" class="e-modal__loading-icon" />
             </div>
 
-            <slot v-else name="content">{{ message }}</slot>
+            <slot v-else name="content"><slot>{{ message }}</slot></slot>
           </div>
 
           <div v-if="showFooter" class="e-modal__footer">
