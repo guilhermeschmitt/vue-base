@@ -691,7 +691,7 @@ defineExpose({
       <component :is="filterComponent" ref="filterComponentRef" />
     </EFilter>
 
-    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent">
+    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent" hide-footer-divider>
       <ESubHeader v-if="renderResultTextHeader" :title="resultText">
         <template v-if="!loading && getRecords.length > 0" #actions>
           <ELegenda :legenda="legenda" />

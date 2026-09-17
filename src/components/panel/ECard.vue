@@ -40,6 +40,12 @@ defineProps({
     type: Boolean,
     default: false,
   },
+
+  /** Esconde o `EDivider` que separa o corpo do rodapé (slot `footer`). */
+  hideFooterDivider: {
+    type: Boolean,
+    default: false,
+  },
 });
 </script>
 
@@ -67,7 +73,7 @@ defineProps({
       </div>
 
       <div v-if="$slots.footer" class="e-card__footer">
-        <EDivider />
+        <EDivider v-if="!hideFooterDivider" />
         <slot name="footer" />
       </div>
     </template>
