@@ -11,6 +11,7 @@ import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
 import { documentFormatter } from './utils/documentFormatter';
 import { dateFormatter } from './utils/dateFormatter';
+import { timeFormatter } from './utils/timeFormatter';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import './utils/yupExtensions';
 import ApiService from './services/ApiService';
@@ -35,6 +36,7 @@ export {
   currencyFormatter,
   documentFormatter,
   dateFormatter,
+  timeFormatter,
   isValidCPF,
   isValidCNPJ,
   isValidDocument,
