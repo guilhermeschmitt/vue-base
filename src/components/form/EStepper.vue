@@ -24,6 +24,12 @@ import { isCoarsePointer } from "../../utils/isCoarsePointer";
  * em qualquer campo de texto tem o mesmo efeito que clicar no botão
  * primário do passo atual (avança, ou emite `finish` no último).
  *
+ * O conteúdo fica montado mesmo com `loading` (passa `keep-mounted` pro
+ * `EForm`/`ECard`): se cada passo for um componente com estado próprio (que
+ * carrega/salva os próprios dados e liga o `loading`), ele não é destruído
+ * no meio do salvamento. Pra esse formato, `beforeLeave` permite confirmar
+ * antes de sair de um passo com alterações (Voltar/indicador) — ver props.
+ *
  * Validação por passo é responsabilidade de quem usa, via a prop
  * `beforeNext` — plugue o `validate(fields)` do `useValidation`/`useForm`
  * (aceita uma lista de campos pra validar só um pedaço do schema, ver
@@ -78,6 +84,19 @@ const props = defineProps({
    * Ignorada em `state === "VIEW"`.
    */
   beforeNext: {
+    type: Function,
+    default: null,
+  },
+
+  /**
+   * Chamada antes de sair do passo atual *sem* avançar — botão "Voltar" ou
+   * clique no indicador de outro passo (avançar já passa por `beforeNext`).
+   * Recebe `(from, to)` (`{ key, label }` cada) e pode devolver (ou resolver)
+   * `false` pra ficar no passo atual. Pensado pra quando cada passo é um
+   * componente com estado próprio, que é desmontado ao sair dele: confirmar
+   * antes de descartar alterações não salvas. Ignorada em `state === "VIEW"`.
+   */
+  beforeLeave: {
     type: Function,
     default: null,
   },
@@ -166,14 +185,22 @@ function advanceTo(step) {
   model.value = step.key;
 }
 
-function goToStep(step) {
-  if (!canJumpTo(step)) return;
+async function leaveTo(step) {
+  if (!isView.value && typeof props.beforeLeave === "function") {
+    const canLeave = await props.beforeLeave(currentStep.value, step);
+    if (!canLeave) return;
+  }
   advanceTo(step);
+}
+
+function goToStep(step) {
+  if (!canJumpTo(step) || step.key === currentStep.value?.key) return;
+  leaveTo(step);
 }
 
 function back() {
   if (currentIndex.value === 0) return;
-  advanceTo(props.steps[currentIndex.value - 1]);
+  leaveTo(props.steps[currentIndex.value - 1]);
 }
 
 async function handlePrimaryAction() {
@@ -224,6 +251,7 @@ watch(currentIndex, () => {
     <EForm
       :state="state"
       :loading="loading"
+      keep-mounted
       :header="header"
       :form-title="formTitle"
       :hide-title="hideTitle"

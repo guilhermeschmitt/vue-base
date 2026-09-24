@@ -6,7 +6,7 @@ import { ref, useId, useTemplateRef } from 'vue';
  * passado pelo slot padrão, no lugar do `title` nativo do navegador (que é
  * lento pra aparecer, não segue o visual da lib e não tem transição).
  *
- * **Único componente da lib que teleporta pro `<body>`** (`<Teleport>`) —
+ * **Teleporta pro `<body>`** (`<Teleport>`, mesma abordagem do `EActionMenu`) —
  * todo o resto dos popovers hand-rolled (`ESelect`, `EInputDate`, o
  * `.nav-flyout` do `ESidebarMenu`) usa `position: absolute` ancorado num
  * ancestral posicionado, sem portal. Isso não bastava aqui: um ancestral com

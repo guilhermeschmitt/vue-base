@@ -11,7 +11,8 @@ import EDivider from "../panel/EDivider.vue";
  * é um formato genérico (título + linhas de texto, e dois botões no rodapé
  * se `footer` estiver preenchido); passe o slot `#skeleton` pra desenhar um
  * formato específico pro seu conteúdo (ex.: imitando a tabela/formulário
- * real que vai aparecer).
+ * real que vai aparecer). Com `keepMounted`, o conteúdo continua montado
+ * (só oculto) durante o `loading` em vez de ser desmontado — ver a prop.
  *
  * @example
  * <ECard :loading="loading">
@@ -46,6 +47,19 @@ defineProps({
     type: Boolean,
     default: false,
   },
+
+  /**
+   * Durante `loading`, mantém o conteúdo montado (só oculto, via `v-show`) em
+   * vez de desmontá-lo — o skeleton aparece do mesmo jeito. Necessário quando
+   * o conteúdo é um componente com estado próprio que não pode ser destruído
+   * no meio de uma operação (ex.: um passo do `EStepper` que é ele mesmo quem
+   * salva e liga o `loading` — desmontar perderia o que foi digitado e
+   * dispararia o carregamento dele de novo).
+   */
+  keepMounted: {
+    type: Boolean,
+    default: false,
+  },
 });
 </script>
 
@@ -67,12 +81,12 @@ defineProps({
       </div>
     </template>
 
-    <template v-else>
-      <div class="e-card__body">
+    <template v-if="!loading || keepMounted">
+      <div v-show="!loading" class="e-card__body">
         <slot />
       </div>
 
-      <div v-if="$slots.footer" class="e-card__footer">
+      <div v-if="$slots.footer" v-show="!loading" class="e-card__footer">
         <EDivider v-if="!hideFooterDivider" />
         <slot name="footer" />
       </div>

@@ -272,5 +272,9 @@ export function useForm({
     setLoading,
     isDirty,
     hasUnsavedChanges,
+    // Exposto pra quem salva por conta própria (ex.: um EStepper que grava
+    // a cada passo, sem passar por `onSubmit`) marcar o estado atual como
+    // salvo — senão o guard de saída de rota perguntaria de novo.
+    markAsPristine,
   };
 }

@@ -10,6 +10,8 @@ import EButton from '../button/EButton.vue';
 import EViewButton from '../button/EViewButton.vue';
 import EEditButton from '../button/EEditButton.vue';
 import EDeleteButton from '../button/EDeleteButton.vue';
+import EActionMenu from '../overlay/EActionMenu.vue';
+import { usePermission } from '../../composables/permission';
 import EIcon from '../icon/EIcon.vue';
 import ESelect from '../form/ESelect.vue';
 import ECheckboxBox from '../form/internal/ECheckboxBox.vue';
@@ -49,6 +51,18 @@ import ESkeleton from '../panel/ESkeleton.vue';
  *     <EViewButton :params="{ id: item.id }" />
  *   </template>
  * </ETable>
+ *
+ * `#acoes` substitui a coluna de ações inteira (inclusive o delete embutido,
+ * que só existe dentro do ETable). Pra só *acrescentar* ações mantendo
+ * Visualizar/Editar/Excluir padrão, use a prop `extraActions` — viram um
+ * menu "..." (`EActionMenu`) depois do Excluir.
+ *
+ * @example Ações extras num menu "..."
+ * <ETable
+ *   :service="service"
+ *   :table-headers="headers"
+ *   :extra-actions="[{ label: 'Clonar', icon: 'content_copy', permission: 'CREATE_X', onClick: clone }]"
+ * />
  */
 const props = defineProps({
   /** Colunas da tabela: `{ label, field, sortable?, sortField?, type?, classTh?, classTd? }`. */
@@ -87,6 +101,20 @@ const props = defineProps({
   hideDeleteBtn: {
     type: Boolean,
     default: false,
+  },
+
+  /**
+   * Ações secundárias de cada linha, num menu "..." (`EActionMenu`) depois do
+   * Excluir: `{ label, icon?, onClick(item), permission?, disabled?(item),
+   * disabledReason?, hidden?(item), danger?, divider? }[]`. `permission`
+   * segue o mesmo contrato das outras props de permissão (booleano ou chave
+   * checada via `usePermission()`) — sem permissão, o item fica desabilitado,
+   * igual aos botões padrão. `hidden(item)` tira o item só daquela linha; se
+   * nenhum item sobrar, o "..." não aparece.
+   */
+  extraActions: {
+    type: Array,
+    default: () => [],
   },
 
   /** Permissão para o botão de visualizar — booleano já resolvido, ou uma chave (string/array) checada via `usePermission()`. Só repassada pro `EViewButton`, ver lá. */
@@ -404,6 +432,25 @@ const props = defineProps({
 const emit = defineEmits(['selection-change', 'pdf', 'csv', 'row-reorder']);
 
 const toast = useToast();
+const { hasPermission } = usePermission();
+
+// Traduz `extraActions` (declarado uma vez pra tabela toda) nos itens do `EActionMenu` de uma
+// linha: resolve `hidden`/`disabled`/`permission` contra o registro e amarra o `onClick` a ele.
+function extraActionItems(item) {
+  return props.extraActions
+    .filter((action) => !action.hidden?.(item))
+    .map((action) => {
+      if (action.divider) return { divider: true };
+      return {
+        label: action.label,
+        icon: action.icon,
+        danger: action.danger,
+        disabled: !hasPermission(action.permission ?? true) || !!action.disabled?.(item),
+        disabledReason: action.disabledReason,
+        onClick: () => action.onClick?.(item),
+      };
+    });
+}
 
 const {
   filtered,
@@ -851,6 +898,7 @@ defineExpose({
                           :disabled-reason="disableDeleteBtnReason(item)"
                           @confirm="handleDeleteRecord"
                         />
+                        <EActionMenu v-if="extraActions.length" :items="extraActionItems(item)" />
                       </template>
                     </div>
                   </td>

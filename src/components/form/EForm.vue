@@ -59,6 +59,9 @@ const props = defineProps({
   /** Enquanto `true`, o ECard interno esconde o conteúdo/rodapé e mostra um spinner. */
   loading: Boolean,
 
+  /** Repassada pro ECard interno: durante `loading`, mantém o conteúdo montado (só oculto) em vez de desmontá-lo. */
+  keepMounted: Boolean,
+
   /** Estado do formulário — `"VIEW"` troca o botão de cancelar para "Sair" e esconde o de confirmar. */
   state: String,
 
@@ -127,7 +130,7 @@ watch(() => props.loading, (loading, wasLoading) => {
       :go-back="header.goBack"
     />
 
-    <ECard :loading="loading" :transparent="transparent">
+    <ECard :loading="loading" :transparent="transparent" :keep-mounted="keepMounted">
       <ESubHeader v-if="!hideTitle" :title="formTitle" />
 
       <slot />
