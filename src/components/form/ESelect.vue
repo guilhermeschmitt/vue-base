@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
@@ -17,6 +17,12 @@ defineOptions({ inheritAttrs: false });
  *
  * Use o slot `#option` para customizar como cada opção é renderizada (ex.:
  * bandeira + nome do país) — recebe `{ option, selected }`.
+ *
+ * A listagem é teleportada pro `<body>` com posição fixa (calculada a partir
+ * do campo), então não é cortada por pai com `overflow` (célula de `ETable`,
+ * conteúdo com rolagem do `EModal`) e fica acima do modal. Abre pra cima
+ * quando não cabe embaixo e acompanha a rolagem/redimensionamento enquanto
+ * está aberta.
  *
  * @example Simples
  * <ESelect id="categoria" label="Categoria" :options="categorias" v-model="form.categoria" />
@@ -204,14 +210,51 @@ const filteredOptions = computed(() => {
 
 const allFilteredSelected = computed(() => filteredOptions.value.length > 0 && filteredOptions.value.every(isSelected));
 
+// Listagem teleportada: posição fixa medida a partir da caixa do campo.
+const panelRef = ref(null);
+const panelStyle = ref({});
+
+// Mesmos valores de `--e-space-1` (4px) e do `max-height` padrão da listagem.
+const PANEL_GAP = 4;
+const PANEL_MAX_HEIGHT = 320;
+const PANEL_MIN_HEIGHT = 120;
+
+function updatePanelPosition() {
+  const anchor = rootRef.value?.querySelector('.e-input-wrapper__box') ?? rootRef.value;
+  if (!anchor) return;
+
+  const rect = anchor.getBoundingClientRect();
+  const below = window.innerHeight - rect.bottom - PANEL_GAP * 2;
+  const above = rect.top - PANEL_GAP * 2;
+  // Abre pra cima só quando embaixo não cabe nem o mínimo e em cima tem mais espaço.
+  const upward = below < Math.min(PANEL_MAX_HEIGHT, PANEL_MIN_HEIGHT * 2) && above > below;
+  const maxHeight = Math.max(Math.min(PANEL_MAX_HEIGHT, upward ? above : below), PANEL_MIN_HEIGHT);
+
+  panelStyle.value = {
+    left: `${rect.left}px`,
+    width: `${rect.width}px`,
+    maxHeight: `${maxHeight}px`,
+    ...(upward
+      ? { bottom: `${window.innerHeight - rect.top + PANEL_GAP}px` }
+      : { top: `${rect.bottom + PANEL_GAP}px` }),
+  };
+}
+
 function open() {
   if (isDisabled.value || props.loading) return;
+  updatePanelPosition();
   isOpen.value = true;
+  // Capture: pega a rolagem de qualquer ancestral (célula da tabela, conteúdo do modal), não só a da página.
+  window.addEventListener('scroll', updatePanelPosition, true);
+  window.addEventListener('resize', updatePanelPosition);
+  nextTick(() => panelRef.value?.querySelector('.e-select__filter-input')?.focus());
 }
 
 function close() {
   isOpen.value = false;
   filterText.value = '';
+  window.removeEventListener('scroll', updatePanelPosition, true);
+  window.removeEventListener('resize', updatePanelPosition);
 }
 
 function toggleOpen() {
@@ -255,9 +298,10 @@ function clear(event) {
 }
 
 function handleDocumentClick(event) {
-  if (isOpen.value && rootRef.value && !rootRef.value.contains(event.target)) {
-    close();
-  }
+  if (!isOpen.value || !rootRef.value) return;
+  // A listagem está no <body>, fora do rootRef — clicar nela não é "clicar fora".
+  if (rootRef.value.contains(event.target) || panelRef.value?.contains(event.target)) return;
+  close();
 }
 
 onMounted(() => {
@@ -266,6 +310,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick);
+  close();
 });
 </script>
 
@@ -317,7 +362,8 @@ onBeforeUnmount(() => {
       </template>
     </EInputWrapper>
 
-    <div v-if="isOpen" class="e-select__panel">
+    <Teleport to="body">
+    <div v-if="isOpen" ref="panelRef" class="e-select__panel" :style="panelStyle" @keydown.esc="close">
       <div v-if="filter" class="e-select__filter">
         <EIcon icon="search" size="small" />
         <input v-model="filterText" type="text" class="e-select__filter-input" placeholder="Buscar..." />
@@ -353,6 +399,7 @@ onBeforeUnmount(() => {
         <li v-if="filteredOptions.length === 0" class="e-select__empty">Nenhum resultado encontrado</li>
       </ul>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -409,12 +456,11 @@ onBeforeUnmount(() => {
   }
 }
 
+// Teleportada pro <body>: `top`/`bottom`, `left`, `width` e `max-height` vêm de `updatePanelPosition`.
+// z-index de popover (acima do modal) — dentro de um EModal a listagem tem que ficar por cima dele.
 .e-select__panel {
-  position: absolute;
-  top: calc(100% + var(--e-space-1));
-  left: 0;
-  right: 0;
-  z-index: var(--e-z-dropdown);
+  position: fixed;
+  z-index: var(--e-z-popover);
   max-height: 320px;
   overflow-y: auto;
   background: var(--e-color-surface);

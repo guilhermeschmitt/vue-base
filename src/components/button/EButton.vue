@@ -1,6 +1,13 @@
 <script setup>
 import { computed } from 'vue';
 import EIcon from '../icon/EIcon.vue';
+import ETooltip from '../overlay/ETooltip.vue';
+
+// Atributos (class, style, aria-*, ...) vão sempre pro <button>, com ou sem o ETooltip em volta.
+defineOptions({ inheritAttrs: false });
+
+// Sem `tooltip`, o botão é renderizado sozinho, sem nenhum elemento em volta (mesmo DOM de antes).
+const NoTooltip = (_props, { slots }) => slots.default?.({});
 
 /**
  * EButton — botão de ação padrão da biblioteca.
@@ -139,6 +146,25 @@ const props = defineProps({
     default: 'button',
     validator: (value) => ['button', 'submit', 'reset'].includes(value),
   },
+
+  /**
+   * Texto de um `ETooltip` mostrado no hover/foco do botão — útil principalmente em botão somente
+   * ícone, pra dizer o que ele faz (o `label` continua sendo o `aria-label`).
+   */
+  tooltip: {
+    type: String,
+    default: '',
+  },
+
+  /**
+   * Lado em que o tooltip aparece.
+   * @values 'top' | 'right' | 'bottom' | 'left'
+   */
+  tooltipPlacement: {
+    type: String,
+    default: 'top',
+    validator: (value) => ['top', 'right', 'bottom', 'left'].includes(value),
+  },
 });
 
 /** Emitido ao clicar no botão. Não é emitido quando `disabled` ou `loading` são `true`. */
@@ -153,7 +179,14 @@ function handleClick(event) {
 </script>
 
 <template>
+  <component
+    :is="tooltip ? ETooltip : NoTooltip"
+    v-bind="tooltip ? { text: tooltip, placement: tooltipPlacement, class: 'e-button__tooltip' } : {}"
+  >
+  <template #default="{ describedBy }">
   <button
+    v-bind="$attrs"
+    :aria-describedby="describedBy || $attrs['aria-describedby']"
     :type="nativeType"
     class="e-button"
     :class="[
@@ -190,9 +223,16 @@ function handleClick(event) {
       </template>
     </slot>
   </button>
+  </template>
+  </component>
 </template>
 
 <style lang="scss" scoped>
+// Wrapper do ETooltip (só com `tooltip`): se comporta como o próprio botão no layout (o padrão dele é block).
+.e-button__tooltip.e-tooltip {
+  display: inline-flex;
+}
+
 .e-button {
   --e-button-accent: var(--e-color-primary);
   --e-button-accent-hover: var(--e-color-primary-hover);

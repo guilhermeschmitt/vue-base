@@ -71,6 +71,10 @@ const props = defineProps({
    * - `freeze`: `'left'` ou `'right'` — a coluna fica fixa naquela borda enquanto o resto rola na
    *   horizontal (várias colunas fixas do mesmo lado empilham na ordem em que aparecem; na direita,
    *   ficam antes da coluna de ações). Uma sombra separa a coluna fixa do conteúdo que passa por baixo.
+   *
+   * Conteúdo das células: slot com o nome do `field` (`#nome="{ item, index }"`). Conteúdo do cabeçalho:
+   * slot `#header-<field>="{ header }"` — substitui o label inteiro (ex.: label + botões de ação da
+   * coluna); coluna com esse slot não ordena pelo clique no cabeçalho.
    */
   tableHeaders: {
     type: Array,
@@ -878,8 +882,9 @@ defineExpose({
                 :data-freeze-field="header.freeze ? header.field : undefined"
                 :aria-sort="options.sort?.field?.[0] === (header.sortField ?? header.field) ? (options.sort.type === 'asc' ? 'ascending' : 'descending') : undefined"
               >
+                <slot v-if="$slots[`header-${header.field}`]" :name="`header-${header.field}`" :header="header" />
                 <button
-                  v-if="header.sortable !== false && !items"
+                  v-else-if="header.sortable !== false && !items"
                   type="button"
                   class="e-table__sort"
                   @click="handleSort(header)"

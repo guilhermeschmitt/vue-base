@@ -6,6 +6,7 @@ import ERow from '../layout/ERow.vue';
 import ECol from '../layout/ECol.vue';
 import EInputText from '../form/EInputText.vue';
 import ESelect from '../form/ESelect.vue';
+import EButton from '../button/EButton.vue';
 
 const MOCK_DATA = [
   { id: 1, nomeUsuario: null, cartorio: 'Cartório Fake', dataInscricao: null, participacoes: 0, ideias: 1, curtidas: 3 },
@@ -183,6 +184,33 @@ export const ColunasFixas = {
       <div style="max-width: 640px">
         <ETable :table-headers="headers" :items="items" :render-result-text-header="false" :paginator="false" :stateful="false" hide-actions />
       </div>
+    `,
+  }),
+};
+
+// `#header-<field>`: cabeçalho customizado (label + ação da coluna). O slot substitui o label inteiro.
+export const CabecalhoCustomizado = {
+  render: () => ({
+    components: { ETable, EButton },
+    setup() {
+      return {
+        items: MOCK_DATA,
+        headers: [
+          { label: 'Cartório', field: 'cartorio' },
+          { label: 'Ideias', field: 'ideias' },
+        ],
+        onClick: () => window.alert('Ação da coluna'),
+      };
+    },
+    template: `
+      <ETable :table-headers="headers" :items="items" :render-result-text-header="false" :paginator="false" :stateful="false" hide-actions>
+        <template #header-ideias="{ header }">
+          <span style="display: inline-flex; align-items: center; gap: 4px">
+            {{ header.label }}
+            <EButton icon="edit" label="Editar coluna" ghost rounded size="small" @click="onClick" />
+          </span>
+        </template>
+      </ETable>
     `,
   }),
 };

@@ -145,3 +145,17 @@ export const CustomContent = {
     `,
   }),
 };
+
+// `tooltip`: explica o que um botão somente ícone faz (hover/foco).
+export const WithTooltip = {
+  render: () => ({
+    components: { EButton },
+    template: `
+      <div style="display: flex; gap: 8px; padding: 48px">
+        <EButton icon="person_add" label="Add users" tooltip="Add users" ghost rounded />
+        <EButton icon="person_remove" label="Remove users" tooltip="Remove users" tooltip-placement="bottom" ghost rounded />
+        <EButton label="Disabled" tooltip="Explains why it is disabled" disabled />
+      </div>
+    `,
+  }),
+};
