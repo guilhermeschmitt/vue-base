@@ -1,0 +1,170 @@
+<script setup>
+import { computed } from 'vue';
+import EIcon from '../icon/EIcon.vue';
+import ESkeleton from './ESkeleton.vue';
+
+/**
+ * EStatCard — card de indicador (KPI): um número em destaque com o rótulo
+ * acima, um ícone opcional em "pastilha" colorida e uma linha de apoio
+ * abaixo (ex.: o período que o número cobre). O `type` só colore a pastilha
+ * do ícone — o número e o texto continuam com a cor padrão, pra que a cor
+ * nunca seja a única forma de distinguir um indicador do outro (o rótulo
+ * sempre vem junto). Enquanto `loading`, mostra skeletons no lugar.
+ *
+ * @example
+ * <EStatCard label="Em andamento" :value="3" icon="play_circle" type="primary" />
+ *
+ * @example Com linha de apoio
+ * <EStatCard label="Em risco" :value="5" icon="warning" type="danger" description="7+ dias sem treinar" />
+ */
+const props = defineProps({
+  /** Rótulo do indicador, exibido acima do valor. */
+  label: {
+    type: String,
+    default: '',
+  },
+
+  /** Valor em destaque — número ou texto já formatado (ex.: `"82%"`). */
+  value: {
+    type: [String, Number],
+    default: null,
+  },
+
+  /** Nome do ícone (Material Symbols) exibido na pastilha. Sem ele, a pastilha não é renderizada. */
+  icon: {
+    type: String,
+    default: '',
+  },
+
+  /**
+   * Cor semântica da pastilha do ícone.
+   * @values 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+   */
+  type: {
+    type: String,
+    default: 'neutral',
+    validator: (value) => ['neutral', 'primary', 'success', 'warning', 'danger', 'info'].includes(value),
+  },
+
+  /** Linha de apoio abaixo do valor (ex.: período ou regra que o número segue). */
+  description: {
+    type: String,
+    default: '',
+  },
+
+  /** Enquanto `true`, troca o conteúdo por skeletons. */
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const displayValue = computed(() => (props.value === null || props.value === undefined ? '—' : props.value));
+</script>
+
+<template>
+  <div class="e-stat-card" :aria-busy="loading">
+    <template v-if="loading">
+      <div class="e-stat-card__content">
+        <ESkeleton height="0.875rem" width="55%" />
+        <ESkeleton height="2rem" width="35%" />
+        <ESkeleton v-if="description" height="0.75rem" width="70%" />
+      </div>
+      <ESkeleton v-if="icon" width="40px" height="40px" radius="var(--e-radius-md)" />
+    </template>
+
+    <template v-else>
+      <div class="e-stat-card__content">
+        <p class="e-stat-card__label">{{ label }}</p>
+        <p class="e-stat-card__value">{{ displayValue }}</p>
+        <p v-if="description" class="e-stat-card__description">{{ description }}</p>
+        <slot />
+      </div>
+
+      <span v-if="icon" class="e-stat-card__icon" :class="`e-stat-card__icon--${type}`" aria-hidden="true">
+        <EIcon :icon="icon" />
+      </span>
+    </template>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.e-stat-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-space-4);
+  padding: var(--e-space-5) var(--e-space-6);
+  background: var(--e-color-surface);
+  border: 1px solid var(--e-color-border);
+  border-radius: var(--e-radius-lg);
+  box-shadow: var(--e-shadow-sm);
+}
+
+.e-stat-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-space-1);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.e-stat-card__label {
+  margin: 0;
+  font-size: var(--e-font-size-sm);
+  font-weight: var(--e-font-weight-medium);
+  color: var(--e-color-text-secondary);
+}
+
+.e-stat-card__value {
+  margin: 0;
+  font-family: var(--e-font-family-heading);
+  font-size: var(--e-font-size-3xl);
+  font-weight: var(--e-font-weight-semibold);
+  line-height: 1.2;
+  color: var(--e-color-text);
+}
+
+.e-stat-card__description {
+  margin: 0;
+  font-size: var(--e-font-size-xs);
+  color: var(--e-color-text-secondary);
+}
+
+.e-stat-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--e-radius-md);
+  color: var(--e-color-text-secondary);
+  background: var(--e-color-surface-hover);
+
+  &--primary {
+    color: var(--e-color-primary);
+    background: var(--e-color-primary-subtle);
+  }
+
+  &--success {
+    color: var(--e-color-success);
+    background: var(--e-color-success-subtle);
+  }
+
+  &--warning {
+    color: var(--e-color-warning);
+    background: var(--e-color-warning-subtle);
+  }
+
+  &--danger {
+    color: var(--e-color-danger);
+    background: var(--e-color-danger-subtle);
+  }
+
+  &--info {
+    color: var(--e-color-info);
+    background: var(--e-color-info-subtle);
+  }
+}
+</style>

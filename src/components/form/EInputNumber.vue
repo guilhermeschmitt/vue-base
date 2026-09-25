@@ -188,6 +188,10 @@ function buildLiveDisplay(rawValue) {
   const commaIndex = cleaned.indexOf(',');
   const hasComma = commaIndex !== -1;
 
+  // Apagou tudo (sobrou no máximo prefixo/sufixo): o campo fica vazio (`null`). Sem isso ele virava
+  // "0" com o cursor antes do zero — o blur gravava 0 e digitar "45" em seguida resultava em "450".
+  if (!cleaned) return '';
+
   const rawIntDigits = hasComma ? cleaned.slice(0, commaIndex) : cleaned;
   const intDigits = rawIntDigits.replace(/^0+(?=\d)/, '') || '0';
   const decDigits = hasComma

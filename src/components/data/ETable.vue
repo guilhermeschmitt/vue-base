@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTable } from '../../composables/table';
 import { useToast } from '../../composables/toast';
 import { currencyFormatter } from '../../utils/currencyFormatter';
@@ -65,7 +65,13 @@ import ESkeleton from '../panel/ESkeleton.vue';
  * />
  */
 const props = defineProps({
-  /** Colunas da tabela: `{ label, field, sortable?, sortField?, type?, classTh?, classTd? }`. */
+  /**
+   * Colunas da tabela: `{ label, field, sortable?, sortField?, type?, classTh?, classTd?, align?, freeze? }`.
+   * - `align`: `'left'` (padrão), `'center'` ou `'right'` — cabeçalho e células da coluna.
+   * - `freeze`: `'left'` ou `'right'` — a coluna fica fixa naquela borda enquanto o resto rola na
+   *   horizontal (várias colunas fixas do mesmo lado empilham na ordem em que aparecem; na direita,
+   *   ficam antes da coluna de ações). Uma sombra separa a coluna fixa do conteúdo que passa por baixo.
+   */
   tableHeaders: {
     type: Array,
     required: true,
@@ -490,6 +496,7 @@ const selectedItems = ref([]);
 const expandedItems = ref([]);
 const dragIndex = ref(null);
 const scrollRef = ref(null);
+const tableRef = ref(null);
 const showScrollShadow = ref(false);
 
 const filterRef = computed(() => filterComponentRef.value);
@@ -680,10 +687,84 @@ function handleScroll() {
   if (!el) return;
 
   showScrollShadow.value = el.scrollWidth - el.scrollLeft - el.clientWidth > 4;
+  scrolledFromLeft.value = el.scrollLeft > 4;
 }
+
+// ---- colunas fixas (`freeze` no header) ----
+
+// Deslocamento (px) de cada coluna fixa: a soma das larguras das colunas fixas entre ela e a borda
+// (na direita, a coluna de ações também conta). Medido no DOM porque a largura vem do conteúdo.
+const freezeOffsets = ref({});
+const scrolledFromLeft = ref(false);
+const hasFrozenColumns = computed(() => columns.value.some((header) => header.freeze));
+
+// Colunas fixas que encostam no conteúdo que rola — só elas ganham a sombra de separação.
+const frozenEdges = computed(() => {
+  const left = columns.value.filter((header) => header.freeze === 'left');
+  const right = columns.value.filter((header) => header.freeze === 'right');
+  return new Set([left[left.length - 1]?.field, right[0]?.field].filter(Boolean));
+});
+
+function measureFrozenColumns() {
+  const table = tableRef.value;
+  if (!table || !hasFrozenColumns.value) return;
+
+  const widthOf = (field) => table.querySelector(`thead th[data-freeze-field="${field}"]`)?.offsetWidth || 0;
+  const offsets = {};
+
+  let left = 0;
+  columns.value
+    .filter((header) => header.freeze === 'left')
+    .forEach((header) => {
+      offsets[header.field] = left;
+      left += widthOf(header.field);
+    });
+
+  let right = props.hideActions ? 0 : table.querySelector('thead th.e-table__col-actions')?.offsetWidth || 0;
+  [...columns.value]
+    .reverse()
+    .filter((header) => header.freeze === 'right')
+    .forEach((header) => {
+      offsets[header.field] = right;
+      right += widthOf(header.field);
+    });
+
+  freezeOffsets.value = offsets;
+}
+
+function columnClass(header, headerCell) {
+  const classes = [headerCell ? header.classTh : header.classTd];
+  if (header.align && header.align !== 'left') classes.push(`e-table__align--${header.align}`);
+  if (header.freeze) {
+    classes.push('e-table__col-frozen', `e-table__col-frozen--${header.freeze}`);
+    const scrolled = header.freeze === 'left' ? scrolledFromLeft.value : showScrollShadow.value;
+    if (scrolled && frozenEdges.value.has(header.field)) classes.push('e-table__col-frozen--shadow');
+  }
+  return classes;
+}
+
+function columnStyle(header) {
+  if (!header.freeze) return undefined;
+  return { [header.freeze]: `${freezeOffsets.value[header.field] ?? 0}px` };
+}
+
+let frozenResizeObserver = null;
+
+watch([columns, getRecords, () => props.hideActions, loading], () => nextTick(measureFrozenColumns));
+
+onBeforeUnmount(() => frozenResizeObserver?.disconnect());
 
 onMounted(async () => {
   handleScroll();
+
+  // A largura das colunas muda com o conteúdo (e com a janela) — a tabela muda junto.
+  if (typeof ResizeObserver !== 'undefined' && tableRef.value) {
+    frozenResizeObserver = new ResizeObserver(() => {
+      measureFrozenColumns();
+      handleScroll();
+    });
+    frozenResizeObserver.observe(tableRef.value);
+  }
 
   if (props.stateful) {
     setParams(filterRef.value?.form);
@@ -769,7 +850,7 @@ defineExpose({
       </ESubHeader>
 
       <div ref="scrollRef" class="e-table__scroll" @scroll="handleScroll">
-        <table class="e-table__table">
+        <table ref="tableRef" class="e-table__table">
           <thead v-if="showThead">
             <tr>
               <th v-if="rowReorder" class="e-table__col-accessory" />
@@ -792,7 +873,9 @@ defineExpose({
               <th
                 v-for="header in columns"
                 :key="header.field"
-                :class="header.classTh"
+                :class="columnClass(header, true)"
+                :style="columnStyle(header)"
+                :data-freeze-field="header.freeze ? header.field : undefined"
                 :aria-sort="options.sort?.field?.[0] === (header.sortField ?? header.field) ? (options.sort.type === 'asc' ? 'ascending' : 'descending') : undefined"
               >
                 <button
@@ -859,7 +942,7 @@ defineExpose({
                     </button>
                   </td>
 
-                  <td v-for="header in columns" :key="header.field" :class="header.classTd">
+                  <td v-for="header in columns" :key="header.field" :class="columnClass(header, false)" :style="columnStyle(header)">
                     <slot
                       v-if="$slots[header.field]"
                       :name="header.field"
@@ -1111,6 +1194,38 @@ tbody tr:nth-child(odd) .e-table__col-actions {
   &--shadow {
     box-shadow: -8px 0 8px -8px rgb(0 0 0 / 15%);
   }
+}
+
+// ---- colunas fixas / alinhamento (opções `freeze`/`align` do header) ----
+.e-table__col-frozen {
+  position: sticky;
+  z-index: 1;
+  background: var(--e-color-surface);
+  transition: box-shadow var(--e-transition-fast);
+}
+
+tbody tr:nth-child(odd) .e-table__col-frozen {
+  background: var(--e-color-surface-hover);
+}
+
+tbody tr.e-table__row--selected .e-table__col-frozen {
+  background: var(--e-color-primary-subtle);
+}
+
+.e-table__col-frozen--left.e-table__col-frozen--shadow {
+  box-shadow: 8px 0 8px -8px rgb(0 0 0 / 15%);
+}
+
+.e-table__col-frozen--right.e-table__col-frozen--shadow {
+  box-shadow: -8px 0 8px -8px rgb(0 0 0 / 15%);
+}
+
+.e-table__table .e-table__align--right {
+  text-align: right;
+}
+
+.e-table__table .e-table__align--center {
+  text-align: center;
 }
 
 .e-table__expansion-row td {

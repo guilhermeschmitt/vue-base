@@ -154,3 +154,35 @@ export const RecursosAvancados = {
     `,
   }),
 };
+
+const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/**
+ * Colunas fixas (`freeze` no header) e alinhamento (`align`): com muitas colunas, o nome fica preso na
+ * esquerda e o total na direita enquanto os meses rolam na horizontal.
+ */
+export const ColunasFixas = {
+  render: () => ({
+    components: { ETable },
+    setup() {
+      const items = MOCK_DATA.map((row) => {
+        const months = Object.fromEntries(MONTHS.map((month, index) => [month, (row.id * 7 + index * 3) % 20]));
+        return { ...row, ...months, total: Object.values(months).reduce((sum, value) => sum + value, 0) };
+      });
+
+      return {
+        items,
+        headers: [
+          { label: 'Cartório', field: 'cartorio', freeze: 'left' },
+          ...MONTHS.map((month) => ({ label: month, field: month, align: 'right' })),
+          { label: 'Total', field: 'total', freeze: 'right', align: 'right' },
+        ],
+      };
+    },
+    template: `
+      <div style="max-width: 640px">
+        <ETable :table-headers="headers" :items="items" :render-result-text-header="false" :paginator="false" :stateful="false" hide-actions />
+      </div>
+    `,
+  }),
+};
