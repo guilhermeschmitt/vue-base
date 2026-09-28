@@ -76,3 +76,50 @@ yup.addMethod(yup.Schema, "requiredIf", function requiredIf(condition, message =
     return true;
   });
 });
+
+// `.unique({ service, field?, scope?, message?, delay? })` — o valor não pode existir em outro registro
+// do recurso (`GET <resource>/unique` do java-base, via `service.checkUnique`):
+// - `service`: o CrudService do recurso;
+// - `field`: atributo verificado no backend (padrão: o nome do próprio campo no form);
+// - `scope`: `(campoPai, contexto) => ({ ... })` com os outros atributos da chave (ex.: documento único
+//   por tipo de serviço → `(form) => ({ typeService: form.typeService })`). Escopo incompleto (algum
+//   valor vazio) não consulta — ainda não dá pra saber;
+// - na edição, o `id` do form (`this.parent.id`) exclui o próprio registro.
+// Depois da primeira tentativa de salvar, o `useValidation` revalida o form inteiro a cada alteração —
+// então cada combinação valor+escopo é consultada uma vez só (cache de 30s) e uma sequência de teclas
+// espera `delay` ms (só a última consulta vai pra API). Erro de rede não bloqueia: o save valida de novo.
+const UNIQUE_CACHE_MS = 30000;
+
+yup.addMethod(
+  yup.Schema,
+  "unique",
+  function unique({ service, field, scope, message = "Valor já cadastrado.", delay = 400 } = {}) {
+    const cache = new Map();
+    let latestCall = 0;
+
+    return this.test("unique", message, async function (value) {
+      if (value === undefined || value === null || value === "") return true;
+
+      const scopeValues = typeof scope === "function" ? scope(this.parent, this.options.context) : scope || {};
+      if (Object.values(scopeValues).some((item) => item === undefined || item === null || item === "")) return true;
+
+      const params = { field: field ?? this.path, value, scope: scopeValues, id: this.parent?.id ?? null };
+      const key = JSON.stringify(params);
+      const cached = cache.get(key);
+      if (cached && Date.now() - cached.at < UNIQUE_CACHE_MS) return cached.unique;
+
+      const call = ++latestCall;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      // Uma consulta mais nova já saiu: esta validação ficou velha, quem decide é a nova.
+      if (call !== latestCall) return true;
+
+      try {
+        const isUnique = await service.checkUnique(params);
+        cache.set(key, { unique: isUnique, at: Date.now() });
+        return isUnique;
+      } catch {
+        return true;
+      }
+    });
+  },
+);

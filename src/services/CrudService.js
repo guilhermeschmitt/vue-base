@@ -129,6 +129,19 @@ export default class CrudService extends ApiService {
     }
   }
 
+  /**
+   * `GET <resource>/unique` (java-base): nenhum outro registro tem `value` em `field` dentro do escopo?
+   * `scope` = outros atributos que compõem a chave (ex.: `{ typeService: 3 }`); `id` exclui o próprio
+   * registro (edição). O backend só aceita os campos da lista branca do controller. Usado pelo
+   * `.unique()` do yup (ver `utils/yupExtensions.js`).
+   */
+  async checkUnique({ field, value, scope = {}, id = null }) {
+    const params = { field, value, ...scope };
+    if (id !== null && id !== undefined) params.id = id;
+    const response = await this.request.get("unique", { params });
+    return response.data?.unique !== false;
+  }
+
   async deleteRecord(id) {
     try {
       // ver comentário do loadRecord — `id` precisa ser string pro axios.
