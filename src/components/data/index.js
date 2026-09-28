@@ -4,6 +4,7 @@ import ELegenda from './ELegenda.vue';
 import ETableEmpty from './ETableEmpty.vue';
 import EStatus from './EStatus.vue';
 import EStatusBadge from './EStatusBadge.vue';
+import EKanban from './EKanban.vue';
 
 export default {
     ETable,
@@ -12,4 +13,5 @@ export default {
     ETableEmpty,
     EStatus,
     EStatusBadge,
+    EKanban,
 }

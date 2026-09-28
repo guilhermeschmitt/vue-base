@@ -6,6 +6,7 @@ import { useToast } from "./toast";
 import { useTable } from "./table";
 import { useAppInfo } from "./appInfo";
 import { usePermission } from "./permission";
+import { useEventStream } from "./eventStream";
 
 export default {
     useForm,
@@ -16,4 +17,5 @@ export default {
     useTable,
     useAppInfo,
     usePermission,
+    useEventStream,
 }

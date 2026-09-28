@@ -53,14 +53,21 @@ async function handleConfirm() {
   try {
     state.loading = true;
     await onConfirmCallback();
+    // Confirmado: fechar depois disso não é mais "cancelar".
+    onCancelCallback = null;
     close();
   } finally {
     state.loading = false;
   }
 }
 
+// Botão "Cancelar" e também qualquer outro jeito de dispensar o modal (X, Esc, clique fora — o
+// EModalContainer liga o `close` aqui). Roda o `onCancel` uma vez só: o "Cancelar" emite `cancel`
+// e depois `close`.
 function handleCancel() {
-  if (onCancelCallback) onCancelCallback();
+  const callback = onCancelCallback;
+  onCancelCallback = null;
+  if (callback) callback();
   close();
 }
 

@@ -37,5 +37,6 @@ const { modalState, handleConfirm, handleCancel } = useModal();
     :blurred="modalState.blurred"
     @confirm="handleConfirm"
     @cancel="handleCancel"
+    @close="handleCancel"
   />
 </template>

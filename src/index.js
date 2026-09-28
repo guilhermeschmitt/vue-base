@@ -20,7 +20,7 @@ import AuthService from './services/AuthService';
 import { scopeErrors } from './composables/validation';
 import composables from './composables';
 
-const { useForm, useValidation, useTheme, useModal, useToast, useTable, useAppInfo, usePermission } = composables;
+const { useForm, useValidation, useTheme, useModal, useToast, useTable, useAppInfo, usePermission, useEventStream } = composables;
 
 export {
   Core,
@@ -53,4 +53,5 @@ export {
   useTable,
   useAppInfo,
   usePermission,
+  useEventStream,
 };
