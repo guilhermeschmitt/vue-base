@@ -25,6 +25,7 @@ import {
   formatClock,
   toIsoDuration,
 } from './utils/dateTimeFormatter';
+import { formatFileSize, saveFile } from './utils/fileHelper';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import './utils/yupExtensions';
 import ApiService from './services/ApiService';
@@ -48,6 +49,8 @@ export {
   resetFilterForm,
   currencyFormatter,
   documentFormatter,
+  formatFileSize,
+  saveFile,
   dateFormatter,
   timeFormatter,
   parseApiDate,

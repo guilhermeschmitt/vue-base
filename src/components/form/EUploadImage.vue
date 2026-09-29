@@ -6,6 +6,7 @@ import EIcon from '../icon/EIcon.vue';
 import EModal from '../overlay/EModal.vue';
 import EFieldMessage from './internal/EFieldMessage.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
+import { formatFileSize } from '../../utils/fileHelper';
 
 /**
  * EUploadImage — seletor de imagem única, no formato "attachment" (miniatura
@@ -167,13 +168,7 @@ const stencilProps = computed(() => ({
 const previewSrc = computed(() => pickedPreviewUrl.value || props.preview || '');
 const hasImage = computed(() => !!previewSrc.value);
 
-function formatBytes(bytes) {
-  if (!bytes) return '';
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes % (1024 * 1024) === 0 ? 0 : 1)} MB`;
-}
-
-const computedHint = computed(() => (props.maxSize ? `Até ${formatBytes(props.maxSize)}` : ''));
+const computedHint = computed(() => (props.maxSize ? `Até ${formatFileSize(props.maxSize)}` : ''));
 
 const title = computed(() => {
   if (model.value) return model.value.name;
@@ -182,7 +177,7 @@ const title = computed(() => {
 });
 
 const description = computed(() => {
-  if (model.value) return formatBytes(model.value.size);
+  if (model.value) return formatFileSize(model.value.size);
   return computedHint.value;
 });
 
@@ -238,7 +233,7 @@ function handleFiles(fileList) {
   }
 
   if (props.maxSize && file.size > props.maxSize) {
-    internalError.value = `Arquivo muito grande — máximo de ${formatBytes(props.maxSize)}.`;
+    internalError.value = `Arquivo muito grande — máximo de ${formatFileSize(props.maxSize)}.`;
     resetNativeInput();
     return;
   }

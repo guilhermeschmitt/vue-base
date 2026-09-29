@@ -4,6 +4,7 @@ import EIcon from '../icon/EIcon.vue';
 import EButton from '../button/EButton.vue';
 import EFieldMessage from './internal/EFieldMessage.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
+import { formatFileSize } from '../../utils/fileHelper';
 
 defineOptions({ inheritAttrs: false });
 
@@ -20,8 +21,12 @@ defineOptions({ inheritAttrs: false });
  * `File` (upload via `service`, preview, etc.).
  *
  * Dois `variant`:
- * - `"dropzone"` (padrão) — área grande, clicável e com suporte a
- *   drag-and-drop, com ícone/texto de instrução quando vazia.
+ * - `"dropzone"` (padrão) — área clicável e com suporte a drag-and-drop,
+ *   com ícone/`placeholder`/dica quando vazia. Imagem escolhida vira preview;
+ *   qualquer outro arquivo (PDF etc.) vira a linha dele (ícone do tipo, nome,
+ *   tamanho, "×"). `compact` deixa a área baixa (uma linha) e mostra sempre a
+ *   linha do arquivo, nunca a preview — pensado pra anexos. `progress`
+ *   (0–100) desenha a barra de envio na borda de baixo da área.
  * - `"button"` — só um `EButton` que abre o seletor nativo; mostra o nome
  *   do arquivo escolhido no lugar do label do botão.
  *
@@ -103,6 +108,36 @@ const props = defineProps({
     default: 5 * 1024 * 1024,
   },
 
+  /** Dropzone baixa, de uma linha (ex.: anexos): sem preview de imagem — o arquivo escolhido aparece como linha (nome, tamanho). Sem efeito no `variant: "button"` e junto de `circle`. */
+  compact: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Texto de instrução da área vazia (`dropzone`). */
+  placeholder: {
+    type: String,
+    default: 'Arraste um arquivo ou clique pra escolher',
+  },
+
+  /** Progresso de envio (0–100) feito por quem usa — vira uma barra na borda de baixo da dropzone. `null` esconde. */
+  progress: {
+    type: Number,
+    default: null,
+  },
+
+  /** Erro quando o arquivo escolhido não bate com `accept`. */
+  typeErrorMessage: {
+    type: String,
+    default: 'Tipo de arquivo não permitido.',
+  },
+
+  /** Erro quando o arquivo passa de `maxSize`. Sem isso, é gerado a partir de `maxSize` ("Arquivo muito grande — máximo de 5 MB."). */
+  sizeErrorMessage: {
+    type: String,
+    default: '',
+  },
+
   /** Texto de ajuda sobre tipo/tamanho aceitos. Sem isso, é gerado automaticamente a partir de `maxSize`. */
   hint: {
     type: String,
@@ -156,13 +191,21 @@ const pickedPreviewUrl = ref('');
 const previewSrc = computed(() => pickedPreviewUrl.value || props.preview || '');
 const sizeStyle = computed(() => (props.circle ? { width: `${props.size}px`, height: `${props.size}px` } : undefined));
 
-function formatBytes(bytes) {
-  if (!bytes) return '';
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes % (1024 * 1024) === 0 ? 0 : 1)} MB`;
-}
+const fileIcon = computed(() => {
+  const type = model.value?.type || '';
+  if (type.startsWith('image/')) return 'image';
+  if (type === 'application/pdf') return 'picture_as_pdf';
+  return 'description';
+});
+// Preview só de imagem e fora do `compact`; o resto (arquivo sem preview, ou o `compact` vazio) é a linha.
+const pickedNonImage = computed(() => !!model.value && !model.value.type?.startsWith('image/'));
+const showPreview = computed(
+  () => !!previewSrc.value && !pickedNonImage.value && !(props.compact && !props.circle),
+);
+const showRow = computed(() => !showPreview.value && !props.circle && (!!model.value || props.compact));
+const progressWidth = computed(() => `${Math.min(100, Math.max(0, props.progress || 0))}%`);
 
-const computedHint = computed(() => props.hint || (props.maxSize ? `Até ${formatBytes(props.maxSize)}` : ''));
+const computedHint = computed(() => props.hint || (props.maxSize ? `Até ${formatFileSize(props.maxSize)}` : ''));
 
 function isAccepted(file, accept) {
   if (!accept) return true;
@@ -192,13 +235,13 @@ function handleFiles(fileList) {
   if (!file) return;
 
   if (!isAccepted(file, props.accept)) {
-    internalError.value = 'Tipo de arquivo não permitido.';
+    internalError.value = props.typeErrorMessage;
     resetNativeInput();
     return;
   }
 
   if (props.maxSize && file.size > props.maxSize) {
-    internalError.value = `Arquivo muito grande — máximo de ${formatBytes(props.maxSize)}.`;
+    internalError.value = props.sizeErrorMessage || `Arquivo muito grande — máximo de ${formatFileSize(props.maxSize)}.`;
     resetNativeInput();
     return;
   }
@@ -236,8 +279,13 @@ watch(model, () => {
     URL.revokeObjectURL(pickedPreviewUrl.value);
     pickedPreviewUrl.value = '';
   }
-  if (model.value) {
+  // Preview só de imagem (um PDF num <img> aparecia quebrado).
+  if (model.value?.type?.startsWith('image/')) {
     pickedPreviewUrl.value = URL.createObjectURL(model.value);
+  } else if (!model.value) {
+    // Limpo por fora (ex.: a tela zerou o `v-model` depois do upload): sem isso, escolher o mesmo arquivo de
+    // novo não dispararia `change` (ver `resetNativeInput`).
+    resetNativeInput();
   }
 });
 
@@ -271,12 +319,15 @@ onBeforeUnmount(() => {
         'e-file-input__drop--circle': circle,
         'e-file-input__drop--dragging': isDragging,
         'e-file-input__drop--disabled': isDisabled,
-        'e-file-input__drop--preview': !!previewSrc,
+        'e-file-input__drop--preview': showPreview,
+        'e-file-input__drop--row': showRow,
+        'e-file-input__drop--filled': showRow && !!model,
         'e-file-input__drop--error': !!(error || internalError),
       }"
       :style="sizeStyle"
       role="button"
       tabindex="0"
+      :aria-label="showRow ? (model ? `${model.name}, ${formatFileSize(model.size)}. Escolher outro arquivo` : label || placeholder) : undefined"
       :aria-disabled="isDisabled"
       :aria-describedby="id && (error || internalError || help) ? `${id}-message` : undefined"
       @click="triggerPick"
@@ -286,7 +337,34 @@ onBeforeUnmount(() => {
       @dragleave.prevent="isDragging = false"
       @drop.prevent="onDrop"
     >
-      <template v-if="previewSrc">
+      <!-- Linha: arquivo que não tem preview (PDF etc., ou qualquer um no `compact`), ou o `compact` vazio. -->
+      <template v-if="showRow">
+        <span class="e-file-input__row-icon" aria-hidden="true">
+          <EIcon :icon="model ? fileIcon : 'upload_file'" size="small" />
+        </span>
+        <span class="e-file-input__row-text">
+          <template v-if="model">
+            <span class="e-file-input__row-name">{{ model.name }}</span>
+            <span class="e-file-input__row-meta">{{ formatFileSize(model.size) }}</span>
+          </template>
+          <template v-else>
+            <span class="e-file-input__row-name">{{ placeholder }}</span>
+            <span v-if="computedHint" class="e-file-input__row-meta">{{ computedHint }}</span>
+          </template>
+        </span>
+        <button
+          v-if="model && !isDisabled && !loading"
+          type="button"
+          class="e-file-input__row-clear"
+          aria-label="Cancelar arquivo escolhido"
+          @click.stop="clearSelection"
+          @keydown.stop
+        >
+          <EIcon icon="close" size="small" />
+        </button>
+      </template>
+
+      <template v-else-if="showPreview">
         <img :src="previewSrc" class="e-file-input__preview-img" alt="Pré-visualização do arquivo selecionado" />
         <div class="e-file-input__overlay">
           <EIcon icon="edit" size="small" />
@@ -305,10 +383,22 @@ onBeforeUnmount(() => {
       <template v-else>
         <EIcon icon="cloud_upload" :size="circle ? 'medium' : 'large'" class="e-file-input__icon" />
         <template v-if="!circle">
-          <p class="e-file-input__text">Arraste um arquivo ou clique pra escolher</p>
+          <p class="e-file-input__text">{{ placeholder }}</p>
           <p v-if="computedHint" class="e-file-input__hint">{{ computedHint }}</p>
         </template>
       </template>
+
+      <span
+        v-if="progress !== null"
+        class="e-file-input__progress"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="Math.round(progress)"
+        :aria-label="model ? `Enviando ${model.name}` : 'Enviando'"
+      >
+        <span :style="{ width: progressWidth }" />
+      </span>
 
       <div v-if="loading" class="e-file-input__loading">
         <EIcon icon="progress_activity" class="e-file-input__spinner" />
@@ -515,6 +605,119 @@ onBeforeUnmount(() => {
 @keyframes e-file-input-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+// Linha (arquivo sem preview, ou `compact`): área baixa, conteúdo em linha à esquerda.
+.e-file-input__drop--row {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--e-space-3);
+  min-height: 64px;
+  padding: var(--e-space-3) var(--e-space-4);
+}
+
+// Com arquivo: vira a linha dele (borda sólida, fundo da superfície); desabilitada (ex.: enviando) não apaga,
+// o progresso continua legível.
+.e-file-input__drop--filled {
+  border-style: solid;
+  border-color: var(--e-color-border);
+  background: var(--e-color-surface);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--e-color-border-strong);
+    background: var(--e-color-surface);
+  }
+
+  &.e-file-input__drop--disabled {
+    opacity: 1;
+
+    &:hover {
+      border-color: var(--e-color-border);
+      background: var(--e-color-surface);
+    }
+  }
+}
+
+.e-file-input__row-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--e-radius-md);
+  background: var(--e-color-primary-subtle);
+  color: var(--e-color-primary);
+}
+
+.e-file-input__row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.e-file-input__row-name {
+  overflow: hidden;
+  font-size: var(--e-font-size-sm);
+  font-weight: var(--e-font-weight-medium);
+  color: var(--e-color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.e-file-input__row-meta {
+  font-size: var(--e-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--e-color-text-secondary);
+}
+
+.e-file-input__row-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--e-radius-full);
+  background: none;
+  color: var(--e-color-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--e-color-surface-hover);
+    color: var(--e-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 2px;
+  }
+}
+
+.e-file-input__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--e-color-border);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--e-color-primary);
+    transition: width 0.2s linear;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .e-file-input__progress > span {
+    transition: none;
   }
 }
 

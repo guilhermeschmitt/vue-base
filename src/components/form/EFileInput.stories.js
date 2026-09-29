@@ -89,6 +89,39 @@ export const ValidationError = {
   },
 };
 
+/** `compact`: dropzone de uma linha pra anexos (qualquer tipo, sem preview). Com arquivo vira a linha dele; `progress` desenha o envio na borda de baixo. */
+export const Compact = {
+  args: {
+    compact: true,
+    accept: 'image/*,application/pdf',
+    maxSize: 10 * 1024 * 1024,
+    placeholder: 'Drop an image or PDF here, or choose a file',
+    hint: 'Up to 10 MB',
+  },
+};
+
+/** Enviando: `progress` (0–100) controlado por quem faz o upload. Escolha um arquivo pra ver a barra. */
+export const CompactUploading = {
+  args: {
+    compact: true,
+    progress: 45,
+    loading: true,
+  },
+};
+
+/** `type-error-message`/`size-error-message` trocam os textos do erro de validação interno (ex.: tela em inglês). */
+export const CustomMessages = {
+  args: {
+    variant: 'button',
+    buttonLabel: 'Choose file',
+    accept: 'image/*,application/pdf',
+    maxSize: 1024,
+    typeErrorMessage: 'Only images or PDF files.',
+    sizeErrorMessage: 'The file must be at most 1 KB.',
+    help: 'Pick a file larger than 1 KB to see the message.',
+  },
+};
+
 /** `error` externo (ex.: vindo do `yup`) tem prioridade sobre o erro de validação interno. */
 export const ExternalError = {
   args: {

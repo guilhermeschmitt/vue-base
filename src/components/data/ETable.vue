@@ -95,6 +95,12 @@ const props = defineProps({
     default: false,
   },
 
+  /** Cabeçalho da coluna de ações (ex.: `"Actions"` numa tela em inglês). */
+  actionsLabel: {
+    type: String,
+    default: 'Ações',
+  },
+
   /** Esconde o botão de visualizar. */
   hideViewBtn: {
     type: Boolean,
@@ -895,7 +901,7 @@ defineExpose({
                 <template v-else>{{ header.label }}</template>
               </th>
 
-              <th v-if="!hideActions" class="e-table__col-actions">Ações</th>
+              <th v-if="!hideActions" class="e-table__col-actions">{{ actionsLabel }}</th>
             </tr>
           </thead>
 
