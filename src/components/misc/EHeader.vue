@@ -16,8 +16,16 @@ import { usePermission } from '../../composables/permission';
  * (`appInfo.user.role`, ver `src/composables/permission.js`) — quando
  * resolve pra `false`, o botão de "criar novo" não aparece.
  *
+ * O slot `#actions` fica à direita (depois do botão de "criar novo", se houver) — ações da tela inteira,
+ * ex.: "Cancelar tarefa". Em tela estreita, desce pra baixo do título.
+ *
  * @example
  * <EHeader title="Usuários" with-back-link create-route="users.list.create" button-label="Novo usuário" create-permission="CREATE_USER" />
+ *
+ * @example Com ações
+ * <EHeader title="Resumo da tarefa" with-back-link>
+ *   <template #actions><EButton label="Cancelar tarefa" type="danger" outlined /></template>
+ * </EHeader>
  */
 const props = defineProps({
   /** Título principal. */
@@ -114,16 +122,27 @@ function handleCreate() {
       </div>
     </div>
 
-    <EButton v-if="createRoute && resolvedCreatePermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
+    <div v-if="(createRoute && resolvedCreatePermission) || $slots.actions" class="e-header__actions">
+      <EButton v-if="createRoute && resolvedCreatePermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
+      <slot name="actions" />
+    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .e-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--e-space-4);
+}
+
+.e-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-space-2);
 }
 
 .e-header__main {

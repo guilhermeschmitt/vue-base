@@ -5,6 +5,7 @@ import ETableEmpty from './ETableEmpty.vue';
 import EStatus from './EStatus.vue';
 import EStatusBadge from './EStatusBadge.vue';
 import EKanban from './EKanban.vue';
+import EDescriptionList from './EDescriptionList.vue';
 
 export default {
     ETable,
@@ -14,4 +15,5 @@ export default {
     EStatus,
     EStatusBadge,
     EKanban,
+    EDescriptionList,
 }

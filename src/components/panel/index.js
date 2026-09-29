@@ -7,6 +7,7 @@ import EEmptyState from './EEmptyState.vue';
 import EProgress from './EProgress.vue';
 import ESkeleton from './ESkeleton.vue';
 import EStatCard from './EStatCard.vue';
+import ETabs from './ETabs.vue';
 
 export default {
     EAccordion,
@@ -18,4 +19,5 @@ export default {
     EProgress,
     ESkeleton,
     EStatCard,
+    ETabs,
 }

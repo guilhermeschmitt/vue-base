@@ -1,3 +1,4 @@
+import EButton from '../button/EButton.vue';
 import EHeader from './EHeader.vue';
 
 /** @type { import('@storybook/vue3-vite').Meta<typeof EHeader> } */
@@ -45,4 +46,20 @@ export const SemPermissao = {
     createRoute: 'home',
     createPermission: false,
   },
+};
+
+/** Slot `#actions`: ações da tela inteira à direita (descem pra baixo do título em tela estreita). */
+export const ComAcoes = {
+  render: (args) => ({
+    components: { EHeader, EButton },
+    setup: () => ({ args }),
+    template: `
+      <EHeader v-bind="args">
+        <template #actions>
+          <EButton label="Cancelar tarefa" prepend-icon="cancel" type="danger" outlined />
+        </template>
+      </EHeader>
+    `,
+  }),
+  args: { title: 'Resumo da tarefa', subTitle: 'TST-13, Distribuição de tempo', withBackLink: true },
 };
