@@ -1,0 +1,107 @@
+import { coerceToDate, formatDisplayDate } from './dateDisplayFormat';
+
+// Formatação de datas, horas e durações pra exibição — o lugar único pra isso nas telas (não recriar
+// `formatDate`/`parseDate`/`isoDate` em cada módulo da app). Textos em inglês (mês "Sep", como o resto da
+// UI); `dateDisplayFormat.js` continua sendo o formato digitável do EInputDate e `formatDate.js` o da
+// querystring da API.
+//
+// Toda função aceita o valor cru da API — `LocalDate` ("2026-09-26"), `LocalDateTime` ("2026-09-26T13:17:44")
+// ou `Instant` ("...Z") — ou um `Date`, e devolve "" (ou o `fallback`) sem valor.
+
+// Mês abreviado do en-US ("Sep"); o en-GB escreveria "Sept".
+const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const WEEKDAY_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+
+const pad = (value) => String(value).padStart(2, '0');
+
+/**
+ * Valor da API → `Date` (ou `null`). `LocalDate` vira meia-noite **local** — `new Date("2026-09-26")` seria
+ * meia-noite UTC, o dia anterior no Brasil. `LocalDateTime` (sem fuso) é lido como hora local; `Instant` no
+ * fuso do navegador.
+ */
+export function parseApiDate(value) {
+  if (value == null || value === '') return null;
+  const date = coerceToDate(value) ?? new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Data por tokens (`"dd/mm/yyyy"` por padrão, os mesmos do EInputDate): `"26/09/2026"`. */
+export function dateFormatter(value, dateFormat = 'dd/mm/yyyy') {
+  const date = parseApiDate(value);
+  return date ? formatDisplayDate(date, dateFormat) : '';
+}
+
+/** Hora `HH:mm` no fuso do navegador: `"13:17"`; sem valor (ou inválido), o `fallback`. */
+export function timeFormatter(value, fallback = '-') {
+  const date = parseApiDate(value);
+  return date ? `${pad(date.getHours())}:${pad(date.getMinutes())}` : fallback;
+}
+
+/** `"26 Sep"`, com o ano só quando não é o do `today` (`"13 Oct 2027"`) — pra cards e listas compactas. */
+export function formatShortDate(value, today = new Date()) {
+  const date = parseApiDate(value);
+  if (!date) return '';
+  const dayMonth = `${date.getDate()} ${MONTH.format(date)}`;
+  return date.getFullYear() === today.getFullYear() ? dayMonth : `${dayMonth} ${date.getFullYear()}`;
+}
+
+/** `"26 Sep 2026"`. */
+export function formatLongDate(value) {
+  const date = parseApiDate(value);
+  return date ? `${date.getDate()} ${MONTH.format(date)} ${date.getFullYear()}` : '';
+}
+
+/** `"26 Sep 2026, 13:17"`. */
+export function formatDateTime(value) {
+  const date = parseApiDate(value);
+  return date ? `${formatLongDate(date)}, ${timeFormatter(date)}` : '';
+}
+
+/** `"Monday, September 29"` — o "hoje" por extenso de um cabeçalho. */
+export function formatWeekdayDate(value) {
+  const date = parseApiDate(value);
+  return date ? WEEKDAY_DATE.format(date) : '';
+}
+
+/** `"2026-09-26"` na hora local — atributo `datetime` de `<time>` e `LocalDate` pra API. */
+export function toIsoDate(value) {
+  const date = parseApiDate(value);
+  return date ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` : '';
+}
+
+/** `"2026-09-26T13:17"` na hora local — atributo `datetime` de `<time>`. */
+export function toIsoDateTime(value) {
+  const date = parseApiDate(value);
+  return date ? `${toIsoDate(date)}T${timeFormatter(date)}` : '';
+}
+
+/** Minutos → `"2h 30m"`, `"45m"`, `"2h"`, `"0m"` (tempo previsto, estimativas). */
+export function formatMinutes(minutes) {
+  const total = Math.max(0, Math.round(minutes || 0));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (!hours) return `${rest}m`;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+/** Segundos → `"1h 12m"`; abaixo de uma hora mostra os segundos (`"12m 5s"`); `"0m"` (tempo trabalhado). */
+export function formatSeconds(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+  const rest = total % 60;
+  return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+}
+
+/** Segundos → mostrador `"1:12:05"`, sempre com as horas (a largura não pula enquanto corre). */
+export function formatClock(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  return `${Math.floor(total / 3600)}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
+
+/** Segundos → duração ISO 8601 (`"PT1H12M5S"`), pro `datetime` de um `<time>` que mostra uma duração. */
+export function toIsoDuration(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  return `PT${Math.floor(total / 3600)}H${Math.floor((total % 3600) / 60)}M${total % 60}S`;
+}

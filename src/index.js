@@ -10,8 +10,21 @@ import { FILTER_TYPE, resetFilterForm } from './utils/Filter';
 import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
 import { documentFormatter } from './utils/documentFormatter';
-import { dateFormatter } from './utils/dateFormatter';
-import { timeFormatter } from './utils/timeFormatter';
+import {
+  dateFormatter,
+  timeFormatter,
+  parseApiDate,
+  formatShortDate,
+  formatLongDate,
+  formatDateTime,
+  formatWeekdayDate,
+  toIsoDate,
+  toIsoDateTime,
+  formatMinutes,
+  formatSeconds,
+  formatClock,
+  toIsoDuration,
+} from './utils/dateTimeFormatter';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import './utils/yupExtensions';
 import ApiService from './services/ApiService';
@@ -37,6 +50,17 @@ export {
   documentFormatter,
   dateFormatter,
   timeFormatter,
+  parseApiDate,
+  formatShortDate,
+  formatLongDate,
+  formatDateTime,
+  formatWeekdayDate,
+  toIsoDate,
+  toIsoDateTime,
+  formatMinutes,
+  formatSeconds,
+  formatClock,
+  toIsoDuration,
   isValidCPF,
   isValidCNPJ,
   isValidDocument,

@@ -25,6 +25,9 @@ import EIcon from '../icon/EIcon.vue';
  * `items`: `{ label, icon?, onClick, disabled?, disabledReason?, danger? }[]`
  * — ou `{ divider: true }` pra uma linha separadora.
  *
+ * Com `button-label`, o gatilho vira um botão com texto e seta (ex.: "Actions ▾"), pras ações da tela
+ * inteira no cabeçalho (slot `#actions` do `EHeader`) — sem ele, continua o "..." de linha de tabela.
+ *
  * @example
  * <EActionMenu
  *   :items="[
@@ -33,6 +36,9 @@ import EIcon from '../icon/EIcon.vue';
  *     { label: 'Arquivar', icon: 'archive', onClick: () => archive(item) },
  *   ]"
  * />
+ *
+ * @example Botão com texto (ações da página)
+ * <EActionMenu button-label="Actions" :items="[{ label: 'Cancel task', icon: 'cancel', danger: true, onClick: cancel }]" />
  */
 const props = defineProps({
   /** Itens do menu — ver formato no topo. */
@@ -59,6 +65,19 @@ const props = defineProps({
     default: 'more_horiz',
   },
 
+  /**
+   * Texto do botão: vira um botão contornado com texto e seta (em vez do "..."), pro cabeçalho da página.
+   * Vazio = o botão de ícone de sempre.
+   */
+  buttonLabel: {
+    type: String,
+    default: '',
+  },
+  /** Com `buttonLabel`: ícone (Material Symbols) antes do texto. */
+  buttonIcon: {
+    type: String,
+    default: '',
+  },
   /** Desabilita o botão (o menu não abre). */
   disabled: {
     type: Boolean,
@@ -189,6 +208,20 @@ onBeforeUnmount(() => closeMenu());
 <template>
   <span v-if="hasActions" ref="trigger" class="e-action-menu" @keydown="onTriggerKeydown">
     <EButton
+      v-if="buttonLabel"
+      :label="buttonLabel"
+      :prepend-icon="buttonIcon"
+      :suffix-icon="open ? 'expand_less' : 'expand_more'"
+      type="primary"
+      outlined
+      :disabled="disabled"
+      aria-haspopup="menu"
+      :aria-expanded="open"
+      :aria-controls="open ? menuId : undefined"
+      @click="toggleMenu"
+    />
+    <EButton
+      v-else
       :icon="icon"
       :label="label"
       :title="label"

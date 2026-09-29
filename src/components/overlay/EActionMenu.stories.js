@@ -20,6 +20,8 @@ export default {
     label: { control: 'text' },
     icon: { control: 'text' },
     disabled: { control: 'boolean' },
+    buttonLabel: { control: 'text' },
+    buttonIcon: { control: 'text' },
   },
   args: {
     items: ITEMS,
@@ -44,6 +46,11 @@ export const Playground = {};
 /** Sem título — só os itens. */
 export const SemTitulo = {
   args: { title: '' },
+};
+
+/** Com `button-label`: botão com texto e seta, pras ações da página (ex.: no `#actions` do `EHeader`). */
+export const ComTexto = {
+  args: { buttonLabel: 'Ações', buttonIcon: 'bolt', title: '' },
 };
 
 /** Perto da borda de baixo da janela, o menu abre pra cima. */
