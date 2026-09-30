@@ -60,3 +60,18 @@ export const WithError = {
 export const Disabled = {
   args: { disabled: true },
 };
+
+/** Sem `label` próprio: o grupo é nomeado por um elemento de fora (`labelledby`), ex. a pergunta ao lado. */
+export const NomeadoPorFora = {
+  args: { id: 'epi', label: '', labelledby: 'pergunta-epi', modelValue: null, options: [{ label: 'Sim', value: true }, { label: 'Não', value: false }] },
+  render: (args) => ({
+    components: { ERadioButtonGroup },
+    setup: () => ({ args }),
+    template: `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 480px;">
+        <p id="pergunta-epi" style="margin: 0;">O EPI foi utilizado?</p>
+        <ERadioButtonGroup v-bind="args" :model-value="args.modelValue" @update:modelValue="args.modelValue = $event" />
+      </div>
+    `,
+  }),
+};

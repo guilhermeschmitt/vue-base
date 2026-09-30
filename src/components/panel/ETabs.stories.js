@@ -43,6 +43,18 @@ export const Simples = {
   args: { tabs: TABS.map(({ key, label }) => ({ key, label })) },
 };
 
+/** Contador como texto ("2/5") e com tom de atenção (`countTone`). */
+export const ContadorComTom = {
+  args: {
+    tabs: [
+      { key: 'comments', label: 'Comentários', icon: 'chat', count: 3 },
+      { key: 'attachments', label: 'Checklist', icon: 'checklist', count: '2/5', countTone: 'warning' },
+      { key: 'history', label: 'Histórico', icon: 'history' },
+      { key: 'errors', label: 'Erros', icon: 'report', count: 1, countTone: 'danger' },
+    ],
+  },
+};
+
 /** Muitas abas numa largura pequena: a lista rola na horizontal. */
 export const Estreito = {
   render: (args) => ({

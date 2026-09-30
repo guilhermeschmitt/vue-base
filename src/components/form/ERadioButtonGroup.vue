@@ -35,6 +35,15 @@ const props = defineProps({
     default: '',
   },
 
+  /**
+   * Id de um elemento de fora que nomeia o grupo (`aria-labelledby`) — pra quando o título não é o `label`
+   * daqui (ex.: a pergunta fica num parágrafo ao lado das opções). Sem ele, o nome é o próprio `label`.
+   */
+  labelledby: {
+    type: String,
+    default: undefined,
+  },
+
   /** Marca o grupo como obrigatório: exibe um "*" vermelho ao lado do título. */
   required: {
     type: Boolean,
@@ -88,6 +97,7 @@ const model = defineModel();
 
 const generatedId = useId();
 const groupName = computed(() => props.id || generatedId);
+const labelId = computed(() => `${groupName.value}-label`);
 
 function getOptionLabel(option) {
   return props.optionLabel === null ? option : option?.[props.optionLabel];
@@ -114,7 +124,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
 
 <template>
   <div class="e-radio-group">
-    <div v-if="label" class="e-radio-group__label">
+    <div v-if="label" :id="labelId" class="e-radio-group__label">
       {{ label }}<span v-if="required" class="e-radio-group__required" aria-hidden="true">*</span>
     </div>
 
@@ -122,6 +132,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
       class="e-radio-group__options"
       :class="{ 'e-radio-group__options--vertical': !horizontal }"
       role="radiogroup"
+      :aria-labelledby="labelledby || (label ? labelId : undefined)"
       :aria-describedby="messageId"
     >
       <label

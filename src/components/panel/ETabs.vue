@@ -11,8 +11,10 @@ import EIcon from '../icon/EIcon.vue';
  * `v-model` é o `key` da aba ativa — sem valor (ou com um `key` que não existe/está desabilitado), fica a
  * primeira habilitada. Pra lembrar a aba na URL, quem usa liga o `v-model` numa query da rota.
  *
- * Cada aba: `{ key, label, icon?, count?, disabled? }` — `count` aparece numa pílula ao lado do rótulo
- * (e é lido junto pelo leitor de tela).
+ * Cada aba: `{ key, label, icon?, count?, countTone?, disabled? }` — `count` (número ou texto curto, ex.
+ * `"2/5"`) aparece numa pílula ao lado do rótulo (e é lido junto pelo leitor de tela); `countTone`
+ * (`warning`/`danger`/`success`) pinta a pílula quando o número pede atenção — a cor é só reforço, o
+ * conteúdo da aba precisa dizer o porquê.
  *
  * @example
  * <ETabs v-model="tab" label="Detalhes da tarefa" :tabs="[{ key: 'comments', label: 'Comentários', count: 3 }, { key: 'history', label: 'Histórico' }]">
@@ -21,7 +23,7 @@ import EIcon from '../icon/EIcon.vue';
  * </ETabs>
  */
 const props = defineProps({
-  /** Abas: `{ key: string, label: string, icon?: string, count?: number, disabled?: boolean }`. */
+  /** Abas: `{ key: string, label: string, icon?: string, count?: number|string, countTone?: 'warning'|'danger'|'success', disabled?: boolean }`. */
   tabs: {
     type: Array,
     default: () => [],
@@ -35,6 +37,8 @@ const props = defineProps({
 });
 
 const model = defineModel({ type: String, default: null });
+
+const COUNT_TONES = ['warning', 'danger', 'success'];
 
 const baseId = useId();
 const tabRefs = ref({});
@@ -99,7 +103,13 @@ async function onKeydown(event) {
       >
         <EIcon v-if="tab.icon" :icon="tab.icon" size="small" aria-hidden="true" />
         <span>{{ tab.label }}</span>
-        <span v-if="tab.count !== undefined && tab.count !== null" class="e-tabs__count">{{ tab.count }}</span>
+        <span
+          v-if="tab.count !== undefined && tab.count !== null"
+          class="e-tabs__count"
+          :class="COUNT_TONES.includes(tab.countTone) && `e-tabs__count--${tab.countTone}`"
+        >
+          {{ tab.count }}
+        </span>
       </button>
     </div>
 
@@ -190,6 +200,15 @@ async function onKeydown(event) {
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--e-color-text-secondary);
+
+  // Fundo no tom e texto na cor normal: legível nos dois temas.
+  @each $tone in warning, danger, success {
+    &--#{$tone} {
+      background: var(--e-color-#{$tone}-subtle);
+      box-shadow: inset 0 0 0 1px var(--e-color-#{$tone});
+      color: var(--e-color-text);
+    }
+  }
 }
 
 .e-tabs__panel {
