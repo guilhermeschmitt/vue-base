@@ -6,6 +6,7 @@ import EStatus from './EStatus.vue';
 import EStatusBadge from './EStatusBadge.vue';
 import EKanban from './EKanban.vue';
 import EDescriptionList from './EDescriptionList.vue';
+import ETimeline from './ETimeline.vue';
 
 export default {
     ETable,
@@ -16,4 +17,5 @@ export default {
     EStatusBadge,
     EKanban,
     EDescriptionList,
+    ETimeline,
 }

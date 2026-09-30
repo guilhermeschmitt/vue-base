@@ -11,6 +11,12 @@ import { coerceToDate, formatDisplayDate } from './dateDisplayFormat';
 // Mês abreviado do en-US ("Sep"); o en-GB escreveria "Sept".
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const WEEKDAY_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+const WEEKDAY_DATE_YEAR = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 
 const pad = (value) => String(value).padStart(2, '0');
 
@@ -63,6 +69,23 @@ export function formatWeekdayDate(value) {
   return date ? WEEKDAY_DATE.format(date) : '';
 }
 
+/**
+ * Cabeçalho de dia de uma lista cronológica: `"Today"`, `"Yesterday"`, senão `"Monday, September 28"` (com o ano
+ * quando não é o do `today`: `"Friday, December 31, 2027"`).
+ */
+export function formatRelativeDay(value, today = new Date()) {
+  const date = parseApiDate(value);
+  if (!date) return '';
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const diff = Math.round((base - day) / 86_400_000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return date.getFullYear() === today.getFullYear()
+    ? WEEKDAY_DATE.format(date)
+    : WEEKDAY_DATE_YEAR.format(date);
+}
+
 /** `"2026-09-26"` na hora local — atributo `datetime` de `<time>` e `LocalDate` pra API. */
 export function toIsoDate(value) {
   const date = parseApiDate(value);
@@ -84,13 +107,14 @@ export function formatMinutes(minutes) {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
-/** Segundos → `"1h 12m"`; abaixo de uma hora mostra os segundos (`"12m 5s"`); `"0m"` (tempo trabalhado). */
+/** Segundos → `"1h 12m"`; abaixo de uma hora mostra os segundos (`"12m 5s"`), abaixo de um minuto só eles (`"5s"`); zero = `"0m"`. */
 export function formatSeconds(seconds) {
   const total = Math.max(0, Math.floor(seconds || 0));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
   const rest = total % 60;
+  if (!minutes) return rest ? `${rest}s` : '0m';
   return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
 }
 
