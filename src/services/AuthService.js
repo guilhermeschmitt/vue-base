@@ -117,13 +117,19 @@ export default class AuthService extends ApiService {
    * (via `_storeTokens`) e na restauração de uma sessão existente do
    * `localStorage` num F5 (ver `constructor`). Só mexe em `user` quando há
    * token de verdade — sem sessão, não inventa um objeto `user` do nada.
+   *
+   * Também leva a claim `products` (opcional, `[{ id, code, name, path, logo }]`:
+   * os produtos que o usuário acessa) pra `appInfo.user.products` — `[]` quando
+   * o token não traz. Como vem do token, muda junto com ele (login/refresh).
    */
   _syncRoleFromAccessToken() {
     if (!this._accessToken) return;
 
-    const role = decodeJwtPayload(this._accessToken)?.role ?? null;
+    const payload = decodeJwtPayload(this._accessToken);
+    const role = payload?.role ?? null;
+    const products = Array.isArray(payload?.products) ? payload.products : [];
     const { appInfo, setAppInfo } = useAppInfo();
-    setAppInfo({ user: { ...(appInfo.user || {}), role } });
+    setAppInfo({ user: { ...(appInfo.user || {}), role, products } });
   }
 
   _clearTokens() {

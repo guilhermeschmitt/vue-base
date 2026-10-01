@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import EIcon from '../icon/EIcon.vue';
 import ETooltip from '../overlay/ETooltip.vue';
 
@@ -31,6 +32,9 @@ const NoTooltip = (_props, { slots }) => slots.default?.({});
  *
  * @example Botão somente ícone (com rótulo acessível)
  * <EButton icon="close" label="Fechar" rounded />
+ *
+ * @example Link com cara de botão (navega pelo router; vira `<a>`)
+ * <EButton label="Open" suffix-icon="arrow_forward" :to="{ name: 'flow.tasks.board' }" />
  *
  * @example Estado de carregamento
  * <EButton label="Enviar" loading-label="Enviando..." :loading="isSubmitting" />
@@ -165,12 +169,23 @@ const props = defineProps({
     default: 'top',
     validator: (value) => ['top', 'right', 'bottom', 'left'].includes(value),
   },
+
+  /**
+   * Destino de navegação (o mesmo `to` do `RouterLink`: path ou `{ name, params, query }`). Com ele o botão vira
+   * um link de verdade (`<a>` do `RouterLink` — abre em nova aba, leitor de tela anuncia "link"), com o mesmo
+   * visual. Desabilitado ou carregando, volta a ser `<button disabled>` (link não tem estado desabilitado).
+   */
+  to: {
+    type: [String, Object],
+    default: null,
+  },
 });
 
 /** Emitido ao clicar no botão. Não é emitido quando `disabled` ou `loading` são `true`. */
 const emit = defineEmits(['click']);
 
 const isIconOnly = computed(() => !props.loading && !!props.icon);
+const isLink = computed(() => !!props.to && !props.disabled && !props.loading);
 
 function handleClick(event) {
   if (props.disabled || props.loading) return;
@@ -184,10 +199,12 @@ function handleClick(event) {
     v-bind="tooltip ? { text: tooltip, placement: tooltipPlacement, class: 'e-button__tooltip' } : {}"
   >
   <template #default="{ describedBy }">
-  <button
+  <component
+    :is="isLink ? RouterLink : 'button'"
     v-bind="$attrs"
+    :to="isLink ? to : undefined"
     :aria-describedby="describedBy || $attrs['aria-describedby']"
-    :type="nativeType"
+    :type="isLink ? undefined : nativeType"
     class="e-button"
     :class="[
       `e-button--type-${type}`,
@@ -201,7 +218,7 @@ function handleClick(event) {
         'e-button--icon-only': isIconOnly,
       },
     ]"
-    :disabled="disabled || loading"
+    :disabled="isLink ? undefined : disabled || loading"
     :aria-label="isIconOnly && label ? label : undefined"
     :aria-busy="loading || undefined"
     @click="handleClick"
@@ -222,7 +239,7 @@ function handleClick(event) {
         <EIcon v-if="suffixIcon" :icon="suffixIcon" :size="size" class="e-button__icon" />
       </template>
     </slot>
-  </button>
+  </component>
   </template>
   </component>
 </template>
@@ -252,6 +269,7 @@ function handleClick(event) {
   border-radius: var(--e-radius-md);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none; // com `to` o elemento é um <a>
   transition:
     background var(--e-transition-fast),
     color var(--e-transition-fast),

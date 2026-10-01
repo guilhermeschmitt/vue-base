@@ -159,3 +159,20 @@ export const WithTooltip = {
     `,
   }),
 };
+
+/**
+ * `to` — navega pelo router e vira um `<a>` (RouterLink) com o visual do botão: Ctrl+clique abre em nova aba e o
+ * leitor de tela anuncia "link". Desabilitado volta a ser `<button disabled>`.
+ */
+export const AsLink = {
+  render: () => ({
+    components: { EButton },
+    template: `
+      <div style="display: flex; gap: 8px; padding: 24px">
+        <EButton label="Open" suffix-icon="arrow_forward" to="/" />
+        <EButton label="Outlined link" outlined to="/" />
+        <EButton label="Disabled link" to="/" disabled />
+      </div>
+    `,
+  }),
+};
