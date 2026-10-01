@@ -39,6 +39,21 @@ import { formatFileSize } from '../../utils/fileHelper';
  * @example Básico, sem crop
  * <EUploadImage v-model="foto" label="Foto do produto" />
  *
+ * Com `removable-preview`, o botão de remover também aparece pra imagem já salva (`preview`, sem arquivo novo
+ * escolhido) e emite `remove-preview` — quem usa confirma e apaga na API (o componente não apaga nada sozinho)
+ * e depois limpa o `preview`. Com um arquivo novo escolhido, o mesmo botão primeiro descarta a escolha (volta pro
+ * `preview`).
+ *
+ * Com `hide-details` o cartão é só a miniatura (sem nome/tamanho): vazio, mostra o ícone e o `placeholder` dentro
+ * dela; com imagem, só a imagem. Útil sem `label`, num espaço quadrado medido pela tela (o cartão ocupa a largura
+ * do componente e fica quadrado).
+ *
+ * @example Só a miniatura, com placeholder no lugar do label
+ * <EUploadImage v-model="logo" placeholder="Logo" orientation="vertical" hide-details style="width: 8rem" />
+ *
+ * @example Imagem salva removível (a app confirma e apaga)
+ * <EUploadImage v-model="logo" label="Logo" :preview="logoUrl" removable-preview @remove-preview="confirmRemove" />
+ *
  * @example Com crop quadrado (avatar) e imagem já salva
  * <EUploadImage v-model="avatar" label="Foto de perfil" crop :crop-aspect-ratio="1" :preview="avatarUrlSalva" />
  */
@@ -130,12 +145,36 @@ const props = defineProps({
     default: 1,
   },
 
+  /** Texto do cartão vazio (no lugar de "Nenhuma imagem selecionada"); com `hide-details`, aparece dentro da miniatura. Sem `label`, também nomeia o botão de escolher pra leitor de tela. */
+  placeholder: {
+    type: String,
+    default: '',
+  },
+
+  /** Cartão só com a miniatura, sem o nome/tamanho do arquivo — o `placeholder` (vazio) vai pra dentro dela. */
+  hideDetails: {
+    type: Boolean,
+    default: false,
+  },
+
+  /**
+   * Mostra o botão de remover também pra imagem já salva (`preview`, sem arquivo novo escolhido), emitindo
+   * `remove-preview` em vez de limpar sozinho — a app confirma, apaga na API e limpa o `preview`.
+   */
+  removablePreview: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Estado de carregamento externo (ex.: enquanto a app hospedeira envia o arquivo pra API) — mostra um spinner por cima da miniatura. O componente não sabe fazer upload sozinho. */
   loading: {
     type: Boolean,
     default: false,
   },
 });
+
+/** `remove-preview` — pediram pra remover a imagem já salva (`preview`), só com `removable-preview`. */
+const emit = defineEmits(['remove-preview']);
 
 const model = defineModel({
   type: File,
@@ -173,7 +212,13 @@ const computedHint = computed(() => (props.maxSize ? `Até ${formatFileSize(prop
 const title = computed(() => {
   if (model.value) return model.value.name;
   if (props.preview) return 'Imagem atual';
-  return 'Nenhuma imagem selecionada';
+  return props.placeholder || 'Nenhuma imagem selecionada';
+});
+
+// Nome do botão que abre o seletor: sem label visível, diz o quê (o `placeholder`).
+const triggerLabel = computed(() => {
+  const name = props.label || props.placeholder;
+  return name ? `${name}: escolher imagem` : 'Escolher imagem';
 });
 
 const description = computed(() => {
@@ -256,6 +301,14 @@ function triggerPick() {
 function onNativeChange(event) {
   handleFiles(event.target.files);
 }
+
+// Remover: com arquivo novo, descarta a escolha (volta pro `preview`); sem ele, pede pra apagar a imagem salva.
+function removeImage() {
+  if (model.value) clearSelection();
+  else if (props.removablePreview && props.preview) emit('remove-preview');
+}
+
+const canRemove = computed(() => !!model.value || (props.removablePreview && !!props.preview));
 
 function clearSelection() {
   if (isDisabled.value) return;
@@ -353,6 +406,7 @@ onBeforeUnmount(() => {
           'e-upload-image__card--idle': !hasImage,
           'e-upload-image__card--disabled': isDisabled,
           'e-upload-image__card--error': !!(error || internalError),
+          'e-upload-image__card--bare': hideDetails,
         },
       ]"
     >
@@ -360,21 +414,24 @@ onBeforeUnmount(() => {
         type="button"
         class="e-upload-image__trigger"
         :disabled="isDisabled"
-        aria-label="Escolher imagem"
+        :aria-label="triggerLabel"
         :aria-describedby="id && (error || internalError || help) ? `${id}-message` : undefined"
         @click="triggerPick"
       />
 
       <div class="e-upload-image__media">
         <img v-if="hasImage" :src="previewSrc" class="e-upload-image__img" alt="Pré-visualização da imagem selecionada" />
-        <EIcon v-else icon="image" size="large" class="e-upload-image__icon" />
+        <template v-else>
+          <EIcon icon="image" size="large" class="e-upload-image__icon" />
+          <span v-if="hideDetails && placeholder" class="e-upload-image__placeholder">{{ placeholder }}</span>
+        </template>
 
         <div v-if="loading" class="e-upload-image__loading">
           <EIcon icon="progress_activity" class="e-upload-image__spinner" />
         </div>
       </div>
 
-      <div class="e-upload-image__content">
+      <div v-if="!hideDetails" class="e-upload-image__content">
         <span class="e-upload-image__title">{{ title }}</span>
         <span v-if="description" class="e-upload-image__description">{{ description }}</span>
       </div>
@@ -390,11 +447,11 @@ onBeforeUnmount(() => {
           <EIcon icon="crop" size="small" />
         </button>
         <button
-          v-if="model"
+          v-if="canRemove"
           type="button"
           class="e-upload-image__action"
           aria-label="Remover imagem"
-          @click.stop="clearSelection"
+          @click.stop="removeImage"
         >
           <EIcon icon="close" size="small" />
         </button>
@@ -528,6 +585,22 @@ onBeforeUnmount(() => {
     width: 100%;
     height: auto;
   }
+
+  // Só a miniatura: sem o vão do texto; o placeholder (vazio) empilha embaixo do ícone.
+  &--bare {
+    gap: 0;
+
+    .e-upload-image__media {
+      flex-direction: column;
+      gap: var(--e-space-1);
+    }
+  }
+}
+
+.e-upload-image__placeholder {
+  font-size: var(--e-font-size-sm);
+  font-weight: var(--e-font-weight-medium);
+  color: var(--e-color-text-secondary);
 }
 
 .e-upload-image__trigger {

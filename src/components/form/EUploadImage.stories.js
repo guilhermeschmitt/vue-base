@@ -19,6 +19,9 @@ export default {
     crop: { control: 'boolean' },
     cropAspectRatio: { control: 'number' },
     loading: { control: 'boolean' },
+    removablePreview: { control: 'boolean' },
+    placeholder: { control: 'text' },
+    hideDetails: { control: 'boolean' },
   },
   args: {
     label: 'Imagem',
@@ -34,6 +37,9 @@ export default {
     crop: false,
     cropAspectRatio: 1,
     loading: false,
+    removablePreview: false,
+    placeholder: '',
+    hideDetails: false,
   },
 };
 
@@ -93,6 +99,41 @@ export const Tamanhos = {
 };
 
 /** `loading` externo (o componente não sabe fazer upload sozinho) — mostra um spinner por cima da miniatura. */
+/**
+ * `removable-preview` — o X aparece também pra imagem já salva e emite `remove-preview` (aqui só limpa o
+ * `preview`; numa tela de verdade, a app confirma e apaga na API antes).
+ */
+export const PreviewRemovivel = {
+  render: (args) => ({
+    components: { EUploadImage },
+    setup: () => ({ args }),
+    template: `
+      <EUploadImage
+        v-bind="args"
+        style="max-width: 360px"
+        @update:modelValue="args.modelValue = $event"
+        @remove-preview="args.preview = ''"
+      />
+    `,
+  }),
+  args: { preview: 'https://i.pravatar.cc/300', removablePreview: true },
+};
+
+/** `hide-details` + `placeholder` — só a miniatura, sem label: vazio mostra "Logo" dentro dela; com imagem, só a imagem. */
+export const SoMiniatura = {
+  render: (args) => ({
+    components: { EUploadImage },
+    setup: () => ({ args }),
+    template: `
+      <div style="display: flex; gap: 16px">
+        <EUploadImage v-bind="args" style="width: 8rem" @update:modelValue="args.modelValue = $event" />
+        <EUploadImage v-bind="args" preview="https://i.pravatar.cc/300" style="width: 8rem" />
+      </div>
+    `,
+  }),
+  args: { label: '', placeholder: 'Logo', orientation: 'vertical', hideDetails: true },
+};
+
 export const Loading = {
   args: {
     preview: 'https://i.pravatar.cc/300',
