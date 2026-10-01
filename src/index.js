@@ -28,6 +28,7 @@ import {
 } from './utils/dateTimeFormatter';
 import { formatFileSize, saveFile } from './utils/fileHelper';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
+import { HEX_COLOR, normalizeHexColor, contrastTextColor } from './utils/color';
 import './utils/yupExtensions';
 import ApiService from './services/ApiService';
 import CrudService from './services/CrudService';
@@ -69,6 +70,9 @@ export {
   isValidCPF,
   isValidCNPJ,
   isValidDocument,
+  HEX_COLOR,
+  normalizeHexColor,
+  contrastTextColor,
   ApiService,
   CrudService,
   AuthService,

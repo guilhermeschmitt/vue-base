@@ -13,6 +13,7 @@
 import * as yup from "yup";
 import { isValidDocument } from "./documentValidator";
 import { isStrongPassword } from "./passwordRules";
+import { HEX_COLOR } from "./color";
 
 yup.addMethod(yup.string, "document", function document(message = "CPF ou CNPJ inválido.") {
   return this.test("document", message, (value) => {
@@ -34,6 +35,14 @@ yup.addMethod(
     });
   }
 );
+
+// Cor `#RRGGBB`, o formato que o `EInputColor` grava (`HEX_COLOR` em `color.js`).
+yup.addMethod(yup.string, "hexColor", function hexColor(message = "Cor inválida — use o formato #RRGGBB.") {
+  return this.test("hexColor", message, (value) => {
+    if (!value) return true; // deixa o .required() cuidar de campo vazio
+    return HEX_COLOR.test(value);
+  });
+});
 
 // Registrado em `yup.Schema` (a base de verdade de todos os tipos), não em
 // `yup.mixed` — no yup, `StringSchema`/`NumberSchema`/`BooleanSchema`/...

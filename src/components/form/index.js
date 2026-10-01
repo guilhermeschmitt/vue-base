@@ -7,6 +7,7 @@ import EInputNumber from './EInputNumber.vue';
 import EInputDate from './EInputDate.vue';
 import EInputMask from './EInputMask.vue';
 import EInputDocument from './EInputDocument.vue';
+import EInputColor from './EInputColor.vue';
 import ESelect from './ESelect.vue';
 import EBooleanSelect from './EBooleanSelect.vue';
 import EAutoComplete from './EAutoComplete.vue';
@@ -29,6 +30,7 @@ export default {
     EInputDate,
     EInputMask,
     EInputDocument,
+    EInputColor,
     ESelect,
     EBooleanSelect,
     EAutoComplete,
