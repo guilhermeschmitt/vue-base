@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import EInputWrapper from './EInputWrapper.vue';
 import EIcon from '../icon/EIcon.vue';
+import EPasswordStrength from './internal/EPasswordStrength.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
 
 defineOptions({ inheritAttrs: false });
@@ -13,11 +14,14 @@ defineOptions({ inheritAttrs: false });
  * model independente (`v-model:show`) — se você não passar `v-model:show`,
  * o componente controla isso sozinho a partir do clique no ícone de olho.
  *
- * Dois jeitos de mostrar requisito/força de senha, o componente não calcula
- * nada disso sozinho, só cede o espaço:
+ * Força da senha pronta: `strength` mostra no popover o card da lib (rótulo,
+ * barra e as regras do `yup.string().password()`, de `utils/passwordRules.js`).
+ * Pra algo próprio, dois slots livres — aí o componente não calcula nada, só
+ * cede o espaço:
  * - `#extra` — conteúdo livre **fixo**, sempre visível, embutido no fluxo
  *   normal logo abaixo do campo (empurra o que vem depois pra baixo).
- * - `#popover` — conteúdo livre num **popover flutuante**, posicionado por
+ * - `#popover` — conteúdo livre num **popover flutuante** (tem prioridade
+ *   sobre o card do `strength`), posicionado por
  *   cima do que vem depois (não empurra layout). Abre sozinho ao focar o
  *   campo (ou o botão de olho) e fecha ao sair de todo o componente (clique
  *   fora ou Tab pra outro campo) — não precisa controlar isso de fora.
@@ -28,6 +32,9 @@ defineOptions({ inheritAttrs: false });
  *     <PasswordRequirements :value="form.password" />
  *   </template>
  * </EInputPassword>
+ *
+ * @example Força da senha da lib (popover)
+ * <EInputPassword id="password" label="Senha" strength v-model="form.password" :error="errors?.password" />
  *
  * @example Popover flutuante (abre no foco, fecha ao sair)
  * <EInputPassword id="password" label="Senha" required v-model="form.password" :error="errors?.password">
@@ -77,6 +84,15 @@ const props = defineProps({
   showToggle: {
     type: Boolean,
     default: true,
+  },
+
+  /**
+   * Mostra no popover (ao focar) a força da senha: as regras do `yup.string().password()`, cada uma marcada.
+   * Um slot `#popover` substitui o card.
+   */
+  strength: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -150,9 +166,11 @@ function handleFocusOut(event) {
       </template>
     </EInputWrapper>
 
-    <div v-if="$slots.popover && popoverOpen" class="e-input-password__popover">
+    <div v-if="($slots.popover || strength) && popoverOpen" class="e-input-password__popover">
       <span class="e-input-password__popover-arrow" />
-      <slot name="popover" />
+      <slot name="popover">
+        <EPasswordStrength :value="model" />
+      </slot>
     </div>
 
     <div v-if="$slots.extra" class="e-input-password__extra">

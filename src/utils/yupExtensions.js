@@ -12,6 +12,7 @@
 // caso mais comum (só precisa condicionar se o campo é obrigatório ou não).
 import * as yup from "yup";
 import { isValidDocument } from "./documentValidator";
+import { isStrongPassword } from "./passwordRules";
 
 yup.addMethod(yup.string, "document", function document(message = "CPF ou CNPJ inválido.") {
   return this.test("document", message, (value) => {
@@ -20,14 +21,7 @@ yup.addMethod(yup.string, "document", function document(message = "CPF ou CNPJ i
   });
 });
 
-const PASSWORD_RULES = {
-  minLength: 8,
-  lowercase: /[a-z]/,
-  uppercase: /[A-Z]/,
-  number: /[0-9]/,
-  special: /[^A-Za-z0-9]/,
-};
-
+// Regras em `passwordRules.js`, compartilhadas com o indicador de força do `EInputPassword` (`strength`).
 yup.addMethod(
   yup.string,
   "password",
@@ -36,13 +30,7 @@ yup.addMethod(
   ) {
     return this.test("password", message, (value) => {
       if (!value) return true; // deixa o .required() cuidar de campo vazio
-      return (
-        value.length >= PASSWORD_RULES.minLength &&
-        PASSWORD_RULES.uppercase.test(value) &&
-        PASSWORD_RULES.lowercase.test(value) &&
-        PASSWORD_RULES.number.test(value) &&
-        PASSWORD_RULES.special.test(value)
-      );
+      return isStrongPassword(value);
     });
   }
 );

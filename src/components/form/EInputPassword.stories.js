@@ -15,6 +15,7 @@ export default {
     help: { control: 'text' },
     disabled: { control: 'boolean' },
     showToggle: { control: 'boolean' },
+    strength: { control: 'boolean' },
     modelValue: { control: 'text' },
     show: { control: 'boolean' },
   },
@@ -26,6 +27,7 @@ export default {
     help: '',
     disabled: false,
     showToggle: true,
+    strength: false,
     modelValue: '',
     show: false,
   },
@@ -143,6 +145,14 @@ export const WithPopoverSlot = {
     `,
   }),
   args: { modelValue: 'ab12' },
+};
+
+/**
+ * `strength` — o card de força pronto da lib no popover (abre ao focar): as mesmas regras do
+ * `yup.string().password()` (`utils/passwordRules.js`), então o que aparece é o que a validação exige.
+ */
+export const WithStrength = {
+  args: { strength: true, label: 'Password', modelValue: 'abc12' },
 };
 
 export const WithoutToggle = {
