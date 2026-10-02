@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import EModalContainer from '../overlay/EModalContainer.vue';
 import EToast from '../overlay/EToast.vue';
 import ELayoutAuthenticated from './ELayoutAuthenticated.vue';
+import ELayoutBlank from './ELayoutBlank.vue';
 import ELayoutPublic from './ELayoutPublic.vue';
 
 /**
@@ -30,13 +31,19 @@ import ELayoutPublic from './ELayoutPublic.vue';
  * <ELayout @logout="onLogout" />
  */
 const route = useRoute();
-const isPublic = computed(() => !!route.meta?.public);
+
+// `meta.layout: 'blank'` (rota autenticada sem menu, tela inteira — totem, painel) vem antes do padrão.
+const layout = computed(() => {
+  if (route.meta?.public) return ELayoutPublic;
+  if (route.meta?.layout === 'blank') return ELayoutBlank;
+  return ELayoutAuthenticated;
+});
 
 defineEmits(['logout']);
 </script>
 
 <template>
-  <component :is="isPublic ? ELayoutPublic : ELayoutAuthenticated" @logout="$emit('logout')">
+  <component :is="layout" @logout="$emit('logout')">
     <RouterView />
   </component>
   <EModalContainer />
