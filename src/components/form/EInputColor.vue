@@ -83,6 +83,11 @@ function onTextBlur() {
   if (color.value) text.value = color.value;
 }
 
+// Sem valor, o seletor abre num cinza médio, não no preto: na caixa de cor do Windows, arrastar no quadro muda só
+// matiz/saturação, e com luminosidade 0 tudo continua preto — o OK devolvia a mesma cor e nenhum evento disparava.
+const PICKER_EMPTY_COLOR = '#808080';
+const pickerValue = computed(() => (color.value ? color.value.toLowerCase() : PICKER_EMPTY_COLOR));
+
 // O seletor nativo devolve sempre "#rrggbb". Ouvido no `input` (seletor que muda ao vivo) e no `change`: a caixa de
 // cor do Windows (com OK/Cancelar) pode avisar a escolha só pelo `change`, ao confirmar.
 function onPick(event) {
@@ -125,7 +130,7 @@ const pickerStyle = {
       <span class="e-input-color__swatch" :style="swatchStyle">
         <input
           type="color"
-          :value="color ? color.toLowerCase() : '#000000'"
+          :value="pickerValue"
           :disabled="isDisabled"
           :aria-label="pickerLabel"
           :style="pickerStyle"
