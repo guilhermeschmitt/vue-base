@@ -337,6 +337,12 @@ const props = defineProps({
     default: false,
   },
 
+  /** Tira o padding do `ECard` da tabela — com `card-transparent`, pra tabela dentro de outro card alinhar com o título dele. */
+  cardFlush: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Esconde o `ECard` da tabela inteiro quando não há registros e não está carregando. */
   hideTable: {
     type: Boolean,
@@ -829,7 +835,7 @@ defineExpose({
       <component :is="filterComponent" ref="filterComponentRef" />
     </EFilter>
 
-    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent" hide-footer-divider>
+    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent" :flush="cardFlush" hide-footer-divider>
       <ESubHeader v-if="renderResultTextHeader" :title="resultText">
         <template v-if="!loading && getRecords.length > 0" #actions>
           <ELegenda :legenda="legenda" />

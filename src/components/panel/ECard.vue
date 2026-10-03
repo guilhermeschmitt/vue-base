@@ -42,6 +42,12 @@ defineProps({
     default: false,
   },
 
+  /** Corpo sem padding — pro conteúdo encostar nas bordas (ex.: uma tabela dentro de outro card, com `transparent`). */
+  flush: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Esconde o `EDivider` que separa o corpo do rodapé (slot `footer`). */
   hideFooterDivider: {
     type: Boolean,
@@ -64,7 +70,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="e-card" :class="{ 'e-card--transparent': transparent }">
+  <div class="e-card" :class="{ 'e-card--transparent': transparent, 'e-card--flush': flush }">
     <template v-if="loading">
       <div class="e-card__body">
         <slot name="skeleton">
@@ -115,6 +121,10 @@ defineProps({
   flex-direction: column;
   gap: var(--e-space-4);
   padding: var(--e-space-6);
+}
+
+.e-card--flush > .e-card__body {
+  padding: 0;
 }
 
 .e-card__footer {

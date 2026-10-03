@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import EIcon from '../icon/EIcon.vue';
 import ESkeleton from './ESkeleton.vue';
+import EStatDelta from './internal/EStatDelta.vue';
 
 /**
  * EStatCard — card de indicador (KPI): um número em destaque com o rótulo
@@ -93,21 +94,6 @@ const props = defineProps({
 
 const displayValue = computed(() => (props.value === null || props.value === undefined ? '—' : props.value));
 
-// Arredondada a uma casa; abaixo disso conta como "sem mudança".
-const deltaRounded = computed(() =>
-  props.delta === null || props.delta === undefined ? null : Math.round(props.delta * 10) / 10,
-);
-const deltaDirection = computed(() => (!deltaRounded.value ? 'flat' : deltaRounded.value > 0 ? 'up' : 'down'));
-const deltaTone = computed(() => {
-  if (props.deltaGood === 'none' || deltaDirection.value === 'flat') return 'neutral';
-  return deltaDirection.value === props.deltaGood ? 'good' : 'bad';
-});
-const deltaText = computed(() => {
-  const value = deltaRounded.value;
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}${Math.abs(value).toLocaleString('en-US')}${props.deltaSuffix}`;
-});
-const DELTA_ICONS = { up: 'trending_up', down: 'trending_down', flat: 'trending_flat' };
 </script>
 
 <template>
@@ -126,10 +112,8 @@ const DELTA_ICONS = { up: 'trending_up', down: 'trending_down', flat: 'trending_
         <p class="e-stat-card__label">{{ label }}</p>
         <p class="e-stat-card__value">{{ displayValue }}</p>
         <p v-if="description" class="e-stat-card__description">{{ description }}</p>
-        <p v-if="deltaRounded !== null" class="e-stat-card__delta" :class="`e-stat-card__delta--${deltaTone}`">
-          <EIcon :icon="DELTA_ICONS[deltaDirection]" class="e-stat-card__delta-icon" aria-hidden="true" />
-          <span class="e-stat-card__delta-value">{{ deltaText }}</span>
-          <span v-if="deltaLabel" class="e-stat-card__delta-label">{{ deltaLabel }}</span>
+        <p v-if="delta !== null && delta !== undefined" class="e-stat-card__delta">
+          <EStatDelta :delta="delta" :suffix="deltaSuffix" :label="deltaLabel" :good="deltaGood" />
         </p>
         <slot />
       </div>
@@ -185,32 +169,7 @@ const DELTA_ICONS = { up: 'trending_up', down: 'trending_down', flat: 'trending_
 }
 
 .e-stat-card__delta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--e-space-1);
   margin: var(--e-space-1) 0 0;
-  font-size: var(--e-font-size-xs);
-  color: var(--e-color-text-secondary);
-
-  &--good .e-stat-card__delta-icon,
-  &--good .e-stat-card__delta-value {
-    color: var(--e-color-success);
-  }
-
-  &--bad .e-stat-card__delta-icon,
-  &--bad .e-stat-card__delta-value {
-    color: var(--e-color-danger);
-  }
-}
-
-.e-stat-card__delta-icon {
-  font-size: 1rem;
-}
-
-.e-stat-card__delta-value {
-  font-weight: var(--e-font-weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .e-stat-card__icon {

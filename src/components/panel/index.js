@@ -7,6 +7,7 @@ import EEmptyState from './EEmptyState.vue';
 import EProgress from './EProgress.vue';
 import ESkeleton from './ESkeleton.vue';
 import EStatCard from './EStatCard.vue';
+import EStatStrip from './EStatStrip.vue';
 import ETabs from './ETabs.vue';
 
 export default {
@@ -19,5 +20,6 @@ export default {
     EProgress,
     ESkeleton,
     EStatCard,
+    EStatStrip,
     ETabs,
 }

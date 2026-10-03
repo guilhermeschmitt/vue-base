@@ -128,7 +128,10 @@ function hide() {
   box-shadow: var(--e-shadow-md);
   font-size: var(--e-font-size-xs);
   line-height: var(--e-line-height-normal);
-  white-space: nowrap;
+  // Texto curto fica numa linha; um longo quebra em até 18rem.
+  width: max-content;
+  max-width: 18rem;
+  white-space: normal;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--e-transition-fast);
