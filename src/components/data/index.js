@@ -7,6 +7,8 @@ import EStatusBadge from './EStatusBadge.vue';
 import EKanban from './EKanban.vue';
 import EDescriptionList from './EDescriptionList.vue';
 import ETimeline from './ETimeline.vue';
+import EChart from './EChart.vue';
+import EHeatmap from './EHeatmap.vue';
 
 export default {
     ETable,
@@ -18,4 +20,6 @@ export default {
     EKanban,
     EDescriptionList,
     ETimeline,
+    EChart,
+    EHeatmap,
 }

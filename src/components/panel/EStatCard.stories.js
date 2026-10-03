@@ -64,3 +64,13 @@ export const Tipos = {
     `,
   }),
 };
+
+/** `delta` compara com um período anterior: seta + sinal sempre; a cor diz se foi bom pela direção de `deltaGood`. */
+export const ComVariacao = {
+  args: { label: 'Median wait', value: '8m', icon: 'hourglass_top', delta: 12.5, deltaGood: 'down', deltaLabel: 'vs. previous 7 days' },
+};
+
+/** Variação de uma taxa em pontos percentuais. */
+export const VariacaoEmPontos = {
+  args: { label: 'Within wait target', value: '71%', icon: 'timer', delta: 3.2, deltaSuffix: ' pp', deltaLabel: 'vs. previous 7 days' },
+};

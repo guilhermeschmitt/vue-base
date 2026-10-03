@@ -57,9 +57,57 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  /**
+   * Variação em relação a um período anterior (ex.: `12.5` = +12.5%), mostrada abaixo do valor com seta e sinal.
+   * `null` esconde a linha (ex.: sem dado no período anterior pra comparar).
+   */
+  delta: {
+    type: Number,
+    default: null,
+  },
+
+  /** Unidade da variação: `'%'` (padrão) ou outra, ex. `' pp'` (pontos percentuais, pra variação de uma taxa). */
+  deltaSuffix: {
+    type: String,
+    default: '%',
+  },
+
+  /** Texto depois da variação (ex.: `"vs. previous 7 days"`). */
+  deltaLabel: {
+    type: String,
+    default: '',
+  },
+
+  /**
+   * Que direção é boa: `'up'` (subir fica verde, cair vermelho), `'down'` (o contrário, ex. tempo de espera) ou
+   * `'none'` (sem cor — só informa). A seta e o sinal sempre acompanham, a cor nunca é a única pista.
+   * @values 'up' | 'down' | 'none'
+   */
+  deltaGood: {
+    type: String,
+    default: 'up',
+    validator: (value) => ['up', 'down', 'none'].includes(value),
+  },
 });
 
 const displayValue = computed(() => (props.value === null || props.value === undefined ? '—' : props.value));
+
+// Arredondada a uma casa; abaixo disso conta como "sem mudança".
+const deltaRounded = computed(() =>
+  props.delta === null || props.delta === undefined ? null : Math.round(props.delta * 10) / 10,
+);
+const deltaDirection = computed(() => (!deltaRounded.value ? 'flat' : deltaRounded.value > 0 ? 'up' : 'down'));
+const deltaTone = computed(() => {
+  if (props.deltaGood === 'none' || deltaDirection.value === 'flat') return 'neutral';
+  return deltaDirection.value === props.deltaGood ? 'good' : 'bad';
+});
+const deltaText = computed(() => {
+  const value = deltaRounded.value;
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}${Math.abs(value).toLocaleString('en-US')}${props.deltaSuffix}`;
+});
+const DELTA_ICONS = { up: 'trending_up', down: 'trending_down', flat: 'trending_flat' };
 </script>
 
 <template>
@@ -78,6 +126,11 @@ const displayValue = computed(() => (props.value === null || props.value === und
         <p class="e-stat-card__label">{{ label }}</p>
         <p class="e-stat-card__value">{{ displayValue }}</p>
         <p v-if="description" class="e-stat-card__description">{{ description }}</p>
+        <p v-if="deltaRounded !== null" class="e-stat-card__delta" :class="`e-stat-card__delta--${deltaTone}`">
+          <EIcon :icon="DELTA_ICONS[deltaDirection]" class="e-stat-card__delta-icon" aria-hidden="true" />
+          <span class="e-stat-card__delta-value">{{ deltaText }}</span>
+          <span v-if="deltaLabel" class="e-stat-card__delta-label">{{ deltaLabel }}</span>
+        </p>
         <slot />
       </div>
 
@@ -129,6 +182,35 @@ const displayValue = computed(() => (props.value === null || props.value === und
   margin: 0;
   font-size: var(--e-font-size-xs);
   color: var(--e-color-text-secondary);
+}
+
+.e-stat-card__delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--e-space-1);
+  margin: var(--e-space-1) 0 0;
+  font-size: var(--e-font-size-xs);
+  color: var(--e-color-text-secondary);
+
+  &--good .e-stat-card__delta-icon,
+  &--good .e-stat-card__delta-value {
+    color: var(--e-color-success);
+  }
+
+  &--bad .e-stat-card__delta-icon,
+  &--bad .e-stat-card__delta-value {
+    color: var(--e-color-danger);
+  }
+}
+
+.e-stat-card__delta-icon {
+  font-size: 1rem;
+}
+
+.e-stat-card__delta-value {
+  font-weight: var(--e-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .e-stat-card__icon {

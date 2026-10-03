@@ -91,6 +91,15 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+
+  /**
+   * Aparência de controle segmentado (botões colados, o marcado preenchido), pra trocar uma visualização — ex. o
+   * período de um dashboard. Continua sendo um grupo de radios nativos (setas trocam a opção). Sempre horizontal.
+   */
+  segmented: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const model = defineModel();
@@ -130,7 +139,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
 
     <div
       class="e-radio-group__options"
-      :class="{ 'e-radio-group__options--vertical': !horizontal }"
+      :class="{ 'e-radio-group__options--vertical': !horizontal && !segmented, 'e-radio-group__options--segmented': segmented }"
       role="radiogroup"
       :aria-labelledby="labelledby || (label ? labelId : undefined)"
       :aria-describedby="messageId"
@@ -139,7 +148,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
         v-for="(option, index) in options"
         :key="index"
         class="e-radio-group__item"
-        :class="{ 'e-radio-group__item--disabled': isDisabled }"
+        :class="{ 'e-radio-group__item--disabled': isDisabled, 'e-radio-group__item--checked': isChecked(option) }"
       >
         <input
           type="radio"
@@ -152,6 +161,7 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
         />
 
         <span
+          v-if="!segmented"
           class="e-radio-box"
           :class="{ 'e-radio-box--checked': isChecked(option), 'e-radio-box--disabled': isDisabled }"
         >
@@ -259,5 +269,55 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
 
 .e-radio-box--disabled {
   background: var(--e-color-surface-hover);
+}
+
+// Segmentado: o radio nativo cobre o botão inteiro (clique e foco em qualquer ponto), o anel de foco vai no rótulo.
+.e-radio-group__options--segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border: 1px solid var(--e-color-border);
+  border-radius: var(--e-radius-md);
+  background: var(--e-color-surface-hover);
+
+  .e-radio-group__item {
+    flex: 0 0 auto;
+  }
+
+  .e-radio-group__input {
+    width: 100%;
+    height: 100%;
+  }
+
+  .e-radio-group__item-label {
+    display: inline-block;
+    padding: var(--e-space-1) var(--e-space-3);
+    border-radius: var(--e-radius-sm);
+    font-size: var(--e-font-size-sm);
+    font-weight: var(--e-font-weight-medium);
+    color: var(--e-color-text-secondary);
+    white-space: nowrap;
+    transition:
+      background var(--e-transition-fast),
+      color var(--e-transition-fast);
+  }
+
+  .e-radio-group__item:hover .e-radio-group__item-label {
+    color: var(--e-color-text);
+  }
+
+  .e-radio-group__item--checked .e-radio-group__item-label {
+    background: var(--e-color-surface);
+    color: var(--e-color-text);
+    box-shadow: var(--e-shadow-sm);
+  }
+
+  .e-radio-group__input:focus-visible ~ .e-radio-group__item-label {
+    outline: 2px solid var(--e-color-primary-border);
+    outline-offset: 1px;
+  }
 }
 </style>
