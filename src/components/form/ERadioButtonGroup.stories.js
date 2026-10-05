@@ -75,3 +75,29 @@ export const NomeadoPorFora = {
     `,
   }),
 };
+
+/** `segmented` + `block`: ocupa a largura toda, opções do mesmo tamanho; sem título, nomeado por `aria-label`. */
+export const SegmentedBlock = {
+  args: {
+    label: '',
+    ariaLabel: 'Type',
+    segmented: true,
+    block: true,
+    modelValue: 'absence',
+    options: [
+      { label: 'Absence', value: 'absence' },
+      { label: 'Vacation', value: 'vacation' },
+      { label: 'Meeting', value: 'meeting' },
+      { label: 'Holiday', value: 'holiday' },
+    ],
+  },
+  render: (args) => ({
+    components: { ERadioButtonGroup },
+    setup: () => ({ args }),
+    template: `
+      <div style="max-width: 480px;">
+        <ERadioButtonGroup v-bind="args" :model-value="args.modelValue" @update:modelValue="args.modelValue = $event" />
+      </div>
+    `,
+  }),
+};

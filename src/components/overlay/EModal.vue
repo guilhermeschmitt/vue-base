@@ -1,3 +1,13 @@
+<script>
+// Pilha dos modais abertos (compartilhada entre as instâncias), na ordem em que abriram — o último é o de cima.
+const openModals = [];
+
+function removeOpen(key) {
+  const index = openModals.indexOf(key);
+  if (index !== -1) openModals.splice(index, 1);
+}
+</script>
+
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import EButton from '../button/EButton.vue';
@@ -13,7 +23,13 @@ defineOptions({ inheritAttrs: false });
  * children passados sem nome de slot, e por fim `message`) e `#footer`
  * (padrão: botões cancelar/confirmar). O `#content` ganha rolagem própria
  * automaticamente quando o conteúdo é maior que a altura disponível do
- * modal.
+ * modal. O slot `#header-actions` põe ações ao lado do "×" (ex. excluir o
+ * registro aberto num modal de edição), deixando o rodapé no padrão.
+ *
+ * Pra um formulário em modal, `confirm-loading` (+ `confirm-loading-label`)
+ * põe o spinner no botão de confirmar e mantém o corpo à vista. Com dois
+ * modais abertos (ex. a confirmação do `useModal` por cima), o último
+ * aberto fica na frente e Esc fecha só ele.
  *
  * A cor do botão de confirmar segue o `type` do modal (`basic` → primary,
  * `danger` → danger, `success` → success). Em `basic`/`success`, cancelar
@@ -106,6 +122,21 @@ const props = defineProps({
     default: false,
   },
 
+  /**
+   * Enquanto `true`, o botão de confirmar mostra o spinner (com `confirmLoadingLabel`) e cancelar fica desabilitado —
+   * o corpo continua à vista (ex. gravando um formulário). Diferente de `loading`, que troca o corpo pelo spinner.
+   */
+  confirmLoading: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Texto do botão de confirmar durante o `confirmLoading` (ex. "Saving…"). */
+  confirmLoadingLabel: {
+    type: String,
+    default: '',
+  },
+
   /** Aplica blur no fundo por trás do modal. */
   blurred: {
     type: Boolean,
@@ -156,16 +187,30 @@ function handleOverlayClick() {
   if (props.closable) close();
 }
 
+// Esc fecha só o modal de cima (ex. a confirmação aberta por cima de um formulário em modal).
 function handleKeydown(event) {
-  if (event.key === 'Escape' && visible.value && props.closable) close();
+  if (event.key === 'Escape' && visible.value && props.closable && openModals.at(-1) === modalKey) close();
 }
 
-watch(visible, (value) => {
-  if (value) {
+const modalKey = Symbol('e-modal');
+// Quem abre depois fica na frente: o teleport põe cada modal na posição do seu componente no `body`, não na ordem
+// em que abriu (ex. o `EModalContainer` do layout vem antes de um modal de tela).
+const stackLevel = ref(0);
+const overlayStyle = computed(() => (stackLevel.value ? { zIndex: `calc(var(--e-z-modal) + ${stackLevel.value})` } : undefined));
+
+watch(
+  visible,
+  (value, previous) => {
+    removeOpen(modalKey);
+    if (!value) return;
+    stackLevel.value = openModals.length;
+    openModals.push(modalKey);
+    if (previous === undefined) return; // montado já aberto: só entra na pilha (como antes, sem `open`)
     emit('open');
     resetDrag();
-  }
-});
+  },
+  { immediate: true },
+);
 
 // ---- arrastar pelo header ----
 const dragOffset = ref({ x: 0, y: 0 });
@@ -207,6 +252,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  removeOpen(modalKey);
   document.removeEventListener('keydown', handleKeydown);
   document.removeEventListener('mousemove', onDragMove);
   document.removeEventListener('mouseup', onDragEnd);
@@ -220,6 +266,7 @@ onBeforeUnmount(() => {
         v-if="visible"
         class="e-modal-overlay"
         :class="{ 'e-modal-overlay--blurred': blurred }"
+        :style="overlayStyle"
         @mousedown.self="handleOverlayClick"
       >
         <div
@@ -237,6 +284,10 @@ onBeforeUnmount(() => {
               <slot name="header">
                 <h2 v-if="title" :id="titleId" class="e-modal__title">{{ title }}</h2>
               </slot>
+            </div>
+
+            <div v-if="$slots['header-actions']" class="e-modal__header-actions" @mousedown.stop>
+              <slot name="header-actions" />
             </div>
 
             <button
@@ -266,6 +317,8 @@ onBeforeUnmount(() => {
                   v-if="showConfirmButton"
                   :type="confirmButtonType"
                   :disabled="loading"
+                  :loading="confirmLoading"
+                  :loading-label="confirmLoadingLabel || confirmButtonLabel"
                   :label="confirmButtonLabel"
                   @click="handleConfirm"
                 />
@@ -273,7 +326,7 @@ onBeforeUnmount(() => {
                   v-if="showCancelButton"
                   type="secondary"
                   outlined
-                  :disabled="loading"
+                  :disabled="loading || confirmLoading"
                   :label="resolvedCancelLabel"
                   @click="handleCancel"
                 />
@@ -284,7 +337,7 @@ onBeforeUnmount(() => {
                   v-if="showCancelButton"
                   type="secondary"
                   outlined
-                  :disabled="loading"
+                  :disabled="loading || confirmLoading"
                   :label="resolvedCancelLabel"
                   @click="handleCancel"
                 />
@@ -292,6 +345,8 @@ onBeforeUnmount(() => {
                   v-if="showConfirmButton"
                   :type="confirmButtonType"
                   :disabled="loading"
+                  :loading="confirmLoading"
+                  :loading-label="confirmLoadingLabel || confirmButtonLabel"
                   :label="confirmButtonLabel"
                   @click="handleConfirm"
                 />
@@ -374,6 +429,15 @@ onBeforeUnmount(() => {
   font-size: var(--e-font-size-lg);
   font-weight: var(--e-font-weight-semibold);
   color: var(--e-color-text);
+}
+
+// Ações do cabeçalho (ex. excluir o registro aberto), coladas no "×".
+.e-modal__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--e-space-1);
+  flex: 0 0 auto;
+  margin-block: calc(-1 * var(--e-space-1));
 }
 
 .e-modal__close {

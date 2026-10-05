@@ -63,3 +63,19 @@ export const WithError = {
 export const Disabled = {
   args: { disabled: true },
 };
+
+/** Chips com tom: filtro de categorias que também é a legenda das cores (ex. tipos de evento do `ECalendar`). */
+export const Chips = {
+  args: {
+    label: '',
+    ariaLabel: 'Event types',
+    chips: true,
+    options: [
+      { label: 'Absence', value: 'ABSENCE', tone: 'warning' },
+      { label: 'Vacation', value: 'VACATION', tone: 'success' },
+      { label: 'Meeting', value: 'MEETING', tone: 'primary' },
+      { label: 'Holiday', value: 'HOLIDAY', tone: 'info' },
+    ],
+    modelValue: ['ABSENCE', 'VACATION', 'MEETING'],
+  },
+};

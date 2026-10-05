@@ -51,6 +51,23 @@ export function formatShortDate(value, today = new Date()) {
   return date.getFullYear() === today.getFullYear() ? dayMonth : `${dayMonth} ${date.getFullYear()}`;
 }
 
+/**
+ * Intervalo de dias (fim inclusivo), sem repetir o que é igual: `"26 Sep"` (um dia), `"26–30 Sep"`, `"26 Sep – 2 Oct"`;
+ * o ano só quando não é o do `today` (`"28 Dec 2026 – 3 Jan 2027"`).
+ */
+export function formatDateRange(start, end, today = new Date()) {
+  const from = parseApiDate(start);
+  const to = parseApiDate(end) ?? from;
+  if (!from) return '';
+  if (toIsoDate(from) === toIsoDate(to)) return formatShortDate(from, today);
+  const sameYear = from.getFullYear() === to.getFullYear();
+  const year = sameYear && to.getFullYear() === today.getFullYear() ? '' : ` ${to.getFullYear()}`;
+  if (sameYear && from.getMonth() === to.getMonth())
+    return `${from.getDate()}–${to.getDate()} ${MONTH.format(to)}${year}`;
+  const fromText = sameYear ? `${from.getDate()} ${MONTH.format(from)}` : formatLongDate(from);
+  return `${fromText} – ${to.getDate()} ${MONTH.format(to)}${year}`;
+}
+
 /** `"26 Sep 2026"`. */
 export function formatLongDate(value) {
   const date = parseApiDate(value);

@@ -100,6 +100,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+
+  /** Com `segmented`: ocupa a largura toda, as opções dividindo o espaço igualmente (ex. o tipo num formulário). */
+  block: {
+    type: Boolean,
+    default: false,
+  },
+
+  /** Nome acessível do grupo quando não há `label` visível nem `labelledby` (ex. o tipo no topo de um modal). */
+  ariaLabel: {
+    type: String,
+    default: undefined,
+  },
 });
 
 const model = defineModel();
@@ -139,9 +151,14 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
 
     <div
       class="e-radio-group__options"
-      :class="{ 'e-radio-group__options--vertical': !horizontal && !segmented, 'e-radio-group__options--segmented': segmented }"
+      :class="{
+        'e-radio-group__options--vertical': !horizontal && !segmented,
+        'e-radio-group__options--segmented': segmented,
+        'e-radio-group__options--block': segmented && block,
+      }"
       role="radiogroup"
       :aria-labelledby="labelledby || (label ? labelId : undefined)"
+      :aria-label="labelledby || label ? undefined : ariaLabel"
       :aria-describedby="messageId"
     >
       <label
@@ -318,6 +335,21 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
   .e-radio-group__input:focus-visible ~ .e-radio-group__item-label {
     outline: 2px solid var(--e-color-primary-border);
     outline-offset: 1px;
+  }
+}
+
+.e-radio-group__options--block {
+  display: flex;
+  width: 100%;
+
+  .e-radio-group__item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .e-radio-group__item-label {
+    display: block;
+    text-align: center;
   }
 }
 </style>

@@ -9,6 +9,7 @@ import EDescriptionList from './EDescriptionList.vue';
 import ETimeline from './ETimeline.vue';
 import EChart from './EChart.vue';
 import EHeatmap from './EHeatmap.vue';
+import ECalendar from './ECalendar.vue';
 
 export default {
     ETable,
@@ -22,4 +23,5 @@ export default {
     ETimeline,
     EChart,
     EHeatmap,
+    ECalendar,
 }

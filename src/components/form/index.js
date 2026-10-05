@@ -5,6 +5,7 @@ import EInputText from './EInputText.vue';
 import EInputPassword from './EInputPassword.vue';
 import EInputNumber from './EInputNumber.vue';
 import EInputDate from './EInputDate.vue';
+import EInputTime from './EInputTime.vue';
 import EInputMask from './EInputMask.vue';
 import EInputDocument from './EInputDocument.vue';
 import EInputColor from './EInputColor.vue';
@@ -28,6 +29,7 @@ export default {
     EInputPassword,
     EInputNumber,
     EInputDate,
+    EInputTime,
     EInputMask,
     EInputDocument,
     EInputColor,
