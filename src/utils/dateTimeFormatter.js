@@ -135,6 +135,21 @@ export function formatSeconds(seconds) {
   return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
 }
 
+/**
+ * Tempo decorrido em escala grossa, pra "há quanto tempo": `"just now"` (menos de 1 min), `"12m"`, `"1h 12m"`, `"2d 4h"`
+ * (a partir de um dia, sem os minutos).
+ */
+export function formatElapsed(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  if (total < 60) return 'just now';
+  const days = Math.floor(total / 86_400);
+  const hours = Math.floor((total % 86_400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (days) return hours ? `${days}d ${hours}h` : `${days}d`;
+  if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+  return `${minutes}m`;
+}
+
 /** Segundos → mostrador `"1:12:05"`, sempre com as horas (a largura não pula enquanto corre). */
 export function formatClock(seconds) {
   const total = Math.max(0, Math.floor(seconds || 0));

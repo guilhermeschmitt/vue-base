@@ -6,6 +6,7 @@ import { useTheme } from '../../composables/theme';
 import { usePermission } from '../../composables/permission';
 import EIcon from '../icon/EIcon.vue';
 import ETooltip from '../overlay/ETooltip.vue';
+import EAvatar from '../misc/EAvatar.vue';
 
 /**
  * ESidebarMenu — menu lateral recolhível, altura da tela inteira, grudado na
@@ -38,10 +39,10 @@ import ETooltip from '../overlay/ETooltip.vue';
  * disso (`.nav-flyout`), já que o flyout mostra o nome do grupo por conta
  * própria (`.nav-flyout__title`).
  *
- * O avatar do usuário mostra a imagem de `user.avatar` se houver (ver
+ * O avatar do usuário é um `EAvatar`: a imagem de `user.avatar` se houver (ver
  * `AuthService._syncAvatarFromApi`, `src/services/AuthService.js` —
- * sincronizada automaticamente depois do login), senão um ícone `person`
- * genérico no lugar (nunca fica vazio).
+ * sincronizada automaticamente depois do login), senão as iniciais do nome
+ * numa cor estável (nunca fica vazio).
  *
  * Logo acima do botão de tema, sempre no fundo do rail, um item "Settings"
  * (ícone `settings`) navega pra `base.settings` (`settingsRoute`, ver
@@ -258,8 +259,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
 
       <div class="profile">
         <span class="avatar">
-          <img v-if="appInfo.user?.avatar" :src="appInfo.user.avatar" :alt="appInfo.user?.name" />
-          <EIcon v-else icon="person" />
+          <EAvatar :name="appInfo.user?.name || ''" :src="appInfo.user?.avatar || null" size="large" />
         </span>
         <span class="profile-text label">
           <span class="profile-name">{{ appInfo.user?.name }}</span>
@@ -592,11 +592,10 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
     background var(--e-transition-slow);
 }
 
-.avatar img {
-  display: block;
+// O EAvatar ocupa a moldura inteira (foto ou iniciais); a borda/sombra são da moldura.
+.avatar :deep(.e-avatar) {
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
 .profile-text {

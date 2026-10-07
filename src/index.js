@@ -24,6 +24,7 @@ import {
   toIsoDateTime,
   formatMinutes,
   formatSeconds,
+  formatElapsed,
   formatClock,
   toIsoDuration,
 } from './utils/dateTimeFormatter';
@@ -67,6 +68,7 @@ export {
   toIsoDateTime,
   formatMinutes,
   formatSeconds,
+  formatElapsed,
   formatClock,
   toIsoDuration,
   isValidCPF,
