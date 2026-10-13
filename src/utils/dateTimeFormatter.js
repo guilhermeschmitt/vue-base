@@ -10,6 +10,7 @@ import { coerceToDate, formatDisplayDate } from './dateDisplayFormat';
 
 // Mês abreviado do en-US ("Sep"); o en-GB escreveria "Sept".
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 const WEEKDAY_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
 const WEEKDAY_DATE_YEAR = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
@@ -84,6 +85,13 @@ export function formatDateTime(value) {
 export function formatWeekdayDate(value) {
   const date = parseApiDate(value);
   return date ? WEEKDAY_DATE.format(date) : '';
+}
+
+/** Partes de uma data pra montar um bloco de calendário: `{ weekday: "Wed", day: 14, month: "Oct", year: 2026 }` (ou `null`). */
+export function formatDateParts(value) {
+  const date = parseApiDate(value);
+  if (!date) return null;
+  return { weekday: WEEKDAY.format(date), day: date.getDate(), month: MONTH.format(date), year: date.getFullYear() };
 }
 
 /**

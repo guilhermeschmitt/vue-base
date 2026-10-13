@@ -11,6 +11,7 @@ export const NOTIFICATION_CATEGORIES = {
   DEADLINES: { icon: 'schedule', tone: 'warning' },
   REVIEWS: { icon: 'gavel', tone: 'primary' },
   LINKS: { icon: 'link', tone: 'primary' },
+  REMINDERS: { icon: 'alarm', tone: 'primary' },
 };
 
 /** Bolinha do sino: `"99+"` acima de 99, nada sem não lidas. */
