@@ -12,6 +12,7 @@ export const NOTIFICATION_CATEGORIES = {
   REVIEWS: { icon: 'gavel', tone: 'primary' },
   LINKS: { icon: 'link', tone: 'primary' },
   REMINDERS: { icon: 'alarm', tone: 'primary' },
+  FILES: { icon: 'attach_file', tone: 'primary' },
 };
 
 /** Bolinha do sino: `"99+"` acima de 99, nada sem não lidas. */
