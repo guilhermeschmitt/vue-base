@@ -7,6 +7,8 @@ import { usePermission } from '../../composables/permission';
 import EIcon from '../icon/EIcon.vue';
 import ETooltip from '../overlay/ETooltip.vue';
 import EAvatar from '../misc/EAvatar.vue';
+import ENotificationBell from '../notification/ENotificationBell.vue';
+import { useNotifications } from '../../composables/notifications';
 
 /**
  * ESidebarMenu — menu lateral recolhível, altura da tela inteira, grudado na
@@ -95,6 +97,8 @@ const { resolvedTheme, toggleTheme } = useTheme();
 const { hasPermission } = usePermission();
 const route = useRoute();
 const router = useRouter();
+// Sino da caixa de notificações: só com `Core.init(..., { notifications: { baseURL, route } })`.
+const notificationsEnabled = useNotifications().isEnabled();
 
 const expandedGroups = ref(new Set());
 
@@ -265,6 +269,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
           <span class="profile-name">{{ appInfo.user?.name }}</span>
           <span class="profile-role">{{ appInfo.user?.role }}</span>
         </span>
+        <ENotificationBell v-if="notificationsEnabled" class="profile-bell" :compact="collapsed" />
       </div>
 
       <ul class="nav">
@@ -568,11 +573,20 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
 }
 
 .profile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 0 var(--avatar-pad);
   margin-bottom: 22px;
+}
+
+// Sino (ENotificationBell, com `Core.init({ notifications })`): na ponta direita da linha do perfil; com o rail
+// recolhido, um botão pequeno sobre o canto de baixo do avatar (a bolinha continua à vista).
+.e-sidebar.collapsed .profile-bell {
+  position: absolute;
+  top: calc(var(--avatar) - 1.25rem);
+  left: calc(var(--avatar-pad) + var(--avatar) - 1.25rem);
 }
 
 .avatar {

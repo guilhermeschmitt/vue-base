@@ -7,6 +7,7 @@ import IconComponents from '../components/icon';
 import LayoutComponents from '../components/layout';
 import DataComponents from '../components/data';
 import MenuComponents from '../components/menu';
+import NotificationComponents from '../components/notification';
 
 const components = {
   ...FormComponents,
@@ -18,6 +19,7 @@ const components = {
   ...LayoutComponents,
   ...DataComponents,
   ...MenuComponents,
+  ...NotificationComponents,
 };
 
 export function registerComponents(app) {

@@ -20,6 +20,7 @@ import {
   formatDateTime,
   formatWeekdayDate,
   formatRelativeDay,
+  formatTimeAgo,
   toIsoDate,
   toIsoDateTime,
   formatMinutes,
@@ -35,10 +36,23 @@ import './utils/yupExtensions';
 import ApiService from './services/ApiService';
 import CrudService from './services/CrudService';
 import AuthService from './services/AuthService';
+import NotificationService from './services/NotificationService';
+import { NOTIFICATION_CATEGORIES, unreadBadge } from './composables/notifications';
 import { scopeErrors } from './composables/validation';
 import composables from './composables';
 
-const { useForm, useValidation, useTheme, useModal, useToast, useTable, useAppInfo, usePermission, useEventStream } = composables;
+const {
+  useForm,
+  useValidation,
+  useTheme,
+  useModal,
+  useToast,
+  useTable,
+  useAppInfo,
+  usePermission,
+  useEventStream,
+  useNotifications,
+} = composables;
 
 export {
   Core,
@@ -64,6 +78,7 @@ export {
   formatDateTime,
   formatWeekdayDate,
   formatRelativeDay,
+  formatTimeAgo,
   toIsoDate,
   toIsoDateTime,
   formatMinutes,
@@ -80,6 +95,9 @@ export {
   ApiService,
   CrudService,
   AuthService,
+  NotificationService,
+  NOTIFICATION_CATEGORIES,
+  unreadBadge,
   yup,
   useForm,
   useValidation,
@@ -91,4 +109,5 @@ export {
   useAppInfo,
   usePermission,
   useEventStream,
+  useNotifications,
 };

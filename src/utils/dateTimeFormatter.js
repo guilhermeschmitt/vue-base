@@ -103,6 +103,22 @@ export function formatRelativeDay(value, today = new Date()) {
     : WEEKDAY_DATE_YEAR.format(date);
 }
 
+/**
+ * Quando algo aconteceu, curto, pra feeds/notificações: `"Just now"`, `"5 min ago"`, `"3 h ago"` (mesmo dia),
+ * `"Yesterday 18:03"`, depois `"26 Sep"` (com o ano quando não é o do `now`).
+ */
+export function formatTimeAgo(value, now = new Date()) {
+  const date = parseApiDate(value);
+  if (!date) return '';
+  const minutes = Math.floor((now - date) / 60_000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const day = formatRelativeDay(date, now);
+  if (day === 'Today') return `${Math.floor(minutes / 60)} h ago`;
+  if (day === 'Yesterday') return `Yesterday ${timeFormatter(date)}`;
+  return formatShortDate(date, now);
+}
+
 /** `"2026-09-26"` na hora local — atributo `datetime` de `<time>` e `LocalDate` pra API. */
 export function toIsoDate(value) {
   const date = parseApiDate(value);
