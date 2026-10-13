@@ -349,16 +349,34 @@ const props = defineProps({
     default: false,
   },
 
-  /** Mensagem exibida quando a busca não retorna registros. */
+  /** Mensagem de uma linha quando a busca não retorna registros (sem `emptyTitle`/`emptyDescription`). */
   emptyMessage: {
     type: String,
-    default: 'Nenhum registro encontrado.',
+    default: 'No records found.',
+  },
+
+  /** Ícone (Material Symbols) do vazio — ex.: o do recurso listado. */
+  emptyIcon: {
+    type: String,
+    default: 'inbox',
+  },
+
+  /** Título do vazio (`EEmptyState`); com ele (ou `emptyDescription`), o `emptyMessage` sai. */
+  emptyTitle: {
+    type: String,
+    default: '',
+  },
+
+  /** Texto de apoio do vazio. O slot `#empty` vira a ação dele (ex.: um botão). */
+  emptyDescription: {
+    type: String,
+    default: '',
   },
 
   /** Mensagem exibida antes da primeira busca, quando `filterBeforeLoad` é `true`. */
   emptyFilterText: {
     type: String,
-    default: 'Para exibir os registros, realize a busca utilizando os filtros acima.',
+    default: 'Use the filters above to search.',
   },
 
   // ---- filtro ----
@@ -1019,7 +1037,14 @@ defineExpose({
           :show-empty-filter-text="showEmptyFilterText"
           :empty-filter-text="emptyFilterText"
           :empty-collection-text="emptyMessage"
-        />
+          :icon="emptyIcon"
+          :title="emptyTitle"
+          :description="emptyDescription"
+        >
+          <template v-if="$slots.empty" #default>
+            <slot name="empty" />
+          </template>
+        </ETableEmpty>
       </div>
 
       <template v-if="!loading && getRecords.length > 0" #footer>

@@ -1,61 +1,59 @@
 <script setup>
-import EIcon from '../icon/EIcon.vue';
+import EEmptyState from '../panel/EEmptyState.vue';
 
 /**
- * ETableEmpty — estado vazio do `ETable`. Tem duas mensagens possíveis:
- * `emptyFilterText` (quando a tabela usa `filterBeforeLoad` e o usuário
- * ainda não buscou nada — ver `showEmptyFilterText`) e
- * `emptyCollectionText` (quando a busca rodou e não retornou registros).
+ * ETableEmpty — estado vazio do `ETable`, desenhado pelo `EEmptyState` (mesmo visual dos outros vazios da lib). Duas
+ * situações: antes da primeira busca de uma tabela com `filterBeforeLoad` (`showEmptyFilterText`: ícone `search` e
+ * `emptyFilterText`) e a busca sem registros — ícone `icon`, `title` e a descrição (`description`, ou o antigo
+ * `emptyCollectionText` quando não há título nem descrição). O slot padrão vira a ação do vazio (ex.: um botão).
  *
  * @example
- * <ETableEmpty empty-collection-text="Nenhum cliente encontrado." />
+ * <ETableEmpty icon="report" title="No errors reported" description="Errors reported on this task show up here." />
  */
-defineProps({
-  /** Mostra `emptyFilterText` no lugar de `emptyCollectionText`. */
+const props = defineProps({
+  /** Mostra `emptyFilterText` no lugar do vazio da busca. */
   showEmptyFilterText: {
     type: Boolean,
     default: false,
   },
-
   /** Mensagem exibida antes do usuário realizar a primeira busca (`filterBeforeLoad`). */
   emptyFilterText: {
     type: String,
-    default: 'Para exibir os registros, realize a busca utilizando os filtros acima.',
+    default: 'Use the filters above to search.',
   },
-
-  /** Mensagem exibida quando a busca não retornou nenhum registro. */
+  /** Mensagem de uma linha só, quando não há `title` nem `description` (forma antiga, ainda aceita). */
   emptyCollectionText: {
     type: String,
-    default: 'Nenhum registro encontrado.',
+    default: 'No records found.',
+  },
+  /** Ícone (Material Symbols) do vazio da busca. */
+  icon: {
+    type: String,
+    default: 'inbox',
+  },
+  /** Título do vazio da busca. */
+  title: {
+    type: String,
+    default: '',
+  },
+  /** Texto de apoio do vazio da busca. */
+  description: {
+    type: String,
+    default: '',
   },
 });
 </script>
 
 <template>
-  <div class="e-table-empty">
-    <EIcon :icon="showEmptyFilterText ? 'search' : 'inbox'" size="large" class="e-table-empty__icon" />
-    <p class="e-table-empty__text">{{ showEmptyFilterText ? emptyFilterText : emptyCollectionText }}</p>
-  </div>
+  <EEmptyState v-if="props.showEmptyFilterText" icon="search" :description="props.emptyFilterText" />
+  <EEmptyState
+    v-else
+    :icon="props.icon"
+    :title="props.title"
+    :description="props.title || props.description ? props.description : props.emptyCollectionText"
+  >
+    <template v-if="$slots.default" #default>
+      <slot />
+    </template>
+  </EEmptyState>
 </template>
-
-<style lang="scss" scoped>
-.e-table-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--e-space-3);
-  padding: var(--e-space-10) var(--e-space-6);
-  text-align: center;
-  color: var(--e-color-text-secondary);
-}
-
-.e-table-empty__icon {
-  color: var(--e-color-text-disabled);
-}
-
-.e-table-empty__text {
-  margin: 0;
-  font-size: var(--e-font-size-sm);
-  max-width: 360px;
-}
-</style>
