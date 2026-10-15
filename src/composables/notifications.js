@@ -10,6 +10,7 @@ export const NOTIFICATION_CATEGORIES = {
   ERRORS: { icon: 'report', tone: 'danger' },
   DEADLINES: { icon: 'schedule', tone: 'warning' },
   REVIEWS: { icon: 'gavel', tone: 'primary' },
+  APPROVALS: { icon: 'approval', tone: 'warning' },
   LINKS: { icon: 'link', tone: 'primary' },
   REMINDERS: { icon: 'alarm', tone: 'primary' },
   FILES: { icon: 'attach_file', tone: 'primary' },
