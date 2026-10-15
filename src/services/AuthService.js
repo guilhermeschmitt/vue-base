@@ -121,6 +121,9 @@ export default class AuthService extends ApiService {
    * Também leva a claim `products` (opcional, `[{ id, code, name, path, logo }]`:
    * os produtos que o usuário acessa) pra `appInfo.user.products` — `[]` quando
    * o token não traz. Como vem do token, muda junto com ele (login/refresh).
+   * Idem `departmentId` (departamento da pessoa, `null` sem) e
+   * `managedDepartments` (ids dos que ela gere, `[]` sem — ver
+   * `isDepartmentManager`).
    */
   _syncRoleFromAccessToken() {
     if (!this._accessToken) return;
@@ -128,8 +131,10 @@ export default class AuthService extends ApiService {
     const payload = decodeJwtPayload(this._accessToken);
     const role = payload?.role ?? null;
     const products = Array.isArray(payload?.products) ? payload.products : [];
+    const departmentId = payload?.departmentId ?? null;
+    const managedDepartments = Array.isArray(payload?.managedDepartments) ? payload.managedDepartments : [];
     const { appInfo, setAppInfo } = useAppInfo();
-    setAppInfo({ user: { ...(appInfo.user || {}), role, products } });
+    setAppInfo({ user: { ...(appInfo.user || {}), role, products, departmentId, managedDepartments } });
   }
 
   _clearTokens() {

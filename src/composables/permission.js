@@ -18,12 +18,32 @@ import checkPermissions from "../router/checkPermissions";
  * (`createPermission` do `EHeader`; `permission` do `EViewButton`/
  * `EEditButton`/`EDeleteButton`; `meta.permission` de rota; `permissions`
  * de item de menu) aceita os dois formatos com uma única chamada.
+ *
+ * Também aceita uma função `(user) => boolean`, chamada com `appInfo.user`
+ * na hora da checagem — pra regras que dependem de mais que a role (ex.
+ * `isDepartmentManager`, gestor de algum departamento). `ADMIN` libera
+ * sempre, como nas chaves.
  */
 function hasPermission(permissionNeeded, ufNeeded) {
   if (typeof permissionNeeded === "boolean") return permissionNeeded;
 
   const { appInfo } = useAppInfo();
+  if (typeof permissionNeeded === "function")
+    return appInfo.user?.role === "ADMIN" || !!permissionNeeded(appInfo.user ?? {});
   return checkPermissions(permissionNeeded, ufNeeded, appInfo.user?.role, appInfo.user?.clientUf);
+}
+
+/** Role que gere todos os departamentos (mesmo `DepartmentScope.ALL_DEPARTMENTS_ROLE` da java-base). */
+export const ALL_DEPARTMENTS_ROLE = "CLIENT_ADMIN";
+
+/**
+ * Gestor de algum departamento: o `CLIENT_ADMIN` (gere todos) ou quem tem a
+ * claim `managedDepartments` não vazia (ver `AuthService`). Serve direto
+ * como permissão de rota/menu (`permissions: isDepartmentManager`). Os
+ * backends checam de novo — aqui é só pra mostrar/esconder.
+ */
+export function isDepartmentManager(user) {
+  return user?.role === ALL_DEPARTMENTS_ROLE || (user?.managedDepartments?.length ?? 0) > 0;
 }
 
 export function usePermission() {
