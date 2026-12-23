@@ -10,7 +10,7 @@ import EButton from '../../components/button/EButton.vue';
 import AuthCard from './internal/AuthCard.vue';
 
 const props = defineProps({
-  /** Token de redefinição, vindo do link recebido por e-mail (`publicRoutes.js` extrai `?token=` da URL e repassa aqui). */
+  /** Token do link recebido por e-mail, seja o de recuperação ou o de boas-vindas (primeira senha) (`publicRoutes.js` extrai `?token=` da URL e repassa aqui). */
   token: {
     type: String,
     default: '',
@@ -28,18 +28,23 @@ const loading = ref(false);
 // especial) — `confirmPassword` só existe do lado do cliente, o backend
 // (`ResetPasswordRequestDto`) não tem esse campo.
 const schema = yup.object({
-  newPassword: yup.string().password().required('Informe a nova senha.'),
+  newPassword: yup
+    .string()
+    .password(
+      'Use at least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.',
+    )
+    .required('Enter a password.'),
   confirmPassword: yup
     .string()
-    .oneOf([yup.ref('newPassword')], 'As senhas não coincidem.')
-    .required('Confirme a nova senha.'),
+    .oneOf([yup.ref('newPassword')], 'Passwords do not match.')
+    .required('Confirm the password.'),
 });
 
 const { validate, errors } = useValidation({ schema, data: form });
 
 async function onSubmit() {
   if (!props.token) {
-    toast.error('Link de recuperação inválido — solicite um novo.');
+    toast.error('This link is invalid. Use "Forgot password?" on the login page to get a new one.');
     return;
   }
 
@@ -48,10 +53,13 @@ async function onSubmit() {
   loading.value = true;
   try {
     await Core.auth.resetPassword(props.token, form.newPassword);
-    toast.success('Senha redefinida com sucesso. Faça login com sua nova senha.');
+    toast.success('Password saved. Sign in with your new password.');
     router.push({ name: 'base.login' });
   } catch (error) {
-    toast.error(error.response?.data?.message || 'Não foi possível redefinir a senha — o link pode ter expirado.');
+    toast.error(
+      error.response?.data?.message ||
+        'Could not save the password. The link may have expired: use "Forgot password?" on the login page to get a new one.',
+    );
   } finally {
     loading.value = false;
   }
@@ -59,7 +67,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthCard subtitle="Choose a new password for your account.">
+  <AuthCard subtitle="Set a password for your account.">
     <form novalidate class="auth-form" @submit.prevent="onSubmit">
       <EInputPassword
         id="reset-new-password"
