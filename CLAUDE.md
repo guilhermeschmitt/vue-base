@@ -17,7 +17,7 @@ Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar 
 - `npm run lint` — ESLint (`eslint.config.js`, flat config com `eslint-plugin-vue`) e conferência do Prettier.
 - `npm run format` — aplica o Prettier (`.prettierrc.json`: aspas simples, 120 colunas). Rodar antes de commitar.
 
-Não há test runner neste repositório.
+Não há test runner neste repositório. O CI (`.github/workflows/ci.yml`) roda `npm ci`, `lint` e `build` em cada `push` e `pull_request`.
 
 ## Arquitetura
 
