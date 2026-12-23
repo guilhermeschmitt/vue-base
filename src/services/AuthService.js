@@ -15,6 +15,13 @@ const STORAGE_KEYS = {
 // diferença de relógio entre cliente/servidor.
 const EXPIRY_BUFFER_MS = 5000;
 
+// Lock (Web Locks API) que deixa uma aba de cada vez renovar a sessão.
+const REFRESH_LOCK = 'e-auth-refresh';
+
+// Sem Web Locks (contexto não seguro, ex. http fora do localhost): quanto esperar, depois de uma renovação
+// recusada, pelos tokens de outra aba que renovou ao mesmo tempo.
+const CONCURRENT_REFRESH_WAIT_MS = 1000;
+
 function readStoredToken(key) {
   if (typeof window === 'undefined') return null;
   return window.localStorage.getItem(key) || null;
@@ -51,6 +58,11 @@ function readStoredToken(key) {
  * sessão local e redireciona pro login sozinha, sem precisar de mais nada
  * de quem chamou.
  *
+ * Várias abas dividem a mesma sessão: antes de usar ou renovar o token, o
+ * serviço relê o `localStorage` e adota o par que outra aba já tenha gravado
+ * (ver `_syncFromStorage`). Uma falha de renovação só apaga o que está no
+ * armazenamento se ainda for o token que falhou.
+ *
  * @example
  * await Core.auth.login('user@example.com', 'senha123');
  * // ...
@@ -61,6 +73,9 @@ export default class AuthService extends ApiService {
   _refreshTokenValue = readStoredToken(STORAGE_KEYS.refreshToken);
   _expiresAt = Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0;
   _refreshPromise = null;
+  // Usuário (claim `sub`) com que esta aba está trabalhando, pra perceber que outra aba trocou de conta.
+  _subject = decodeJwtPayload(this._accessToken)?.sub ?? null;
+  _reloading = false;
 
   // URL local (`URL.createObjectURL`) da última foto de perfil buscada —
   // guardada só pra poder revogar (`URL.revokeObjectURL`) antes de criar a
@@ -100,12 +115,47 @@ export default class AuthService extends ApiService {
     this._accessToken = accessToken;
     this._refreshTokenValue = refreshToken;
     this._expiresAt = Date.now() + expiresIn * 1000;
+    this._subject = decodeJwtPayload(accessToken)?.sub ?? null;
     this._syncRoleFromAccessToken();
 
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(STORAGE_KEYS.accessToken, accessToken);
-    window.localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
     window.localStorage.setItem(STORAGE_KEYS.expiresAt, String(this._expiresAt));
+    // Por último: é pelo refresh token que as outras abas percebem o par novo.
+    window.localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
+  }
+
+  /**
+   * Traz pra memória o que outra aba gravou: um par renovado, ou o fim da sessão (logout). Se a outra aba
+   * entrou com **outra conta**, esta não assume os tokens dela com a tela da anterior: recarrega a página.
+   */
+  _syncFromStorage() {
+    if (typeof window === 'undefined' || this._reloading) return;
+
+    const refreshToken = readStoredToken(STORAGE_KEYS.refreshToken);
+    if (refreshToken === this._refreshTokenValue) return;
+
+    const accessToken = refreshToken ? readStoredToken(STORAGE_KEYS.accessToken) : null;
+    const subject = decodeJwtPayload(accessToken)?.sub ?? null;
+
+    if (this._subject && subject && subject !== this._subject) {
+      this._reloading = true;
+      this._accessToken = null;
+      this._refreshTokenValue = null;
+      this._expiresAt = 0;
+      window.location.reload();
+      return;
+    }
+
+    this._accessToken = accessToken;
+    this._refreshTokenValue = refreshToken;
+    this._expiresAt = refreshToken ? Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0 : 0;
+    this._subject = subject ?? this._subject;
+    this._syncRoleFromAccessToken();
+  }
+
+  _isExpiring() {
+    return Date.now() >= this._expiresAt - EXPIRY_BUFFER_MS;
   }
 
   /**
@@ -138,11 +188,15 @@ export default class AuthService extends ApiService {
   }
 
   _clearTokens() {
+    const ownRefreshToken = this._refreshTokenValue;
     this._accessToken = null;
     this._refreshTokenValue = null;
     this._expiresAt = 0;
 
     if (typeof window === 'undefined') return;
+    // Tokens mais novos, gravados por outra aba, ficam.
+    const storedRefreshToken = readStoredToken(STORAGE_KEYS.refreshToken);
+    if (storedRefreshToken && storedRefreshToken !== ownRefreshToken) return;
     window.localStorage.removeItem(STORAGE_KEYS.accessToken);
     window.localStorage.removeItem(STORAGE_KEYS.refreshToken);
     window.localStorage.removeItem(STORAGE_KEYS.expiresAt);
@@ -257,12 +311,15 @@ export default class AuthService extends ApiService {
    * servidor não respondeu.
    */
   async logout() {
+    // Revoga o token vigente, que pode ter sido renovado por outra aba.
+    this._syncFromStorage();
     try {
       await this.request.post('/logout', this._refreshTokenValue ? { refreshToken: this._refreshTokenValue } : {});
     } catch {
       // Ignorado de propósito — ver o JSDoc do método.
     }
 
+    this._syncFromStorage();
     this._forceLogout();
   }
 
@@ -278,8 +335,9 @@ export default class AuthService extends ApiService {
 
   /** `true` se não há access token válido mas há um refresh token pra tentar renovar (ver `EXPIRY_BUFFER_MS`). */
   mustRefreshToken() {
+    this._syncFromStorage();
     if (!this._refreshTokenValue) return false;
-    return !this._accessToken || Date.now() >= this._expiresAt - EXPIRY_BUFFER_MS;
+    return !this._accessToken || this._isExpiring();
   }
 
   /**
@@ -288,31 +346,56 @@ export default class AuthService extends ApiService {
    * concorrentes (várias requisições comuns descobrindo ao mesmo tempo que
    * precisam renovar) compartilham a mesma promise em vez de disparar um
    * refresh cada uma — duas chamadas em paralelo fariam a segunda falhar,
-   * já que o refresh token da primeira já teria sido trocado.
+   * já que o refresh token da primeira já teria sido trocado. Entre abas, um
+   * lock do navegador faz o mesmo papel, e quem entra depois usa o par que a
+   * anterior gravou em vez de renovar de novo.
    */
   async refreshToken() {
-    if (!this._refreshTokenValue) {
+    if (!this._refreshPromise) {
+      const locks = globalThis.navigator?.locks;
+      const renew = () => this._renewSession();
+
+      this._refreshPromise = (locks ? locks.request(REFRESH_LOCK, renew) : renew()).finally(() => {
+        this._refreshPromise = null;
+      });
+    }
+
+    return this._refreshPromise;
+  }
+
+  // Devolve um access token válido: o que outra aba já renovou ou o de um `POST /refresh`.
+  async _renewSession() {
+    const previousAccessToken = this._accessToken;
+    this._syncFromStorage();
+
+    if (this._accessToken && this._accessToken !== previousAccessToken && !this._isExpiring()) {
+      return this._accessToken;
+    }
+
+    const usedRefreshToken = this._refreshTokenValue;
+    if (!usedRefreshToken) {
       this._forceLogout();
       throw new Error('Nenhum refresh token disponível.');
     }
 
-    if (!this._refreshPromise) {
-      this._refreshPromise = this.request
-        .post('/refresh', { refreshToken: this._refreshTokenValue })
-        .then(({ data }) => {
-          this._storeTokens(data);
-          return data.accessToken;
-        })
-        .catch((error) => {
-          this._forceLogout();
-          throw error;
-        })
-        .finally(() => {
-          this._refreshPromise = null;
-        });
-    }
+    try {
+      const { data } = await this.request.post('/refresh', { refreshToken: usedRefreshToken });
+      this._storeTokens(data);
+      return data.accessToken;
+    } catch (error) {
+      if (!globalThis.navigator?.locks) {
+        await new Promise((resolve) => setTimeout(resolve, CONCURRENT_REFRESH_WAIT_MS));
+      }
 
-    return this._refreshPromise;
+      // Recusado porque outra aba trocou o token primeiro: a sessão continua com o dela.
+      this._syncFromStorage();
+      if (this._refreshTokenValue && this._refreshTokenValue !== usedRefreshToken) {
+        return this._accessToken;
+      }
+
+      this._forceLogout();
+      throw error;
+    }
   }
 
   // Ponto único de "sair" no front-end — chamado tanto por `logout()` (saída
@@ -321,6 +404,9 @@ export default class AuthService extends ApiService {
   // Sempre limpa o estado local e manda pra tela de login, mesmo sem
   // resposta nenhuma do backend — é o "logout via front-end" pedido.
   _forceLogout() {
+    // Outra conta entrou em outra aba: a página já está recarregando.
+    if (this._reloading) return;
+
     this._clearTokens();
 
     if (typeof window !== 'undefined') {
