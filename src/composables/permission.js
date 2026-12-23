@@ -19,6 +19,10 @@ import checkPermissions from '../router/checkPermissions';
  * `EEditButton`/`EDeleteButton`; `meta.permission` de rota; `permissions`
  * de item de menu) aceita os dois formatos com uma única chamada.
  *
+ * A string pode ser um papel (`"CLIENT_ADMIN"`) ou uma permissão de tela
+ * (`"USERS:VIEW"`, contra `appInfo.user.screens`, da claim `screens` do token).
+ * O `CLIENT_ADMIN` não tem atalho: as telas dele também vêm no token.
+ *
  * Também aceita uma função `(user) => boolean`, chamada com `appInfo.user`
  * na hora da checagem — pra regras que dependem de mais que a role (ex.
  * `isDepartmentManager`, gestor de algum departamento). `ADMIN` libera
@@ -30,7 +34,8 @@ function hasPermission(permissionNeeded, ufNeeded) {
   const { appInfo } = useAppInfo();
   if (typeof permissionNeeded === 'function')
     return appInfo.user?.role === 'ADMIN' || !!permissionNeeded(appInfo.user ?? {});
-  return checkPermissions(permissionNeeded, ufNeeded, appInfo.user?.role, appInfo.user?.clientUf);
+  const { role, clientUf, screens } = appInfo.user ?? {};
+  return checkPermissions(permissionNeeded, ufNeeded, role, clientUf, screens);
 }
 
 /** Role que gere todos os departamentos (mesmo `DepartmentScope.ALL_DEPARTMENTS_ROLE` da java-base). */

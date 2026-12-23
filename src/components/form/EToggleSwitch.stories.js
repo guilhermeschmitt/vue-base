@@ -11,6 +11,7 @@ export default {
     binary: { control: 'boolean' },
     checkValue: { control: 'text' },
     uncheckValue: { control: 'text' },
+    indeterminate: { control: 'boolean' },
     disabled: { control: 'boolean' },
     checkLabel: { control: 'text' },
     uncheckLabel: { control: 'text' },
@@ -20,6 +21,7 @@ export default {
     id: 'modo-aviao',
     label: 'Airplane Mode',
     binary: true,
+    indeterminate: false,
     disabled: false,
     checkLabel: '',
     uncheckLabel: '',
@@ -37,6 +39,11 @@ export const Playground = {};
 
 export const Checked = {
   args: { modelValue: true },
+};
+
+/** Parcial: parte do grupo ligada. O clique liga tudo. */
+export const Indeterminate = {
+  args: { indeterminate: true },
 };
 
 /** Igual ao segundo print — label dos dois lados, o `label` simples é ignorado. */

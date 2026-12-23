@@ -25,6 +25,9 @@ defineOptions({ inheritAttrs: false });
  *
  * @example Valores customizados
  * <EToggleSwitch id="status" v-model="form.status" :binary="false" check-value="ATIVO" uncheck-value="INATIVO" label="Ativo" />
+ *
+ * @example Parcial (um grupo em que só parte está ligada): o pino fica no meio e o clique liga
+ * <EToggleSwitch id="grupo" :model-value="all" :indeterminate="some && !all" @update:model-value="setAll" />
  */
 const props = defineProps({
   /** Id do input real. */
@@ -55,6 +58,15 @@ const props = defineProps({
     default: undefined,
   },
 
+  /**
+   * Estado intermediário, para um interruptor que resume vários: o pino fica no meio e o clique liga (`true` /
+   * `checkValue`), seja qual for o `v-model`.
+   */
+  indeterminate: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Desabilita o campo. */
   disabled: {
     type: Boolean,
@@ -76,7 +88,9 @@ const props = defineProps({
 
 const model = defineModel();
 
-const checked = computed(() => (props.binary ? !!model.value : model.value === props.checkValue));
+const checked = computed(
+  () => !props.indeterminate && (props.binary ? !!model.value : model.value === props.checkValue),
+);
 
 const hasSideLabels = computed(() => !!props.checkLabel || !!props.uncheckLabel);
 
@@ -86,7 +100,9 @@ const isDisabled = computed(() => props.disabled || formDisabled.value);
 function toggle() {
   if (isDisabled.value) return;
 
-  if (props.binary) {
+  if (props.indeterminate) {
+    model.value = props.binary ? true : props.checkValue;
+  } else if (props.binary) {
     model.value = !model.value;
   } else {
     model.value = checked.value ? props.uncheckValue : props.checkValue;
@@ -107,12 +123,15 @@ function toggle() {
       class="e-toggle__input"
       :checked="checked"
       :disabled="isDisabled"
-      :aria-checked="checked"
+      :aria-checked="indeterminate ? 'mixed' : checked"
       v-bind="$attrs"
       @change="toggle"
     />
 
-    <span class="e-toggle__track" :class="{ 'e-toggle__track--checked': checked }">
+    <span
+      class="e-toggle__track"
+      :class="{ 'e-toggle__track--checked': checked, 'e-toggle__track--indeterminate': indeterminate }"
+    >
       <span class="e-toggle__thumb" />
     </span>
 
@@ -188,11 +207,20 @@ function toggle() {
   transform: translateX(18px);
 }
 
+.e-toggle__track--indeterminate {
+  background: var(--e-color-primary-border);
+}
+
+.e-toggle__track--indeterminate .e-toggle__thumb {
+  transform: translateX(9px);
+}
+
 .e-toggle--disabled .e-toggle__track {
   background: var(--e-color-surface-hover);
 }
 
-.e-toggle--disabled .e-toggle__track--checked {
+.e-toggle--disabled .e-toggle__track--checked,
+.e-toggle--disabled .e-toggle__track--indeterminate {
   background: var(--e-color-border-strong);
 }
 

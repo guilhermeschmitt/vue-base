@@ -2,6 +2,7 @@ import ApiService from './ApiService';
 import Core from '../Core';
 import { useAppInfo } from '../composables/appInfo';
 import { decodeJwtPayload } from '../utils/jwt';
+import { expandScreenPermissions } from '../utils/screenPermissions';
 
 const STORAGE_KEYS = {
   accessToken: 'e-auth-access-token',
@@ -173,7 +174,8 @@ export default class AuthService extends ApiService {
    * o token não traz. Como vem do token, muda junto com ele (login/refresh).
    * Idem `departmentId` (departamento da pessoa, `null` sem) e
    * `managedDepartments` (ids dos que ela gere, `[]` sem — ver
-   * `isDepartmentManager`).
+   * `isDepartmentManager`). E a claim `screens` vira `appInfo.user.screens`
+   * (`["USERS:VIEW", ...]`), as permissões de tela do `hasPermission`.
    */
   _syncRoleFromAccessToken() {
     if (!this._accessToken) return;
@@ -184,7 +186,8 @@ export default class AuthService extends ApiService {
     const departmentId = payload?.departmentId ?? null;
     const managedDepartments = Array.isArray(payload?.managedDepartments) ? payload.managedDepartments : [];
     const { appInfo, setAppInfo } = useAppInfo();
-    setAppInfo({ user: { ...(appInfo.user || {}), role, products, departmentId, managedDepartments } });
+    const screens = expandScreenPermissions(payload?.screens);
+    setAppInfo({ user: { ...(appInfo.user || {}), role, products, departmentId, managedDepartments, screens } });
   }
 
   _clearTokens() {
