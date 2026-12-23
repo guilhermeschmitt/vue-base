@@ -8,7 +8,7 @@ import Core from '../Core';
 // próprio refresh não pode depender de um refresh anterior) são excluídos
 // da lógica de renovação/retentativa abaixo, senão o refresh tentaria se
 // autorrenovar antes de rodar.
-const AUTH_NO_RETRY_PATHS = ['/login', '/refresh'];
+const AUTH_NO_RETRY_PATHS = ['/login', '/refresh', '/reset-password'];
 
 function isAuthEndpoint(config) {
   return !!config?.baseURL?.endsWith('/auth') && AUTH_NO_RETRY_PATHS.includes(config.url);
