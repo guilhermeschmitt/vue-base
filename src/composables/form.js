@@ -1,9 +1,9 @@
-import { onBeforeMount, onBeforeUnmount, onMounted, ref } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useValidation } from "./validation";
-import { useToast } from "./toast";
-import { useModal } from "./modal";
-import { get, isFunction } from "lodash";
+import { onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import { useValidation } from './validation';
+import { useToast } from './toast';
+import { useModal } from './modal';
+import { get, isFunction } from 'lodash';
 
 export function useForm({
   structure,
@@ -38,7 +38,7 @@ export function useForm({
   }
 
   function hasUnsavedChanges() {
-    return state.value !== "VIEW" && isDirty();
+    return state.value !== 'VIEW' && isDirty();
   }
 
   // Usado tanto pelo botão Cancelar (`onCancel`) quanto pelo guard de saída
@@ -51,10 +51,10 @@ export function useForm({
   function confirmDiscardChanges() {
     return new Promise((resolve) => {
       modal.onDelete({
-        title: "Sair sem salvar?",
-        message: "Você tem alterações não salvas. Se sair agora, elas serão perdidas.",
-        confirmButtonLabel: "Sair sem salvar",
-        cancelButtonLabel: "Continuar editando",
+        title: 'Sair sem salvar?',
+        message: 'Você tem alterações não salvas. Se sair agora, elas serão perdidas.',
+        confirmButtonLabel: 'Sair sem salvar',
+        cancelButtonLabel: 'Continuar editando',
         onConfirm: () => resolve(true),
         onCancel: () => resolve(false),
       });
@@ -89,7 +89,7 @@ export function useForm({
 
   function goBack() {
     if (emit) {
-      emit("cancel");
+      emit('cancel');
     } else {
       router.go(-1);
     }
@@ -121,13 +121,13 @@ export function useForm({
       } else if (isFunction(service.submitForm)) {
         await service.submitForm(record, params);
       } else {
-        if (state.value === "INSERT") await insert();
+        if (state.value === 'INSERT') await insert();
         else await update();
       }
 
       return true;
     } catch (error) {
-      toast.error("Não foi possível salvar o registro.");
+      toast.error('Não foi possível salvar o registro.');
       return false;
     } finally {
       loading.value = false;
@@ -148,7 +148,7 @@ export function useForm({
 
       if (isFunction(afterSubmit)) record = await afterSubmit(response);
 
-      toast.success("Registro incluído com sucesso.");
+      toast.success('Registro incluído com sucesso.');
       // Sem isso, o guard de saída de rota (abaixo) acharia que ainda há
       // alterações não salvas (o registro recém-incluído difere do
       // `formSnapshot` vazio inicial) e perguntaria de novo, por cima de um
@@ -168,7 +168,7 @@ export function useForm({
 
       if (isFunction(afterSubmit)) record = await afterSubmit(response);
 
-      toast.success("Registro alterado com sucesso.");
+      toast.success('Registro alterado com sucesso.');
       // Mesmo motivo do `insert()`: evita o guard de saída de rota
       // perguntar de novo sobre um salvamento que já aconteceu.
       markAsPristine();
@@ -187,20 +187,20 @@ export function useForm({
     state.value = route.meta.state;
 
     if (!state.value) {
-      const stateName = route.name.split(".").pop();
+      const stateName = route.name.split('.').pop();
 
-      if (stateName.includes("create")) {
-        state.value = "INSERT";
-      } else if (stateName.includes("edit")) {
-        state.value = "EDIT";
+      if (stateName.includes('create')) {
+        state.value = 'INSERT';
+      } else if (stateName.includes('edit')) {
+        state.value = 'EDIT';
       } else {
-        state.value = "VIEW";
+        state.value = 'VIEW';
       }
     }
   });
 
   onMounted(async () => {
-    const id = get(route.params, "id", null);
+    const id = get(route.params, 'id', null);
 
     loading.value = true;
     try {
@@ -210,9 +210,9 @@ export function useForm({
         await service.beforeLoad(id);
       }
 
-      if (id && ["EDIT", "VIEW"].includes(state.value)) {
+      if (id && ['EDIT', 'VIEW'].includes(state.value)) {
         await load(id);
-      } else if (state.value === "INSERT") {
+      } else if (state.value === 'INSERT') {
         loaded.value = true;
       }
 
@@ -224,7 +224,7 @@ export function useForm({
 
       markAsPristine();
     } catch (error) {
-      toast.error("Não foi possível carregar o registro.");
+      toast.error('Não foi possível carregar o registro.');
     } finally {
       loading.value = false;
     }
@@ -246,15 +246,15 @@ export function useForm({
   function handleBeforeUnload(event) {
     if (!hasUnsavedChanges()) return;
     event.preventDefault();
-    event.returnValue = "";
+    event.returnValue = '';
   }
 
   onMounted(() => {
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener('beforeunload', handleBeforeUnload);
   });
 
   onBeforeUnmount(() => {
-    window.removeEventListener("beforeunload", handleBeforeUnload);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
   });
 
   return {

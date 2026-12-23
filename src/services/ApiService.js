@@ -1,5 +1,5 @@
-import HttpRequest from "./HttpRequest";
-import { queryParamsHelper } from "../helpers/queryParamsHelper";
+import HttpRequest from './HttpRequest';
+import { queryParamsHelper } from '../helpers/queryParamsHelper';
 
 export default class ApiService {
   _config;
@@ -55,7 +55,7 @@ export default class ApiService {
   }
 
   set pageSort(value) {
-    return (this._config.pageSort = value);
+    this._config.pageSort = value;
   }
 
   formatUrlParams(page, sort, filters, size, options = {}) {

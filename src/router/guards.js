@@ -1,5 +1,5 @@
-import Core from "../Core";
-import { usePermission } from "../composables/permission";
+import Core from '../Core';
+import { usePermission } from '../composables/permission';
 
 // `Core.auth.isAuthenticated` só reflete um access token vigente — um F5 com
 // o access token vencido mas o refresh token ainda válido cairia em `false`
@@ -18,8 +18,8 @@ export function registerRouterGuards(router, options = {}) {
     // rota autenticada fica pra quando o restante do enforcement também
     // existir; ver TODO em `ELayoutAuthenticated.vue`. Isso é suficiente pra
     // cobrir o caso de rota autenticada mas sem sessão (ver abaixo).
-    if (to.name === "base.not-found" && !hasSession()) {
-      next({ name: "base.login" });
+    if (to.name === 'base.not-found' && !hasSession()) {
+      next({ name: 'base.login' });
       return;
     }
 
@@ -35,7 +35,7 @@ export function registerRouterGuards(router, options = {}) {
     // direto pro login em vez de mostrar a 404. Não revela se a rota existe
     // nem se é só uma questão de permissão pra quem não está autenticado.
     if (to.meta?.permission && !usePermission().hasPermission(to.meta.permission)) {
-      next({ name: "base.not-found" });
+      next({ name: 'base.not-found' });
       return;
     }
 

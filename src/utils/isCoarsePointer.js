@@ -5,7 +5,7 @@
 // mas mouse como entrada principal deve continuar se comportando como
 // desktop.
 export function isCoarsePointer() {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(pointer: coarse)").matches
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(pointer: coarse)').matches
     : false;
 }

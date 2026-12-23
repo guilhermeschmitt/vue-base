@@ -198,49 +198,49 @@ function handleClick(event) {
     :is="tooltip ? ETooltip : NoTooltip"
     v-bind="tooltip ? { text: tooltip, placement: tooltipPlacement, class: 'e-button__tooltip' } : {}"
   >
-  <template #default="{ describedBy }">
-  <component
-    :is="isLink ? RouterLink : 'button'"
-    v-bind="$attrs"
-    :to="isLink ? to : undefined"
-    :aria-describedby="describedBy || $attrs['aria-describedby']"
-    :type="isLink ? undefined : nativeType"
-    class="e-button"
-    :class="[
-      `e-button--type-${type}`,
-      `e-button--size-${size}`,
-      {
-        'e-button--raised': raised,
-        'e-button--rounded': rounded,
-        'e-button--ghost': ghost,
-        'e-button--outlined': outlined,
-        'e-button--loading': loading,
-        'e-button--icon-only': isIconOnly,
-      },
-    ]"
-    :disabled="isLink ? undefined : disabled || loading"
-    :aria-label="isIconOnly && label ? label : undefined"
-    :aria-busy="loading || undefined"
-    @click="handleClick"
-  >
-    <slot name="content">
-      <template v-if="loading">
-        <EIcon icon="progress_activity" :size="size" class="e-button__icon e-button__icon--spin" />
-        <span class="e-button__label">{{ loadingLabel }}</span>
-      </template>
+    <template #default="{ describedBy }">
+      <component
+        :is="isLink ? RouterLink : 'button'"
+        v-bind="$attrs"
+        :to="isLink ? to : undefined"
+        :aria-describedby="describedBy || $attrs['aria-describedby']"
+        :type="isLink ? undefined : nativeType"
+        class="e-button"
+        :class="[
+          `e-button--type-${type}`,
+          `e-button--size-${size}`,
+          {
+            'e-button--raised': raised,
+            'e-button--rounded': rounded,
+            'e-button--ghost': ghost,
+            'e-button--outlined': outlined,
+            'e-button--loading': loading,
+            'e-button--icon-only': isIconOnly,
+          },
+        ]"
+        :disabled="isLink ? undefined : disabled || loading"
+        :aria-label="isIconOnly && label ? label : undefined"
+        :aria-busy="loading || undefined"
+        @click="handleClick"
+      >
+        <slot name="content">
+          <template v-if="loading">
+            <EIcon icon="progress_activity" :size="size" class="e-button__icon e-button__icon--spin" />
+            <span class="e-button__label">{{ loadingLabel }}</span>
+          </template>
 
-      <template v-else-if="isIconOnly">
-        <EIcon :icon="icon" :size="size" class="e-button__icon" />
-      </template>
+          <template v-else-if="isIconOnly">
+            <EIcon :icon="icon" :size="size" class="e-button__icon" />
+          </template>
 
-      <template v-else>
-        <EIcon v-if="prependIcon" :icon="prependIcon" :size="size" class="e-button__icon" />
-        <span v-if="label" class="e-button__label">{{ label }}</span>
-        <EIcon v-if="suffixIcon" :icon="suffixIcon" :size="size" class="e-button__icon" />
-      </template>
-    </slot>
-  </component>
-  </template>
+          <template v-else>
+            <EIcon v-if="prependIcon" :icon="prependIcon" :size="size" class="e-button__icon" />
+            <span v-if="label" class="e-button__label">{{ label }}</span>
+            <EIcon v-if="suffixIcon" :icon="suffixIcon" :size="size" class="e-button__icon" />
+          </template>
+        </slot>
+      </component>
+    </template>
   </component>
 </template>
 

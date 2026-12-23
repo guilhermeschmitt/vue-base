@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router';
 import EHeader from '../misc/EHeader.vue';
 import ECard from '../panel/ECard.vue';
 import ESubHeader from '../misc/ESubHeader.vue';
-import EDivider from '../panel/EDivider.vue';
 import EButton from '../button/EButton.vue';
 import { provideFormDisabled } from '../../composables/formDisabled';
 import { isCoarsePointer } from '../../utils/isCoarsePointer';
@@ -110,9 +109,12 @@ onMounted(() => {
   if (!props.loading) focusFirstField();
 });
 
-watch(() => props.loading, (loading, wasLoading) => {
-  if (wasLoading && !loading) focusFirstField();
-});
+watch(
+  () => props.loading,
+  (loading, wasLoading) => {
+    if (wasLoading && !loading) focusFirstField();
+  },
+);
 </script>
 
 <template>
@@ -141,19 +143,8 @@ watch(() => props.loading, (loading, wasLoading) => {
         </div>
 
         <div v-else class="e-form__footer">
-          <EButton
-            id="btn_form_cancel"
-            :label="cancelButtonLabel"
-            type="secondary"
-            outlined
-            @click="handleCancel"
-          />
-          <EButton
-            v-if="showConfirmButton"
-            id="btn_form_confirm"
-            native-type="submit"
-            :label="saveButtonLabel"
-          />
+          <EButton id="btn_form_cancel" :label="cancelButtonLabel" type="secondary" outlined @click="handleCancel" />
+          <EButton v-if="showConfirmButton" id="btn_form_confirm" native-type="submit" :label="saveButtonLabel" />
         </div>
       </template>
     </ECard>

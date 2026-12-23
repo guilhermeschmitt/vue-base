@@ -122,11 +122,14 @@ function syncFromModel() {
   }
 }
 
-watch(() => model.value, () => {
-  if (document.activeElement !== inputRef.value) {
-    syncFromModel();
-  }
-});
+watch(
+  () => model.value,
+  () => {
+    if (document.activeElement !== inputRef.value) {
+      syncFromModel();
+    }
+  },
+);
 
 watch(() => props.mask, syncFromModel);
 

@@ -63,7 +63,16 @@ export const Disabled = {
 
 /** Sem `label` próprio: o grupo é nomeado por um elemento de fora (`labelledby`), ex. a pergunta ao lado. */
 export const NomeadoPorFora = {
-  args: { id: 'epi', label: '', labelledby: 'pergunta-epi', modelValue: null, options: [{ label: 'Sim', value: true }, { label: 'Não', value: false }] },
+  args: {
+    id: 'epi',
+    label: '',
+    labelledby: 'pergunta-epi',
+    modelValue: null,
+    options: [
+      { label: 'Sim', value: true },
+      { label: 'Não', value: false },
+    ],
+  },
   render: (args) => ({
     components: { ERadioButtonGroup },
     setup: () => ({ args }),

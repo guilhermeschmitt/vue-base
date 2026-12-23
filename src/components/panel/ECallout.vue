@@ -70,7 +70,13 @@ const resolvedIcon = computed(() => (props.icon === undefined ? DEFAULT_ICONS[pr
     </div>
     <div class="e-callout__body">
       <!-- Sem título, o ícone vai ao lado do conteúdo. -->
-      <EIcon v-if="!title && resolvedIcon" :icon="resolvedIcon" size="small" class="e-callout__icon" aria-hidden="true" />
+      <EIcon
+        v-if="!title && resolvedIcon"
+        :icon="resolvedIcon"
+        size="small"
+        class="e-callout__icon"
+        aria-hidden="true"
+      />
       <div class="e-callout__content">
         <slot />
       </div>

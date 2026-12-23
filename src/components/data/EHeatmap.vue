@@ -77,16 +77,15 @@ const cellTitle = (row, column, value) => `${row.label}, ${column.label}: ${prop
   <div class="e-heatmap">
     <div class="e-heatmap__scroll">
       <table class="e-heatmap__table">
-        <caption class="e-heatmap__sr">{{ title }}</caption>
+        <caption class="e-heatmap__sr">
+          {{
+            title
+          }}
+        </caption>
         <thead>
           <tr>
             <td />
-            <th
-              v-for="(column, index) in columns"
-              :key="column.key"
-              scope="col"
-              class="e-heatmap__column"
-            >
+            <th v-for="(column, index) in columns" :key="column.key" scope="col" class="e-heatmap__column">
               <span :class="{ 'e-heatmap__sr': index % columnLabelEvery !== 0 }">{{ column.label }}</span>
             </th>
           </tr>

@@ -1,4 +1,4 @@
-import NotFound from "../views/errors/NotFound.vue";
+import NotFound from '../views/errors/NotFound.vue';
 
 /**
  * notFoundRoute — rota "catch-all" (`/:pathMatch(.*)*`) para qualquer URL
@@ -18,8 +18,8 @@ import NotFound from "../views/errors/NotFound.vue";
  * registro), mas convencionalmente fica por último.
  */
 const notFoundRoute = {
-  path: "/:pathMatch(.*)*",
-  name: "base.not-found",
+  path: '/:pathMatch(.*)*',
+  name: 'base.not-found',
   component: NotFound,
 };
 

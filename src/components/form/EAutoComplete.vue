@@ -241,9 +241,12 @@ function scheduleSearch(query) {
 // A prop `options` muda quando quem consome o componente responde ao
 // @search — é esse o único sinal que o componente tem de que a busca
 // terminou, já que @search é só um evento (fire-and-forget).
-watch(() => props.options, () => {
-  loading.value = false;
-});
+watch(
+  () => props.options,
+  () => {
+    loading.value = false;
+  },
+);
 
 function onInput(event) {
   const value = event.target.value;
@@ -335,14 +338,19 @@ function handleDocumentClick(event) {
           :aria-invalid="invalid"
           :disabled="isDisabled"
           :placeholder="placeholder"
-          style="flex: 1 1 auto; min-width: 0;"
+          style="flex: 1 1 auto; min-width: 0"
           v-bind="$attrs"
           @input="onInput"
           @focus="onFocus"
           @blur="handleBlur"
         />
 
-        <EIcon v-if="loading" icon="progress_activity" size="small" class="e-autocomplete__icon e-autocomplete__icon--spin" />
+        <EIcon
+          v-if="loading"
+          icon="progress_activity"
+          size="small"
+          class="e-autocomplete__icon e-autocomplete__icon--spin"
+        />
 
         <button
           v-else-if="showClear && hasValue"
@@ -361,7 +369,10 @@ function handleDocumentClick(event) {
       <div v-if="loading" class="e-autocomplete__status">{{ loadingLabel }}</div>
 
       <template v-else>
-        <label v-if="multiple && selectAll && options.length > 0" class="e-autocomplete__option e-autocomplete__option--select-all">
+        <label
+          v-if="multiple && selectAll && options.length > 0"
+          class="e-autocomplete__option e-autocomplete__option--select-all"
+        >
           <input type="checkbox" :checked="allSelected" @change="toggleSelectAll" />
           <span>{{ selectAllLabel }}</span>
         </label>

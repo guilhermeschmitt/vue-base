@@ -96,11 +96,9 @@ function toggle() {
 
 <template>
   <label class="e-toggle" :class="{ 'e-toggle--disabled': isDisabled }">
-    <span
-      v-if="hasSideLabels"
-      class="e-toggle__side-label"
-      :class="{ 'e-toggle__side-label--active': !checked }"
-    >{{ uncheckLabel }}</span>
+    <span v-if="hasSideLabels" class="e-toggle__side-label" :class="{ 'e-toggle__side-label--active': !checked }">{{
+      uncheckLabel
+    }}</span>
 
     <input
       :id="id"
@@ -118,11 +116,9 @@ function toggle() {
       <span class="e-toggle__thumb" />
     </span>
 
-    <span
-      v-if="hasSideLabels"
-      class="e-toggle__side-label"
-      :class="{ 'e-toggle__side-label--active': checked }"
-    >{{ checkLabel }}</span>
+    <span v-if="hasSideLabels" class="e-toggle__side-label" :class="{ 'e-toggle__side-label--active': checked }">{{
+      checkLabel
+    }}</span>
 
     <span v-else-if="label" class="e-toggle__label">{{ label }}</span>
   </label>

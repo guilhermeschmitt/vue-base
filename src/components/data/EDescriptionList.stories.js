@@ -7,7 +7,12 @@ const ITEMS = [
   { key: 'requester', label: 'Solicitante', value: 'Ana Souza' },
   { key: 'registered', label: 'Cadastro', value: '26/09/2026 13:06' },
   { key: 'owner', label: 'Responsável', value: null },
-  { key: 'description', label: 'Descrição', value: 'Texto longo ocupando a linha inteira.\nQuebras de linha são mantidas.', full: true },
+  {
+    key: 'description',
+    label: 'Descrição',
+    value: 'Texto longo ocupando a linha inteira.\nQuebras de linha são mantidas.',
+    full: true,
+  },
 ];
 
 /** @type { import('@storybook/vue3-vite').Meta<typeof EDescriptionList> } */
@@ -38,7 +43,12 @@ export const Playground = {};
 
 /** Valor vazio mostra `empty` (traço) em vez de sumir — os campos não mudam de lugar entre registros. */
 export const ValorVazio = {
-  args: { items: [{ key: 'owner', label: 'Responsável', value: null }, { key: 'doc', label: 'Documento', value: '' }] },
+  args: {
+    items: [
+      { key: 'owner', label: 'Responsável', value: null },
+      { key: 'doc', label: 'Documento', value: '' },
+    ],
+  },
 };
 
 /** O slot `#<key>` troca só o valor (badge, link, botão); o rótulo continua vindo do item. */

@@ -13,17 +13,17 @@ import ECalendar from './ECalendar.vue';
 import EAttachments from './EAttachments.vue';
 
 export default {
-    ETable,
-    EFilter,
-    ELegenda,
-    ETableEmpty,
-    EStatus,
-    EStatusBadge,
-    EKanban,
-    EDescriptionList,
-    ETimeline,
-    EChart,
-    EHeatmap,
-    ECalendar,
-    EAttachments,
-}
+  ETable,
+  EFilter,
+  ELegenda,
+  ETableEmpty,
+  EStatus,
+  EStatusBadge,
+  EKanban,
+  EDescriptionList,
+  ETimeline,
+  EChart,
+  EHeatmap,
+  ECalendar,
+  EAttachments,
+};

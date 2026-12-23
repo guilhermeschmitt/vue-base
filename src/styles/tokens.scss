@@ -106,11 +106,10 @@
   // (self-hospedar uma fonte de display própria, como foi feito com os
   // ícones Material Symbols, é um upgrade futuro possível — não faz parte
   // desta rodada).
-  --e-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --e-font-family-base:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --e-font-family-heading: var(--e-font-family-base);
-  --e-font-family-mono: ui-monospace, 'SFMono-Regular', Consolas,
-    'Liberation Mono', Menlo, monospace;
+  --e-font-family-mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
   --e-font-size-xs: 0.75rem;
   --e-font-size-sm: 0.875rem;

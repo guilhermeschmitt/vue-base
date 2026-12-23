@@ -10,13 +10,13 @@
 // é `.when()` (mais verboso, mas mais poderoso: troca o schema inteiro, não
 // só liga/desliga obrigatoriedade). Criamos `.requiredIf()` como açúcar pra
 // caso mais comum (só precisa condicionar se o campo é obrigatório ou não).
-import * as yup from "yup";
-import { isValidDocument } from "./documentValidator";
-import { isStrongPassword } from "./passwordRules";
-import { HEX_COLOR } from "./color";
+import * as yup from 'yup';
+import { isValidDocument } from './documentValidator';
+import { isStrongPassword } from './passwordRules';
+import { HEX_COLOR } from './color';
 
-yup.addMethod(yup.string, "document", function document(message = "CPF ou CNPJ inválido.") {
-  return this.test("document", message, (value) => {
+yup.addMethod(yup.string, 'document', function document(message = 'CPF ou CNPJ inválido.') {
+  return this.test('document', message, (value) => {
     if (!value) return true; // deixa o .required() cuidar de campo vazio
     return isValidDocument(value);
   });
@@ -25,20 +25,20 @@ yup.addMethod(yup.string, "document", function document(message = "CPF ou CNPJ i
 // Regras em `passwordRules.js`, compartilhadas com o indicador de força do `EInputPassword` (`strength`).
 yup.addMethod(
   yup.string,
-  "password",
+  'password',
   function password(
-    message = "A senha deve ter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula, um número e um caractere especial."
+    message = 'A senha deve ter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula, um número e um caractere especial.',
   ) {
-    return this.test("password", message, (value) => {
+    return this.test('password', message, (value) => {
       if (!value) return true; // deixa o .required() cuidar de campo vazio
       return isStrongPassword(value);
     });
-  }
+  },
 );
 
 // Cor `#RRGGBB`, o formato que o `EInputColor` grava (`HEX_COLOR` em `color.js`).
-yup.addMethod(yup.string, "hexColor", function hexColor(message = "Cor inválida — use o formato #RRGGBB.") {
-  return this.test("hexColor", message, (value) => {
+yup.addMethod(yup.string, 'hexColor', function hexColor(message = 'Cor inválida — use o formato #RRGGBB.') {
+  return this.test('hexColor', message, (value) => {
     if (!value) return true; // deixa o .required() cuidar de campo vazio
     return HEX_COLOR.test(value);
   });
@@ -52,8 +52,8 @@ yup.addMethod(yup.string, "hexColor", function hexColor(message = "Cor inválida
 // comum de todas elas, e é nele que precisa registrar pra funcionar em
 // qualquer tipo de campo (o requisito aqui é só "tem valor ou não", igual o
 // `.required()` nativo, que também funciona em qualquer tipo).
-yup.addMethod(yup.Schema, "requiredIf", function requiredIf(condition, message = "Campo obrigatório.") {
-  return this.test("requiredIf", message, function (value) {
+yup.addMethod(yup.Schema, 'requiredIf', function requiredIf(condition, message = 'Campo obrigatório.') {
+  return this.test('requiredIf', message, function (value) {
     // `condition` pode ser um boolean fixo ou uma função `(campoPai, contexto) => boolean`:
     // - `campoPai` (`this.parent`) são os outros campos do mesmo objeto (ex.: pra exigir um
     //   campo só se outro campo do formulário tiver um certo valor);
@@ -61,11 +61,12 @@ yup.addMethod(yup.Schema, "requiredIf", function requiredIf(condition, message =
     //   — no `useForm`/`useValidation` da lib, isso é o `validationContext` (ver `form.js`),
     //   então dá pra condicionar por algo que não faz parte do `form` em si, tipo o `state`
     //   (INSERT/EDIT/VIEW) do `useForm`.
-    const isRequired = typeof condition === "function" ? condition(this.parent, this.options.context) : Boolean(condition);
+    const isRequired =
+      typeof condition === 'function' ? condition(this.parent, this.options.context) : Boolean(condition);
 
     if (!isRequired) return true;
 
-    if (value === undefined || value === null || value === "") return false;
+    if (value === undefined || value === null || value === '') return false;
 
     // Array (ex.: `yup.array().requiredIf(...)`) só conta como "preenchido" com pelo menos um item.
     if (Array.isArray(value)) return value.length > 0;
@@ -89,16 +90,16 @@ const UNIQUE_CACHE_MS = 30000;
 
 yup.addMethod(
   yup.Schema,
-  "unique",
-  function unique({ service, field, scope, message = "Valor já cadastrado.", delay = 400 } = {}) {
+  'unique',
+  function unique({ service, field, scope, message = 'Valor já cadastrado.', delay = 400 } = {}) {
     const cache = new Map();
     let latestCall = 0;
 
-    return this.test("unique", message, async function (value) {
-      if (value === undefined || value === null || value === "") return true;
+    return this.test('unique', message, async function (value) {
+      if (value === undefined || value === null || value === '') return true;
 
-      const scopeValues = typeof scope === "function" ? scope(this.parent, this.options.context) : scope || {};
-      if (Object.values(scopeValues).some((item) => item === undefined || item === null || item === "")) return true;
+      const scopeValues = typeof scope === 'function' ? scope(this.parent, this.options.context) : scope || {};
+      if (Object.values(scopeValues).some((item) => item === undefined || item === null || item === '')) return true;
 
       const params = { field: field ?? this.path, value, scope: scopeValues, id: this.parent?.id ?? null };
       const key = JSON.stringify(params);

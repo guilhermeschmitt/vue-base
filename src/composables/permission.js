@@ -1,5 +1,5 @@
-import { useAppInfo } from "./appInfo";
-import checkPermissions from "../router/checkPermissions";
+import { useAppInfo } from './appInfo';
+import checkPermissions from '../router/checkPermissions';
 
 /**
  * `usePermission()` — não é mais um estado "singleton imperativo" próprio
@@ -25,16 +25,16 @@ import checkPermissions from "../router/checkPermissions";
  * sempre, como nas chaves.
  */
 function hasPermission(permissionNeeded, ufNeeded) {
-  if (typeof permissionNeeded === "boolean") return permissionNeeded;
+  if (typeof permissionNeeded === 'boolean') return permissionNeeded;
 
   const { appInfo } = useAppInfo();
-  if (typeof permissionNeeded === "function")
-    return appInfo.user?.role === "ADMIN" || !!permissionNeeded(appInfo.user ?? {});
+  if (typeof permissionNeeded === 'function')
+    return appInfo.user?.role === 'ADMIN' || !!permissionNeeded(appInfo.user ?? {});
   return checkPermissions(permissionNeeded, ufNeeded, appInfo.user?.role, appInfo.user?.clientUf);
 }
 
 /** Role que gere todos os departamentos (mesmo `DepartmentScope.ALL_DEPARTMENTS_ROLE` da java-base). */
-export const ALL_DEPARTMENTS_ROLE = "CLIENT_ADMIN";
+export const ALL_DEPARTMENTS_ROLE = 'CLIENT_ADMIN';
 
 /**
  * Gestor de algum departamento: o `CLIENT_ADMIN` (gere todos) ou quem tem a

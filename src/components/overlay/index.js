@@ -6,10 +6,10 @@ import EToast from './EToast.vue';
 import ETooltip from './ETooltip.vue';
 
 export default {
-    EActionMenu,
-    EFloating,
-    EModal,
-    EModalContainer,
-    EToast,
-    ETooltip,
-}
+  EActionMenu,
+  EFloating,
+  EModal,
+  EModalContainer,
+  EToast,
+  ETooltip,
+};

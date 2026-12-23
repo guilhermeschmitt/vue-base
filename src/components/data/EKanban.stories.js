@@ -5,7 +5,14 @@ const card = (id, title) => ({ id, title });
 
 function sampleColumns() {
   return [
-    { key: 'todo', title: 'To do', icon: 'radio_button_unchecked', total: 12, hasMore: true, items: [card(1, 'Fix the printer'), card(2, 'Order toner'), card(3, 'Call the supplier')] },
+    {
+      key: 'todo',
+      title: 'To do',
+      icon: 'radio_button_unchecked',
+      total: 12,
+      hasMore: true,
+      items: [card(1, 'Fix the printer'), card(2, 'Order toner'), card(3, 'Call the supplier')],
+    },
     { key: 'doing', title: 'Doing', icon: 'pending', total: 1, items: [card(4, 'Replace the router')] },
     { key: 'done', title: 'Done', icon: 'check_circle', total: 0, items: [] },
   ];
@@ -68,7 +75,14 @@ export const Carregando = {
       args,
       columns: [
         { key: 'todo', title: 'To do', items: [], loading: true },
-        { key: 'doing', title: 'Doing', total: 8, hasMore: true, loading: true, items: [card(1, 'Replace the router')] },
+        {
+          key: 'doing',
+          title: 'Doing',
+          total: 8,
+          hasMore: true,
+          loading: true,
+          items: [card(1, 'Replace the router')],
+        },
       ],
     }),
     template: `<EKanban v-bind="args" :columns="columns">${cardTemplate}</EKanban>`,

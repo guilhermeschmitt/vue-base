@@ -1,7 +1,7 @@
 <script setup>
-import EButton from "../button/EButton.vue";
-import EIcon from "../icon/EIcon.vue";
-import EDivider from "../panel/EDivider.vue";
+import EButton from '../button/EButton.vue';
+import EIcon from '../icon/EIcon.vue';
+import EDivider from '../panel/EDivider.vue';
 
 /**
  * EFilter — moldura visual da barra de filtros do `ETable`: uma faixa
@@ -26,13 +26,13 @@ defineProps({
   /** Texto do botão de buscar. */
   searchButtonCaption: {
     type: String,
-    default: "Buscar",
+    default: 'Buscar',
   },
 
   /** Texto do botão de limpar. */
   clearButtonCaption: {
     type: String,
-    default: "Limpar",
+    default: 'Limpar',
   },
 
   /** Enquanto `true`, desabilita os botões de buscar/limpar (ex.: tabela já carregando). */
@@ -43,7 +43,7 @@ defineProps({
 });
 
 /** Emitido ao clicar em "Buscar" ou "Limpar", respectivamente. */
-defineEmits(["search", "clear"]);
+defineEmits(['search', 'clear']);
 </script>
 
 <template>
@@ -57,21 +57,11 @@ defineEmits(["search", "clear"]);
         <slot />
       </div>
 
-      <EDivider style="height: 100%; border-right: solid 1px var(--e-color-border);"/>
+      <EDivider style="height: 100%; border-right: solid 1px var(--e-color-border)" />
 
       <div class="e-filter__actions">
-        <EButton
-          :label="searchButtonCaption"
-          :disabled="loading"
-          @click="$emit('search')"
-        />
-        <EButton
-          type="secondary"
-          outlined
-          :label="clearButtonCaption"
-          :disabled="loading"
-          @click="$emit('clear')"
-        />
+        <EButton :label="searchButtonCaption" :disabled="loading" @click="$emit('search')" />
+        <EButton type="secondary" outlined :label="clearButtonCaption" :disabled="loading" @click="$emit('clear')" />
       </div>
     </div>
   </div>

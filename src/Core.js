@@ -1,9 +1,8 @@
-import { registerRouterGuards } from "./router/guards";
-import { registerComponents } from "./plugins/components";
-import { useTheme } from "./composables/theme";
-import { useAppInfo } from "./composables/appInfo";
-import { usePermission } from "./composables/permission";
-import AuthService from "./services/AuthService";
+import { registerRouterGuards } from './router/guards';
+import { registerComponents } from './plugins/components';
+import { useTheme } from './composables/theme';
+import { useAppInfo } from './composables/appInfo';
+import AuthService from './services/AuthService';
 
 class Core {
   _vue;
@@ -58,7 +57,7 @@ class Core {
 
   get routes() {
     // return RouteServiceProvider
-    return "";
+    return '';
   }
 
   get router() {
@@ -67,7 +66,7 @@ class Core {
 
   get stores() {
     // return StoreServiceProvider;
-    return "";
+    return '';
   }
 
   get store() {

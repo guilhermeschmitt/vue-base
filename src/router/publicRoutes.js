@@ -1,20 +1,20 @@
-import LoginForm from "../views/auth/LoginForm.vue";
-import EsqueciSenhaForm from "../views/auth/EsqueciSenhaForm.vue";
-import RecuperarSenhaForm from "../views/auth/RecuperarSenhaForm.vue";
-import Core from "../Core";
+import LoginForm from '../views/auth/LoginForm.vue';
+import EsqueciSenhaForm from '../views/auth/EsqueciSenhaForm.vue';
+import RecuperarSenhaForm from '../views/auth/RecuperarSenhaForm.vue';
+import Core from '../Core';
 
 const publicRoutes = [
   {
-    path: "/login",
-    name: "base.login",
+    path: '/login',
+    name: 'base.login',
     component: LoginForm,
     meta: {
       public: true,
     },
   },
   {
-    path: "/logout",
-    name: "base.logout",
+    path: '/logout',
+    name: 'base.logout',
     meta: {
       public: true,
     },
@@ -30,16 +30,16 @@ const publicRoutes = [
     },
   },
   {
-    path: "/esqueci-senha",
-    name: "base.esqueci-senha",
+    path: '/esqueci-senha',
+    name: 'base.esqueci-senha',
     component: EsqueciSenhaForm,
     meta: {
       public: true,
     },
   },
   {
-    path: "/recuperar-senha",
-    name: "base.recuperar-senha",
+    path: '/recuperar-senha',
+    name: 'base.recuperar-senha',
     component: RecuperarSenhaForm,
     props: (route) => ({ token: route.query.token }),
     meta: {

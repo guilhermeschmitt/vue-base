@@ -55,12 +55,9 @@ const style = computed(() => (props.color ? { color: props.color } : undefined))
 </script>
 
 <template>
-  <span
-    class="material-symbols-outlined"
-    :class="`e-icon--size-${size}`"
-    :style="style"
-    aria-hidden="true"
-  >{{ icon }}</span>
+  <span class="material-symbols-outlined" :class="`e-icon--size-${size}`" :style="style" aria-hidden="true">{{
+    icon
+  }}</span>
 </template>
 
 <style lang="scss" scoped>

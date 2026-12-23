@@ -155,13 +155,16 @@ const inputRef = ref(null);
 const formDisabled = useFormDisabled();
 const isDisabled = computed(() => props.disabled || formDisabled.value);
 
-const formatter = computed(() => new Intl.NumberFormat('pt-BR', {
-  style: props.mode === 'currency' ? 'currency' : 'decimal',
-  currency: props.mode === 'currency' ? props.currency : undefined,
-  useGrouping: props.useGrouping,
-  minimumFractionDigits: props.minFractionDigits,
-  maximumFractionDigits: Math.max(props.maxFractionDigits, props.minFractionDigits),
-}));
+const formatter = computed(
+  () =>
+    new Intl.NumberFormat('pt-BR', {
+      style: props.mode === 'currency' ? 'currency' : 'decimal',
+      currency: props.mode === 'currency' ? props.currency : undefined,
+      useGrouping: props.useGrouping,
+      minimumFractionDigits: props.minFractionDigits,
+      maximumFractionDigits: Math.max(props.maxFractionDigits, props.minFractionDigits),
+    }),
+);
 
 function formatNumber(value) {
   if (value === null || value === undefined || Number.isNaN(value)) return '';
@@ -195,7 +198,10 @@ function buildLiveDisplay(rawValue) {
   const rawIntDigits = hasComma ? cleaned.slice(0, commaIndex) : cleaned;
   const intDigits = rawIntDigits.replace(/^0+(?=\d)/, '') || '0';
   const decDigits = hasComma
-    ? cleaned.slice(commaIndex + 1).replace(/,/g, '').slice(0, Math.max(props.maxFractionDigits, 0))
+    ? cleaned
+        .slice(commaIndex + 1)
+        .replace(/,/g, '')
+        .slice(0, Math.max(props.maxFractionDigits, 0))
     : '';
 
   const groupedInt = props.useGrouping ? intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : intDigits;
@@ -265,13 +271,16 @@ function syncDisplayFromModel() {
   inputRef.value.value = formatNumber(currentNumericValue());
 }
 
-watch(() => model.value, () => {
-  // não resincroniza enquanto o usuário está digitando, senão o próprio
-  // reformat da digitação seria sobrescrito por esse watch
-  if (document.activeElement !== inputRef.value) {
-    syncDisplayFromModel();
-  }
-});
+watch(
+  () => model.value,
+  () => {
+    // não resincroniza enquanto o usuário está digitando, senão o próprio
+    // reformat da digitação seria sobrescrito por esse watch
+    if (document.activeElement !== inputRef.value) {
+      syncDisplayFromModel();
+    }
+  },
+);
 
 onMounted(syncDisplayFromModel);
 
@@ -344,7 +353,7 @@ function step(direction) {
         :disabled="isDisabled"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
-        style="flex: 1 1 auto; min-width: 0;"
+        style="flex: 1 1 auto; min-width: 0"
         v-bind="$attrs"
         @input="onInput"
         @blur="onBlur"

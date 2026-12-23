@@ -103,16 +103,22 @@ function emitModel() {
 }
 
 function syncFromModel() {
-  rawChars = extractRawChars(model.value).map((char) => char.toUpperCase()).slice(0, 14).join('');
+  rawChars = extractRawChars(model.value)
+    .map((char) => char.toUpperCase())
+    .slice(0, 14)
+    .join('');
 
   if (inputRef.value) {
     inputRef.value.value = documentFormatter(rawChars);
   }
 }
 
-watch(() => model.value, () => {
-  if (document.activeElement !== inputRef.value) syncFromModel();
-});
+watch(
+  () => model.value,
+  () => {
+    if (document.activeElement !== inputRef.value) syncFromModel();
+  },
+);
 
 onMounted(syncFromModel);
 
@@ -123,7 +129,10 @@ function onInput(event) {
 
   const meaningfulBeforeCursor = countMeaningfulBefore(rawValue, cursorPos);
 
-  rawChars = extractRawChars(rawValue).map((char) => char.toUpperCase()).slice(0, 14).join('');
+  rawChars = extractRawChars(rawValue)
+    .map((char) => char.toUpperCase())
+    .slice(0, 14)
+    .join('');
   const display = documentFormatter(rawChars);
 
   el.value = display;

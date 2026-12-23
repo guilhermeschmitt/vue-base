@@ -46,9 +46,7 @@ const freshIds = ref(new Set());
 const announcement = ref('');
 
 const badge = computed(() => unreadBadge(state.unread));
-const buttonLabel = computed(() =>
-  state.unread ? `Notifications, ${state.unread} unread` : 'Notifications',
-);
+const buttonLabel = computed(() => (state.unread ? `Notifications, ${state.unread} unread` : 'Notifications'));
 const listRoute = computed(() => Core.options?.notifications?.route);
 const showViewAll = computed(() => state.total > LATEST && !!listRoute.value && router.hasRoute(listRoute.value));
 
@@ -58,10 +56,13 @@ useEventStream(() => notifications.service().eventsUrl(), {
     if (event !== 'inbox') return;
     notifications.applyEvent(data);
     if (data?.arrived)
-      notifications.refresh().then((summary) => {
-        const newest = summary.latest.find((item) => !item.read);
-        if (newest) announcement.value = `New notification: ${newest.title}`;
-      }).catch(() => {});
+      notifications
+        .refresh()
+        .then((summary) => {
+          const newest = summary.latest.find((item) => !item.read);
+          if (newest) announcement.value = `New notification: ${newest.title}`;
+        })
+        .catch(() => {});
   },
 });
 

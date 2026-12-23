@@ -40,7 +40,11 @@ export default {
       return {
         goAuthenticated: () => router.push({ name: 'home' }),
         goPublic: () => router.push({ name: 'storybook.e-layout.public-demo' }),
-        openModal: () => onConfirm({ title: 'Funciona!', message: 'Esse modal veio do EModalContainer dentro do ELayout, mesmo o gatilho estando fora dele.' }),
+        openModal: () =>
+          onConfirm({
+            title: 'Funciona!',
+            message: 'Esse modal veio do EModalContainer dentro do ELayout, mesmo o gatilho estando fora dele.',
+          }),
         showToast: () => toast.success('Esse toast veio do EToast dentro do ELayout.'),
       };
     },

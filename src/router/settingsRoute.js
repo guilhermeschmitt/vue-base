@@ -1,4 +1,4 @@
-import SettingsForm from "../views/settings/SettingsForm.vue";
+import SettingsForm from '../views/settings/SettingsForm.vue';
 
 /**
  * settingsRoute — rota das configurações do usuário logado (`base.settings`,
@@ -18,8 +18,8 @@ import SettingsForm from "../views/settings/SettingsForm.vue";
  * não registrada, ver `ESidebarMenu.vue`).
  */
 const settingsRoute = {
-  path: "/configuracoes",
-  name: "base.settings",
+  path: '/configuracoes',
+  name: 'base.settings',
   component: SettingsForm,
 };
 

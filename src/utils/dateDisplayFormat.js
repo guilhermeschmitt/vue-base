@@ -59,11 +59,7 @@ function buildValidDate(dd, mm, yyyy) {
   const parsed = new Date(yyyy, mm - 1, dd);
 
   // rejeita datas que o construtor "rolou" silenciosamente (ex.: 31/02 -> 03/03)
-  if (
-    parsed.getFullYear() !== yyyy ||
-    parsed.getMonth() !== mm - 1 ||
-    parsed.getDate() !== dd
-  ) {
+  if (parsed.getFullYear() !== yyyy || parsed.getMonth() !== mm - 1 || parsed.getDate() !== dd) {
     return null;
   }
 

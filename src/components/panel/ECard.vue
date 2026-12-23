@@ -1,6 +1,6 @@
 <script setup>
-import ESkeleton from "./ESkeleton.vue";
-import EDivider from "../panel/EDivider.vue";
+import ESkeleton from './ESkeleton.vue';
+import EDivider from '../panel/EDivider.vue';
 
 /**
  * ECard — container com borda/sombra, usado como moldura de conteúdo (ex.:

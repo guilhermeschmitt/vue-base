@@ -154,7 +154,9 @@ async function onKeydown(event) {
   color: var(--e-color-text-secondary);
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.15s var(--e-ease, ease), background-color 0.15s var(--e-ease, ease);
+  transition:
+    color 0.15s var(--e-ease, ease),
+    background-color 0.15s var(--e-ease, ease);
 
   // Indicador da aba ativa, encostado na linha da lista (por dentro: fora dela geraria scroll vertical).
   &::after {

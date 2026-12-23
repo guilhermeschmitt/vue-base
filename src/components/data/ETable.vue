@@ -543,7 +543,9 @@ const accessoryColumnCount = computed(
   () => (props.rowReorder ? 1 : 0) + (props.detailComponent ? 1 : 0) + (props.allowSelect ? 1 : 0),
 );
 
-const totalColumnCount = computed(() => accessoryColumnCount.value + columns.value.length + (props.hideActions ? 0 : 1));
+const totalColumnCount = computed(
+  () => accessoryColumnCount.value + columns.value.length + (props.hideActions ? 0 : 1),
+);
 
 const showThead = computed(() => loading.value || getRecords.value.length > 0);
 
@@ -853,7 +855,12 @@ defineExpose({
       <component :is="filterComponent" ref="filterComponentRef" />
     </EFilter>
 
-    <ECard v-if="!hideTable || getRecords.length > 0 || loading" :transparent="cardTransparent" :flush="cardFlush" hide-footer-divider>
+    <ECard
+      v-if="!hideTable || getRecords.length > 0 || loading"
+      :transparent="cardTransparent"
+      :flush="cardFlush"
+      hide-footer-divider
+    >
       <ESubHeader v-if="renderResultTextHeader" :title="resultText">
         <template v-if="!loading && getRecords.length > 0" #actions>
           <ELegenda :legenda="legenda" />
@@ -910,7 +917,13 @@ defineExpose({
                 :class="columnClass(header, true)"
                 :style="columnStyle(header)"
                 :data-freeze-field="header.freeze ? header.field : undefined"
-                :aria-sort="options.sort?.field?.[0] === (header.sortField ?? header.field) ? (options.sort.type === 'asc' ? 'ascending' : 'descending') : undefined"
+                :aria-sort="
+                  options.sort?.field?.[0] === (header.sortField ?? header.field)
+                    ? options.sort.type === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : undefined
+                "
               >
                 <slot v-if="$slots[`header-${header.field}`]" :name="`header-${header.field}`" :header="header" />
                 <button
@@ -977,13 +990,13 @@ defineExpose({
                     </button>
                   </td>
 
-                  <td v-for="header in columns" :key="header.field" :class="columnClass(header, false)" :style="columnStyle(header)">
-                    <slot
-                      v-if="$slots[header.field]"
-                      :name="header.field"
-                      :item="item"
-                      :index="index"
-                    />
+                  <td
+                    v-for="header in columns"
+                    :key="header.field"
+                    :class="columnClass(header, false)"
+                    :style="columnStyle(header)"
+                  >
+                    <slot v-if="$slots[header.field]" :name="header.field" :item="item" :index="index" />
                     <EStatus v-else-if="header.type === 'boolean'" :value="!!resolveField(item, header.field)" />
                     <template v-else>{{ resolveField(item, header.field) }}</template>
                   </td>
@@ -1061,12 +1074,17 @@ defineExpose({
           <span class="e-table__paginator-summary">
             Exibindo {{ pageStart }}-{{ pageEnd }} de {{ totalRecords }} resultados
           </span>
-          
+
           <div class="e-table__paginator-nav">
             <button type="button" aria-label="Primeira página" :disabled="currentPage === 1" @click="goToPage(1)">
               <EIcon icon="first_page" />
             </button>
-            <button type="button" aria-label="Página anterior" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              :disabled="currentPage === 1"
+              @click="goToPage(currentPage - 1)"
+            >
               <EIcon icon="chevron_left" />
             </button>
 
@@ -1083,10 +1101,20 @@ defineExpose({
               {{ page }}
             </button>
 
-            <button type="button" aria-label="Próxima página" :disabled="currentPage === totalPages" @click="goToPage(currentPage + 1)">
+            <button
+              type="button"
+              aria-label="Próxima página"
+              :disabled="currentPage === totalPages"
+              @click="goToPage(currentPage + 1)"
+            >
               <EIcon icon="chevron_right" />
             </button>
-            <button type="button" aria-label="Última página" :disabled="currentPage === totalPages" @click="goToPage(totalPages)">
+            <button
+              type="button"
+              aria-label="Última página"
+              :disabled="currentPage === totalPages"
+              @click="goToPage(totalPages)"
+            >
               <EIcon icon="last_page" />
             </button>
           </div>

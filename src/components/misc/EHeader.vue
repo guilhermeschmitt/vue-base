@@ -105,13 +105,7 @@ function handleCreate() {
 <template>
   <div class="e-header">
     <div class="e-header__main">
-      <button
-        v-if="withBackLink"
-        type="button"
-        class="e-header__back"
-        aria-label="Voltar"
-        @click="handleBack"
-      >
+      <button v-if="withBackLink" type="button" class="e-header__back" aria-label="Voltar" @click="handleBack">
         <EIcon icon="arrow_back" size="small" />
       </button>
 
@@ -123,7 +117,12 @@ function handleCreate() {
     </div>
 
     <div v-if="(createRoute && resolvedCreatePermission) || $slots.actions" class="e-header__actions">
-      <EButton v-if="createRoute && resolvedCreatePermission" :label="buttonLabel" prepend-icon="add" @click="handleCreate" />
+      <EButton
+        v-if="createRoute && resolvedCreatePermission"
+        :label="buttonLabel"
+        prepend-icon="add"
+        @click="handleCreate"
+      />
       <slot name="actions" />
     </div>
   </div>

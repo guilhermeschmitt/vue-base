@@ -33,7 +33,9 @@ function matchesToken(token, char) {
 // mesma lista vale pra digitação nova e pra colar/setar valor de fora) —
 // os literais da máscara nunca entram aqui, são sempre re-inseridos.
 export function extractRawChars(value) {
-  return String(value ?? '').split('').filter((char) => /[a-zA-Z0-9]/.test(char));
+  return String(value ?? '')
+    .split('')
+    .filter((char) => /[a-zA-Z0-9]/.test(char));
 }
 
 // Distribui os caracteres brutos (em ordem) pelos slots de token da

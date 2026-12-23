@@ -1,6 +1,6 @@
-import axios from "axios";
-import { queryParamsHelper } from "../helpers/queryParamsHelper";
-import Core from "../Core";
+import axios from 'axios';
+import { queryParamsHelper } from '../helpers/queryParamsHelper';
+import Core from '../Core';
 
 // `AuthService` (Core.auth) monta a própria instância de axios através
 // desta mesma fábrica — os dois endpoints que não fazem sentido tentar
@@ -8,17 +8,17 @@ import Core from "../Core";
 // próprio refresh não pode depender de um refresh anterior) são excluídos
 // da lógica de renovação/retentativa abaixo, senão o refresh tentaria se
 // autorrenovar antes de rodar.
-const AUTH_NO_RETRY_PATHS = ["/login", "/refresh"];
+const AUTH_NO_RETRY_PATHS = ['/login', '/refresh'];
 
 function isAuthEndpoint(config) {
-  return !!config?.baseURL?.endsWith("/auth") && AUTH_NO_RETRY_PATHS.includes(config.url);
+  return !!config?.baseURL?.endsWith('/auth') && AUTH_NO_RETRY_PATHS.includes(config.url);
 }
 
-const HttpRequest = (resource = "", baseURL = "", params = null) => {
+const HttpRequest = (resource = '', baseURL = '', params = null) => {
   let URL = `${baseURL}/${resource}`;
 
   const headers = {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
   };
 
   const axiosInstance = axios.create({

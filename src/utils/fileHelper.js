@@ -15,10 +15,10 @@ const GB = 1024 * MB;
  */
 export function formatFileSize(bytes) {
   const value = Number(bytes);
-  if (!Number.isFinite(value) || value <= 0) return "";
+  if (!Number.isFinite(value) || value <= 0) return '';
   if (value < KB) return `${Math.round(value)} B`;
   if (value < MB) return `${Math.max(1, Math.round(value / KB))} KB`;
-  const [unit, label] = value < GB ? [MB, "MB"] : [GB, "GB"];
+  const [unit, label] = value < GB ? [MB, 'MB'] : [GB, 'GB'];
   const amount = value / unit;
   const rounded = Math.round(amount * 10) / 10;
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} ${label}`;
@@ -32,11 +32,11 @@ export function formatFileSize(bytes) {
  */
 export function saveFile(blob, fileName) {
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
+  const link = document.createElement('a');
   link.href = url;
-  link.download = fileName || "download";
-  link.rel = "noopener";
-  link.style.display = "none";
+  link.download = fileName || 'download';
+  link.rel = 'noopener';
+  link.style.display = 'none';
   document.body.appendChild(link);
   link.click();
   link.remove();

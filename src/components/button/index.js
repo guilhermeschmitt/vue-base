@@ -4,8 +4,8 @@ import EEditButton from './EEditButton.vue';
 import EDeleteButton from './EDeleteButton.vue';
 
 export default {
-    EButton,
-    EViewButton,
-    EEditButton,
-    EDeleteButton,
-}
+  EButton,
+  EViewButton,
+  EEditButton,
+  EDeleteButton,
+};

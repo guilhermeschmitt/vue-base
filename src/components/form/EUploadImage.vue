@@ -197,7 +197,16 @@ const pendingFile = ref(null);
 // o usuário só arrasta/dá zoom na imagem por trás dela, nunca redimensiona a
 // máscara em si (todos os handles de canto/borda e as linhas de guia,
 // normalmente arrastáveis pra redimensionar, ficam desligados).
-const NO_RESIZE = { eastNorth: false, north: false, westNorth: false, west: false, westSouth: false, south: false, eastSouth: false, east: false };
+const NO_RESIZE = {
+  eastNorth: false,
+  north: false,
+  westNorth: false,
+  west: false,
+  westSouth: false,
+  south: false,
+  eastSouth: false,
+  east: false,
+};
 const stencilProps = computed(() => ({
   aspectRatio: props.cropAspectRatio,
   handlers: NO_RESIZE,
@@ -420,7 +429,12 @@ onBeforeUnmount(() => {
       />
 
       <div class="e-upload-image__media">
-        <img v-if="hasImage" :src="previewSrc" class="e-upload-image__img" alt="Pré-visualização da imagem selecionada" />
+        <img
+          v-if="hasImage"
+          :src="previewSrc"
+          class="e-upload-image__img"
+          alt="Pré-visualização da imagem selecionada"
+        />
         <template v-else>
           <EIcon icon="image" size="large" class="e-upload-image__icon" />
           <span v-if="hideDetails && placeholder" class="e-upload-image__placeholder">{{ placeholder }}</span>
@@ -522,7 +536,9 @@ onBeforeUnmount(() => {
   background: var(--e-color-surface);
   border: 1px solid var(--e-color-border);
   border-radius: var(--e-radius-lg);
-  transition: background var(--e-transition-fast), border-color var(--e-transition-fast);
+  transition:
+    background var(--e-transition-fast),
+    border-color var(--e-transition-fast);
 
   &:has(.e-upload-image__trigger:hover) {
     background: var(--e-color-surface-hover);

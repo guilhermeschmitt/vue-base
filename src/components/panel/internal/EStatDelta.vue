@@ -33,7 +33,9 @@ const ICONS = { up: 'trending_up', down: 'trending_down', flat: 'trending_flat' 
   <span class="e-stat-delta" :class="`e-stat-delta--${tone}`">
     <EIcon :icon="ICONS[direction]" class="e-stat-delta__icon" aria-hidden="true" />
     <span class="e-stat-delta__value">{{ text }}</span>
-    <span v-if="label" class="e-stat-delta__label" :class="{ 'e-stat-delta__label--hidden': hideLabel }">{{ label }}</span>
+    <span v-if="label" class="e-stat-delta__label" :class="{ 'e-stat-delta__label--hidden': hideLabel }">{{
+      label
+    }}</span>
   </span>
 </template>
 

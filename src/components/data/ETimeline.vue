@@ -1,7 +1,13 @@
 <script setup>
 import { computed } from 'vue';
 import EIcon from '../icon/EIcon.vue';
-import { formatRelativeDay, parseApiDate, timeFormatter, toIsoDate, toIsoDateTime } from '../../utils/dateTimeFormatter';
+import {
+  formatRelativeDay,
+  parseApiDate,
+  timeFormatter,
+  toIsoDate,
+  toIsoDateTime,
+} from '../../utils/dateTimeFormatter';
 
 /**
  * ETimeline — linha do tempo vertical: cada item tem horário à esquerda, um marcador (ícone num círculo, na cor

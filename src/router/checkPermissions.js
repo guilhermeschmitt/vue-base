@@ -1,4 +1,4 @@
-import { isArray } from "lodash";
+import { isArray } from 'lodash';
 
 /**
  * `checkPermissions(permissionNeeded, ufNeeded, role, clientUf)` — checa se
@@ -16,7 +16,7 @@ export default function checkPermissions(permissionNeeded, ufNeeded, role, clien
   const isValidUf = () => !ufNeeded || ufNeeded === clientUf;
 
   if (!isValidUf()) return false;
-  if (role === "ADMIN") return true;
+  if (role === 'ADMIN') return true;
 
   const needed = isArray(permissionNeeded) ? permissionNeeded : [permissionNeeded].filter(Boolean);
   if (needed.length === 0) return true;

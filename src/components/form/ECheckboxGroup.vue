@@ -277,7 +277,9 @@ const messageId = computed(() => (props.id && (props.error || props.help) ? `${p
   border: 1px solid var(--e-color-border);
   border-radius: 999px;
   background: var(--e-color-surface);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   .e-checkbox-group__input {
     width: 100%;

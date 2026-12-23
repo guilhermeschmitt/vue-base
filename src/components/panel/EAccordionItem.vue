@@ -100,7 +100,13 @@ function onToggle() {
       </div>
     </div>
 
-    <div :id="contentId" class="e-accordion-item__panel" role="region" :aria-labelledby="triggerId" v-bind="open ? {} : { inert: '' }">
+    <div
+      :id="contentId"
+      class="e-accordion-item__panel"
+      role="region"
+      :aria-labelledby="triggerId"
+      v-bind="open ? {} : { inert: '' }"
+    >
       <div class="e-accordion-item__panel-inner">
         <div class="e-accordion-item__content">
           <slot />

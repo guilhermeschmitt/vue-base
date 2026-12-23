@@ -30,7 +30,9 @@ const props = defineProps({
 /** Clicou na ação (o painel do sino fecha). */
 const emit = defineEmits(['open']);
 
-const category = computed(() => NOTIFICATION_CATEGORIES[props.notification.category] ?? { icon: 'notifications', tone: 'primary' });
+const category = computed(
+  () => NOTIFICATION_CATEGORIES[props.notification.category] ?? { icon: 'notifications', tone: 'primary' },
+);
 const hasAction = computed(() => !!props.notification.actionPath);
 </script>
 
@@ -51,7 +53,9 @@ const hasAction = computed(() => !!props.notification.actionPath);
         </span>
         <span v-if="props.notification.body" class="e-notification__body">{{ props.notification.body }}</span>
         <span class="e-notification__meta">
-          <time :datetime="toIsoDateTime(props.notification.occurredAt)">{{ formatTimeAgo(props.notification.occurredAt) }}</time>
+          <time :datetime="toIsoDateTime(props.notification.occurredAt)">{{
+            formatTimeAgo(props.notification.occurredAt)
+          }}</time>
           <span>{{ props.notification.productLabel }}</span>
           <span v-if="hasAction" class="e-notification__action">{{ props.notification.actionLabel }}</span>
         </span>

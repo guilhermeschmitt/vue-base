@@ -1,8 +1,8 @@
-import { reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { isDate, isFunction } from "lodash";
-import { formatDate } from "../utils/formatDate";
-import { useToast } from "./toast";
+import { reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { isDate, isFunction } from 'lodash';
+import { formatDate } from '../utils/formatDate';
+import { useToast } from './toast';
 
 const PAGE_SIZE_OPTIONS = [{ value: 10 }, { value: 25 }, { value: 50 }, { value: 100 }];
 
@@ -12,10 +12,10 @@ const PAGE_SIZE_OPTIONS = [{ value: 10 }, { value: 25 }, { value: 50 }, { value:
 // também estiver vazio (as duas pontas de um range em branco).
 function isFilterFieldEmpty(value) {
   if (Array.isArray(value)) {
-    return value.length === 0 || value.every((item) => item === null || item === undefined || item === "");
+    return value.length === 0 || value.every((item) => item === null || item === undefined || item === '');
   }
 
-  return value === null || value === undefined || value === "";
+  return value === null || value === undefined || value === '';
 }
 
 // Serializa o `value` de um campo de filtro pra guardar na query string —
@@ -24,10 +24,10 @@ function isFilterFieldEmpty(value) {
 // vírgula (ex. "2024-01-01,2024-01-31").
 function serializeFilterValue(value) {
   if (Array.isArray(value)) {
-    return value.map((item) => (isDate(item) ? formatDate(item, "YYYY-MM-DD") : item)).join(",");
+    return value.map((item) => (isDate(item) ? formatDate(item, 'YYYY-MM-DD') : item)).join(',');
   }
 
-  return isDate(value) ? formatDate(value, "YYYY-MM-DD") : value;
+  return isDate(value) ? formatDate(value, 'YYYY-MM-DD') : value;
 }
 
 function parseDateParam(value) {
@@ -43,14 +43,14 @@ function parseDateParam(value) {
 // precisa declarar seu `type` (ver `setParams` e o JSDoc de `useTable`).
 function coerceFilterValue(rawValue, type) {
   switch (type) {
-    case "boolean":
-      return rawValue === "true";
-    case "number":
-      return rawValue === "" ? null : Number(rawValue);
-    case "date":
+    case 'boolean':
+      return rawValue === 'true';
+    case 'number':
+      return rawValue === '' ? null : Number(rawValue);
+    case 'date':
       return parseDateParam(rawValue);
-    case "dateRange":
-      return rawValue.split(",").map(parseDateParam);
+    case 'dateRange':
+      return rawValue.split(',').map(parseDateParam);
     default:
       return rawValue;
   }
@@ -68,7 +68,10 @@ function coerceFilterValue(rawValue, type) {
  * com a query string da rota atual (via `vue-router`), então recarregar a
  * página ou voltar por ela mantém o estado da busca.
  */
-export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteRecord: onDeleteRecordProp = null } = {}, { service, stateful = true } = {}) {
+export function useTable(
+  { filterBeforeLoad = false, loaded = null, onDeleteRecord: onDeleteRecordProp = null } = {},
+  { service, stateful = true } = {},
+) {
   const route = useRoute();
   const router = useRouter();
   const toast = useToast();
@@ -104,14 +107,18 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
   // chaves faltando).
   function validateFilters(currentFilters) {
     if (areFiltersEmpty(currentFilters)) {
-      return { valid: false, reason: "empty", missingRequired: [] };
+      return { valid: false, reason: 'empty', missingRequired: [] };
     }
 
     const missingRequired = Object.entries(currentFilters || {})
       .filter(([, filter]) => filter?.required && isFilterFieldEmpty(filter?.value))
       .map(([field]) => field);
 
-    return { valid: missingRequired.length === 0, reason: missingRequired.length > 0 ? "required" : null, missingRequired };
+    return {
+      valid: missingRequired.length === 0,
+      reason: missingRequired.length > 0 ? 'required' : null,
+      missingRequired,
+    };
   }
 
   async function loadCollection() {
@@ -179,7 +186,7 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
         .map(([field, filter]) => `${field}=${serializeFilterValue(filter.value)}`);
 
       if (search.length > 0) {
-        query.search = encodeURIComponent(search.join(" and "));
+        query.search = encodeURIComponent(search.join(' and '));
       }
     }
 
@@ -197,15 +204,15 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
     const { sort, search } = route.query;
 
     if (sort) {
-      const [field, type] = decodeURIComponent(sort).split("=");
+      const [field, type] = decodeURIComponent(sort).split('=');
       options.sort = { field: [field], type };
     }
 
     if (search && filters.value) {
       decodeURIComponent(search)
-        .split(" and ")
+        .split(' and ')
         .forEach((entry) => {
-          const [field, rawValue] = entry.split("=");
+          const [field, rawValue] = entry.split('=');
           const filter = filters.value[field];
           if (filter) filter.value = coerceFilterValue(rawValue, filter.type);
         });
@@ -227,7 +234,7 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
     options.page = 0;
     options.sort = {
       field: [sortField],
-      type: sortOrder === 1 ? "asc" : "desc",
+      type: sortOrder === 1 ? 'asc' : 'desc',
     };
 
     return loadCollection();
@@ -255,13 +262,13 @@ export function useTable({ filterBeforeLoad = false, loaded = null, onDeleteReco
         await service.deleteRecord(id);
       }
     } catch (error) {
-      toast.error("Não foi possível excluir o registro.");
+      toast.error('Não foi possível excluir o registro.');
       return;
     } finally {
       loading.value = false;
     }
 
-    toast.success("Registro excluído com sucesso.");
+    toast.success('Registro excluído com sucesso.');
 
     const results = await loadCollection();
 

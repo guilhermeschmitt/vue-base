@@ -1,9 +1,9 @@
-import { inject, provide, ref } from "vue";
+import { inject, provide, ref } from 'vue';
 
 // Chave de injeção privada do módulo (Symbol, não string) — evita colisão
 // acidental com outro `provide`/`inject` que por engano use a mesma chave
 // literal em algum lugar da app hospedeira.
-const FORM_DISABLED_KEY = Symbol("formDisabled");
+const FORM_DISABLED_KEY = Symbol('formDisabled');
 
 /**
  * Usado internamente pelo `EForm` — disponibiliza pra qualquer descendente

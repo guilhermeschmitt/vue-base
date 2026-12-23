@@ -381,11 +381,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
           <template v-if="hoveredGroupCollapsed">
             <span class="nav-flyout__title">{{ hoveredGroupCollapsed.label }}</span>
             <template v-for="child in visibleChildren(hoveredGroupCollapsed)" :key="child.label">
-              <RouterLink
-                v-if="routeExists(child.to)"
-                :to="toLocation(child.to)"
-                class="nav-item"
-              >
+              <RouterLink v-if="routeExists(child.to)" :to="toLocation(child.to)" class="nav-item">
                 <EIcon :icon="child.icon" />
                 <span class="label">{{ child.label }}</span>
               </RouterLink>

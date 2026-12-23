@@ -12,7 +12,9 @@ export default {
     rows: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, index) => ({ key: index + 1, label })),
     columns: HOURS.map((hour) => ({ key: hour, label: `${hour}:00` })),
     values: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((_, row) =>
-      HOURS.map((hour) => (row === 5 && hour > 12 ? 0 : Math.round(((hour === 10 || hour === 14 ? 6 : 2) + row % 3) * 10) / 10)),
+      HOURS.map((hour) =>
+        row === 5 && hour > 12 ? 0 : Math.round(((hour === 10 || hour === 14 ? 6 : 2) + (row % 3)) * 10) / 10,
+      ),
     ),
     columnLabelEvery: 2,
   },

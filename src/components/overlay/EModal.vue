@@ -167,7 +167,9 @@ const titleId = `e-modal-title-${Math.random().toString(36).slice(2, 9)}`;
 
 const confirmButtonType = computed(() => (props.type === 'basic' ? 'primary' : props.type));
 
-const resolvedCancelLabel = computed(() => props.cancelButtonLabel || (props.type === 'danger' ? 'Fechar' : 'Cancelar'));
+const resolvedCancelLabel = computed(
+  () => props.cancelButtonLabel || (props.type === 'danger' ? 'Fechar' : 'Cancelar'),
+);
 
 function close() {
   visible.value = false;
@@ -196,7 +198,9 @@ const modalKey = Symbol('e-modal');
 // Quem abre depois fica na frente: o teleport põe cada modal na posição do seu componente no `body`, não na ordem
 // em que abriu (ex. o `EModalContainer` do layout vem antes de um modal de tela).
 const stackLevel = ref(0);
-const overlayStyle = computed(() => (stackLevel.value ? { zIndex: `calc(var(--e-z-modal) + ${stackLevel.value})` } : undefined));
+const overlayStyle = computed(() =>
+  stackLevel.value ? { zIndex: `calc(var(--e-z-modal) + ${stackLevel.value})` } : undefined,
+);
 
 watch(
   visible,
@@ -241,11 +245,11 @@ function onDragEnd() {
   document.removeEventListener('mouseup', onDragEnd);
 }
 
-const dragStyle = computed(() => (
+const dragStyle = computed(() =>
   dragOffset.value.x || dragOffset.value.y
     ? { transform: `translate(${dragOffset.value.x}px, ${dragOffset.value.y}px)` }
-    : undefined
-));
+    : undefined,
+);
 
 onMounted(() => {
   document.addEventListener('keydown', handleKeydown);
@@ -307,7 +311,9 @@ onBeforeUnmount(() => {
               <EIcon icon="progress_activity" size="large" class="e-modal__loading-icon" />
             </div>
 
-            <slot v-else name="content"><slot>{{ message }}</slot></slot>
+            <slot v-else name="content"
+              ><slot>{{ message }}</slot></slot
+            >
           </div>
 
           <div v-if="showFooter" class="e-modal__footer">

@@ -11,15 +11,15 @@ import EStatStrip from './EStatStrip.vue';
 import ETabs from './ETabs.vue';
 
 export default {
-    EAccordion,
-    EAccordionItem,
-    ECallout,
-    ECard,
-    EDivider,
-    EEmptyState,
-    EProgress,
-    ESkeleton,
-    EStatCard,
-    EStatStrip,
-    ETabs,
-}
+  EAccordion,
+  EAccordionItem,
+  ECallout,
+  ECard,
+  EDivider,
+  EEmptyState,
+  EProgress,
+  ESkeleton,
+  EStatCard,
+  EStatStrip,
+  ETabs,
+};

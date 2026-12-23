@@ -22,7 +22,13 @@ export default {
         error: () => toast.error('Não foi possível salvar o registro.'),
         info: () => toast.info('Você tem 3 notificações novas.'),
         warn: () => toast.warn('Alguns campos ainda não foram preenchidos.'),
-        sticky: () => toast.add({ severity: 'info', summary: 'Fixo', detail: 'Esse toast não some sozinho — feche pelo "×".', sticky: true }),
+        sticky: () =>
+          toast.add({
+            severity: 'info',
+            summary: 'Fixo',
+            detail: 'Esse toast não some sozinho — feche pelo "×".',
+            sticky: true,
+          }),
       };
     },
     template: `

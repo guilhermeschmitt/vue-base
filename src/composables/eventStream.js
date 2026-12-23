@@ -1,5 +1,5 @@
-import { getCurrentScope, onScopeDispose, readonly, ref } from "vue";
-import Core from "../Core";
+import { getCurrentScope, onScopeDispose, readonly, ref } from 'vue';
+import Core from '../Core';
 
 /**
  * Assina um endpoint de Server-Sent Events autenticado. O `EventSource` nativo
@@ -20,7 +20,10 @@ import Core from "../Core";
  *   onEvent: ({ event, data }) => event === "tasks" && reload(data.columns),
  * });
  */
-export function useEventStream(url, { onEvent, onOpen, retryDelay = 3000, maxRetryDelay = 30000, immediate = true } = {}) {
+export function useEventStream(
+  url,
+  { onEvent, onOpen, retryDelay = 3000, maxRetryDelay = 30000, immediate = true } = {},
+) {
   const connected = ref(false);
 
   let controller = null;
@@ -38,7 +41,7 @@ export function useEventStream(url, { onEvent, onOpen, retryDelay = 3000, maxRet
       const response = await open(controller.signal, retriedAuth);
       if (response.status === 401) {
         refreshNext = true;
-        throw new Error("Unauthorized");
+        throw new Error('Unauthorized');
       }
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
       connected.value = true;
@@ -59,15 +62,15 @@ export function useEventStream(url, { onEvent, onOpen, retryDelay = 3000, maxRet
   async function open(signal, forceRefresh) {
     const auth = Core.auth;
     if (auth && (forceRefresh || auth.mustRefreshToken())) await auth.refreshToken();
-    const headers = { Accept: "text/event-stream" };
+    const headers = { Accept: 'text/event-stream' };
     if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
-    return fetch(typeof url === "function" ? url() : url, { headers, signal, cache: "no-store" });
+    return fetch(typeof url === 'function' ? url() : url, { headers, signal, cache: 'no-store' });
   }
 
   async function read(body) {
     const reader = body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    let buffer = '';
     for (;;) {
       const { value, done } = await reader.read();
       if (done) return;
@@ -79,18 +82,18 @@ export function useEventStream(url, { onEvent, onOpen, retryDelay = 3000, maxRet
   }
 
   function dispatch(block) {
-    let event = "message";
+    let event = 'message';
     const data = [];
     for (const line of block.split(/\r?\n/)) {
-      if (!line || line.startsWith(":")) continue;
-      const separator = line.indexOf(":");
+      if (!line || line.startsWith(':')) continue;
+      const separator = line.indexOf(':');
       const field = separator === -1 ? line : line.slice(0, separator);
-      const value = separator === -1 ? "" : line.slice(separator + 1).replace(/^ /, "");
-      if (field === "event") event = value;
-      else if (field === "data") data.push(value);
+      const value = separator === -1 ? '' : line.slice(separator + 1).replace(/^ /, '');
+      if (field === 'event') event = value;
+      else if (field === 'data') data.push(value);
     }
     if (!data.length) return;
-    const text = data.join("\n");
+    const text = data.join('\n');
     let parsed = text;
     try {
       parsed = JSON.parse(text);

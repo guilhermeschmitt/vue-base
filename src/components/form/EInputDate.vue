@@ -110,7 +110,9 @@ function startOfDay(date) {
 }
 
 function isSameDay(a, b) {
-  return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  return (
+    !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  );
 }
 
 // Ponto único de leitura do v-model: normaliza pra `Date` aqui (via
@@ -147,11 +149,15 @@ const displayValue = computed(() => {
   return formatDateRangeText(start, end);
 });
 
-watch(displayValue, (value) => {
-  if (document.activeElement !== inputRef.value) {
-    typedText.value = value;
-  }
-}, { immediate: true });
+watch(
+  displayValue,
+  (value) => {
+    if (document.activeElement !== inputRef.value) {
+      typedText.value = value;
+    }
+  },
+  { immediate: true },
+);
 
 const headerLabel = computed(() => viewDate.value.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
 
@@ -262,8 +268,12 @@ function commitTypedText() {
     start = parseDisplayDate(text, props.dateFormat) ?? parseDigitsOnlyDate(text, props.dateFormat);
   } else if (text) {
     const [startText, endText] = text.split('-').map((part) => part.trim());
-    const parsedStart = startText ? parseDisplayDate(startText, props.dateFormat) ?? parseDigitsOnlyDate(startText, props.dateFormat) : null;
-    const parsedEnd = endText ? parseDisplayDate(endText, props.dateFormat) ?? parseDigitsOnlyDate(endText, props.dateFormat) : null;
+    const parsedStart = startText
+      ? (parseDisplayDate(startText, props.dateFormat) ?? parseDigitsOnlyDate(startText, props.dateFormat))
+      : null;
+    const parsedEnd = endText
+      ? (parseDisplayDate(endText, props.dateFormat) ?? parseDigitsOnlyDate(endText, props.dateFormat))
+      : null;
 
     if (parsedStart && (!parsedEnd || parsedStart <= parsedEnd)) {
       start = parsedStart;
@@ -319,7 +329,7 @@ onBeforeUnmount(() => {
           :disabled="isDisabled"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
-          style="flex: 1 1 auto; min-width: 0;"
+          style="flex: 1 1 auto; min-width: 0"
           v-bind="$attrs"
           @focus="open"
           @blur="handleBlur"

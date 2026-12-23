@@ -1,27 +1,24 @@
 <script setup>
-import { reactive, ref } from "vue";
-import { useRouter, RouterLink } from "vue-router";
-import * as yup from "yup";
-import Core from "../../Core";
-import { useValidation } from "../../composables/validation";
-import { useToast } from "../../composables/toast";
-import EInputText from "../../components/form/EInputText.vue";
-import EInputPassword from "../../components/form/EInputPassword.vue";
-import EButton from "../../components/button/EButton.vue";
-import AuthCard from "./internal/AuthCard.vue";
+import { reactive, ref } from 'vue';
+import { useRouter, RouterLink } from 'vue-router';
+import * as yup from 'yup';
+import Core from '../../Core';
+import { useValidation } from '../../composables/validation';
+import { useToast } from '../../composables/toast';
+import EInputText from '../../components/form/EInputText.vue';
+import EInputPassword from '../../components/form/EInputPassword.vue';
+import EButton from '../../components/button/EButton.vue';
+import AuthCard from './internal/AuthCard.vue';
 
 const router = useRouter();
 const toast = useToast();
 
-const form = reactive({ email: "", password: "" });
+const form = reactive({ email: '', password: '' });
 const loading = ref(false);
 
 const schema = yup.object({
-  email: yup
-    .string()
-    .email("Informe um e-mail válido.")
-    .required("Informe seu e-mail."),
-  password: yup.string().required("Informe sua senha."),
+  email: yup.string().email('Informe um e-mail válido.').required('Informe seu e-mail.'),
+  password: yup.string().required('Informe sua senha.'),
 });
 
 const { validate, errors } = useValidation({ schema, data: form });
@@ -35,9 +32,9 @@ async function onSubmit() {
   loading.value = true;
   try {
     await Core.auth.login(form.email, form.password);
-    router.push("/");
+    router.push('/');
   } catch (error) {
-    toast.error(error.response?.data?.message || "E-mail ou senha inválidos.");
+    toast.error(error.response?.data?.message || 'E-mail ou senha inválidos.');
   } finally {
     loading.value = false;
   }
@@ -73,9 +70,7 @@ async function onSubmit() {
         class="auth-form__submit"
       />
 
-      <RouterLink :to="{ name: 'base.esqueci-senha' }" class="auth-form__link"
-        >Forgot password?</RouterLink
-      >
+      <RouterLink :to="{ name: 'base.esqueci-senha' }" class="auth-form__link">Forgot password?</RouterLink>
     </form>
   </AuthCard>
 </template>

@@ -37,10 +37,7 @@ function copyIconFont() {
 }
 
 export default defineConfig({
-  plugins: [
-    vue(),
-    copyIconFont(),
-  ],
+  plugins: [vue(), copyIconFont()],
 
   build: {
     assetsInlineLimit: 0,
@@ -52,10 +49,7 @@ export default defineConfig({
     },
 
     rollupOptions: {
-      external: [
-        'vue',
-        'vue-router',
-      ],
+      external: ['vue', 'vue-router'],
 
       output: {
         globals: {

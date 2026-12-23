@@ -1,9 +1,9 @@
-export function formatDate(date, format = "YYYY-MM-DD") {
+export function formatDate(date, format = 'YYYY-MM-DD') {
   const value = date instanceof Date ? date : new Date(date);
 
-  if (Number.isNaN(value.getTime())) return "";
+  if (Number.isNaN(value.getTime())) return '';
 
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, '0');
 
   const tokens = {
     YYYY: value.getFullYear(),

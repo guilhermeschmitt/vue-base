@@ -1,29 +1,29 @@
-import { isArray, clone, isDate, isNil, isEmpty, isNumber, mapKeys } from "lodash";
-import { formatDate } from "./formatDate";
+import { isArray, clone, isDate, isNil, isEmpty, isNumber, mapKeys } from 'lodash';
+import { formatDate } from './formatDate';
 
-const DATE_FORMAT = "YYYY-MM-DD";
+const DATE_FORMAT = 'YYYY-MM-DD';
 
 const FILTER_TYPE = {
-  EQUAL: "equal",
-  NOT_EQUAL: "notEqual",
-  GREATER_THAN_OR_EQUAL: "greaterThanOrEqual",
-  GREATER_THAN: "greaterThan",
-  LESS_THAN_OR_EQUAL: "lessThanOrEqual",
-  LESS_THAN: "lessThan",
-  LIKE: "like",
-  CONTAINS: "contains",
-  IN: "in",
-  NOT_IN: "notIn",
-  BETWEEN: "between",
-  STARTS_WITH: "startsWith",
-  END_WITH: "endWith",
+  EQUAL: 'equal',
+  NOT_EQUAL: 'notEqual',
+  GREATER_THAN_OR_EQUAL: 'greaterThanOrEqual',
+  GREATER_THAN: 'greaterThan',
+  LESS_THAN_OR_EQUAL: 'lessThanOrEqual',
+  LESS_THAN: 'lessThan',
+  LIKE: 'like',
+  CONTAINS: 'contains',
+  IN: 'in',
+  NOT_IN: 'notIn',
+  BETWEEN: 'between',
+  STARTS_WITH: 'startsWith',
+  END_WITH: 'endWith',
 };
 
 const Filter = class {
   _searchs = [];
   _groupedItems = [];
   _grouped = false;
-  _operator = "and";
+  _operator = 'and';
 
   constructor(grouped) {
     this._grouped = grouped;
@@ -84,8 +84,8 @@ const Filter = class {
     if (isArray(value)) {
       value = value.map((dt) => {
         if (!dt) return null;
-        if (typeof dt === "string") {
-          const [day] = dt.split("T");
+        if (typeof dt === 'string') {
+          const [day] = dt.split('T');
           return day;
         }
 
@@ -106,19 +106,19 @@ const Filter = class {
 
   checkCompatibilityType(type) {
     switch (type) {
-      case "=":
+      case '=':
         return FILTER_TYPE.EQUAL;
-      case "!=":
+      case '!=':
         return FILTER_TYPE.NOT_EQUAL;
-      case ">=":
+      case '>=':
         return FILTER_TYPE.GREATER_THAN_OR_EQUAL;
-      case ">":
+      case '>':
         return FILTER_TYPE.GREATER_THAN;
-      case "<=":
+      case '<=':
         return FILTER_TYPE.LESS_THAN_OR_EQUAL;
-      case "<":
+      case '<':
         return FILTER_TYPE.LESS_THAN;
-      case "like":
+      case 'like':
         return FILTER_TYPE.LIKE;
       default:
         return type;
@@ -133,9 +133,9 @@ const Filter = class {
         if (isDate(result[index])) {
           result[index] = formatDate(result[index], DATE_FORMAT);
           if (index === 0) {
-            result[index] += "T00:00:00";
+            result[index] += 'T00:00:00';
           } else {
-            result[index] += "T23:59:59";
+            result[index] += 'T23:59:59';
           }
         }
       }
@@ -146,10 +146,10 @@ const Filter = class {
     return result;
   }
 
-  where(field, type, value, operator = "and") {
+  where(field, type, value, operator = 'and') {
     this._operator = operator;
 
-    if (typeof field === "function") {
+    if (typeof field === 'function') {
       return this.whereFunction(field);
     }
 
@@ -181,7 +181,7 @@ const Filter = class {
       type = FILTER_TYPE.EQUAL;
     }
 
-    return this.where(field, type, value, "or");
+    return this.where(field, type, value, 'or');
   }
 
   whereFunction(callback) {
@@ -200,7 +200,7 @@ const Filter = class {
   }
 
   orWhereContains(field, value) {
-    return this.where(field, FILTER_TYPE.CONTAINS, value, "or");
+    return this.where(field, FILTER_TYPE.CONTAINS, value, 'or');
   }
 
   whereIn(field, value) {
@@ -213,25 +213,25 @@ const Filter = class {
 
   orWhereIn(field, value) {
     if (value && value.length > 0) {
-      return this.where(field, FILTER_TYPE.IN, value, "or");
+      return this.where(field, FILTER_TYPE.IN, value, 'or');
     }
 
     return this;
   }
 
   whereActive(ids) {
-    let filter = this.where("active", true);
+    let filter = this.where('active', true);
 
     if (!ids || (Array.isArray(ids) && ids.length === 0)) return filter;
     else if (!Array.isArray(ids)) ids = [ids];
 
-    filter = filter.orWhere((query) => query.whereIn("id", ids));
+    filter = filter.orWhere((query) => query.whereIn('id', ids));
 
     return filter;
   }
 
   getSubQuery() {
-    var query = "";
+    var query = '';
 
     for (let index = 0; index < this._groupedItems.length; index++) {
       const element = this._groupedItems[index];
@@ -247,7 +247,7 @@ const Filter = class {
   }
 
   get() {
-    var result = "";
+    var result = '';
 
     for (let index = 0; index < this._searchs.length; index++) {
       const element = this._searchs[index];
@@ -262,10 +262,7 @@ const Filter = class {
 
   fromObject(filters) {
     mapKeys(filters, (item, key) => {
-      if (
-        !isNil(item.value) &&
-        (!isEmpty(item.value) || isNumber(item.value) || isDate(item.value))
-      ) {
+      if (!isNil(item.value) && (!isEmpty(item.value) || isNumber(item.value) || isDate(item.value))) {
         key = item.object || key;
 
         const field = item.field ? `${key}.${item.field}` : key;
@@ -287,10 +284,10 @@ const Filter = class {
 // `null`.
 function resetFilterForm(form) {
   Object.values(form || {}).forEach((filter) => {
-    if (!filter || !("value" in filter)) return;
+    if (!filter || !('value' in filter)) return;
 
     if (Array.isArray(filter.value)) filter.value = [];
-    else if (typeof filter.value === "string") filter.value = "";
+    else if (typeof filter.value === 'string') filter.value = '';
     else filter.value = null;
   });
 }

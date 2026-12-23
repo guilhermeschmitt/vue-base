@@ -1,0 +1,6 @@
+dist
+storybook-static
+package-lock.json
+*.md
+.agents
+.claude

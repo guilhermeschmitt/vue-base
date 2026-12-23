@@ -1,6 +1,6 @@
 import './styles/index.scss';
 import * as yup from 'yup';
-import Core  from './Core';
+import Core from './Core';
 import crudRoute from './router/createCrudRoute';
 import checkPermissions from './router/checkPermissions';
 import { publicRoutes, publicRoutesRedirected } from './router/publicRoutes';

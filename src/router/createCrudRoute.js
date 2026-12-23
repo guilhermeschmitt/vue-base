@@ -17,59 +17,19 @@ const crudRoute = ({
   let routes = [];
 
   if (actions.list) {
-    routes.push(
-      createRoute(
-        path,
-        module,
-        path,
-        "list",
-        componentList,
-        "LIST",
-        permissions.VIEW,
-      ),
-    );
+    routes.push(createRoute(path, module, path, 'list', componentList, 'LIST', permissions.VIEW));
   }
 
   if (actions.create) {
-    routes.push(
-      createRoute(
-        `${path}/adicionar`,
-        module,
-        path,
-        "create",
-        componentForm,
-        "INSERT",
-        permissions.INSERT,
-      ),
-    );
+    routes.push(createRoute(`${path}/adicionar`, module, path, 'create', componentForm, 'INSERT', permissions.INSERT));
   }
 
   if (actions.edit) {
-    routes.push(
-      createRoute(
-        `${path}/:id/editar`,
-        module,
-        path,
-        "edit",
-        componentForm,
-        "EDIT",
-        permissions.EDIT,
-      ),
-    );
+    routes.push(createRoute(`${path}/:id/editar`, module, path, 'edit', componentForm, 'EDIT', permissions.EDIT));
   }
 
   if (actions.view) {
-    routes.push(
-      createRoute(
-        `${path}/:id/visualizar`,
-        module,
-        path,
-        "view",
-        componentForm,
-        "VIEW",
-        permissions.VIEW,
-      ),
-    );
+    routes.push(createRoute(`${path}/:id/visualizar`, module, path, 'view', componentForm, 'VIEW', permissions.VIEW));
   }
 
   if (extraRoutes) {

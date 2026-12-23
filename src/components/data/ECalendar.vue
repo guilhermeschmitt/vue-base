@@ -126,7 +126,11 @@ const calendarEvents = computed(() =>
       start: event.start,
       end: exclusiveEnd(event),
       allDay: !!event.allDay,
-      classNames: ['e-calendar__event', `e-calendar__event--${tone}`, event.pending && 'e-calendar__event--pending'].filter(Boolean),
+      classNames: [
+        'e-calendar__event',
+        `e-calendar__event--${tone}`,
+        event.pending && 'e-calendar__event--pending',
+      ].filter(Boolean),
       extendedProps: { source: event },
     };
     if (!event.background) return [base];
@@ -269,7 +273,7 @@ defineExpose({ api });
       </div>
     </div>
 
-    <div ref="bodyRef" class="e-calendar__body":class="{ 'e-calendar__body--loading': loading }">
+    <div ref="bodyRef" class="e-calendar__body" :class="{ 'e-calendar__body--loading': loading }">
       <FullCalendar ref="calendarRef" :options="options" />
     </div>
   </section>

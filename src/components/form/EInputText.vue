@@ -71,7 +71,15 @@ const isDisabled = computed(() => props.disabled || formDisabled.value);
 </script>
 
 <template>
-  <EInputWrapper :id="id" :label="label" :required="required" :error="error" :help="help" :disabled="isDisabled" :loading="loading">
+  <EInputWrapper
+    :id="id"
+    :label="label"
+    :required="required"
+    :error="error"
+    :help="help"
+    :disabled="isDisabled"
+    :loading="loading"
+  >
     <template #default="{ describedBy, invalid }">
       <input
         :id="id"

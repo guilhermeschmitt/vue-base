@@ -125,7 +125,12 @@ function onPointerUp(event) {
 
 function onHandleKeydown(event) {
   const distance = props.step * (event.shiftKey ? 4 : 1);
-  const moves = { ArrowLeft: [-distance, 0], ArrowRight: [distance, 0], ArrowUp: [0, -distance], ArrowDown: [0, distance] };
+  const moves = {
+    ArrowLeft: [-distance, 0],
+    ArrowRight: [distance, 0],
+    ArrowUp: [0, -distance],
+    ArrowDown: [0, distance],
+  };
   if (event.key === 'Home') {
     event.preventDefault();
     reset();

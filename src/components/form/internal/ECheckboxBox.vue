@@ -16,10 +16,7 @@ defineProps({
 </script>
 
 <template>
-  <span
-    class="e-checkbox-box"
-    :class="{ 'e-checkbox-box--checked': checked, 'e-checkbox-box--disabled': disabled }"
-  >
+  <span class="e-checkbox-box" :class="{ 'e-checkbox-box--checked': checked, 'e-checkbox-box--disabled': disabled }">
     <EIcon v-if="checked" icon="check" size="small" class="e-checkbox-box__icon" />
   </span>
 </template>

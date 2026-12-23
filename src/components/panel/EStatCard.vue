@@ -93,7 +93,6 @@ const props = defineProps({
 });
 
 const displayValue = computed(() => (props.value === null || props.value === undefined ? '—' : props.value));
-
 </script>
 
 <template>

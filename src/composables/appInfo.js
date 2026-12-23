@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { reactive } from 'vue';
 
 // Estado compartilhado (singleton, mesmo padrão do useTheme/useModal/useToast)
 // com o menu/usuário/empresa da aplicação hospedeira — preenchido uma única

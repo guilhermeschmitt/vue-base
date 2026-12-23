@@ -1,4 +1,4 @@
-import ApiService from "./ApiService";
+import ApiService from './ApiService';
 
 export default class CrudService extends ApiService {
   constructor() {
@@ -82,7 +82,7 @@ export default class CrudService extends ApiService {
         params.responseID = true;
       }
 
-      response = await this.request.post("", attributes, { params });
+      response = await this.request.post('', attributes, { params });
       await this.afterSave(originalAttributes, response.data);
 
       return Promise.resolve(response);
@@ -138,7 +138,7 @@ export default class CrudService extends ApiService {
   async checkUnique({ field, value, scope = {}, id = null }) {
     const params = { field, value, ...scope };
     if (id !== null && id !== undefined) params.id = id;
-    const response = await this.request.get("unique", { params });
+    const response = await this.request.get('unique', { params });
     return response.data?.unique !== false;
   }
 
@@ -152,13 +152,7 @@ export default class CrudService extends ApiService {
     }
   }
 
-  async loadReport({
-    page = 0,
-    filters = null,
-    sort = null,
-    size = null,
-    ignoreErrors = false,
-  } = {}) {
+  async loadReport({ page = 0, filters = null, sort = null, size = null, ignoreErrors = false } = {}) {
     filters = await this.beforeFilter(filters);
 
     // Mesma observação do loadCollection acima: `formatUrlParams` já vem

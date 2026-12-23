@@ -1,15 +1,6 @@
-import {
-  get,
-  isBoolean,
-  isDate,
-  isEmpty,
-  isNil,
-  isNumber,
-  isObject,
-  mapKeys,
-} from "lodash";
-import Filter from "../utils/Filter";
-import { formatDate } from "../utils/formatDate";
+import { get, isBoolean, isDate, isEmpty, isNil, isNumber, isObject, mapKeys } from 'lodash';
+import Filter from '../utils/Filter';
+import { formatDate } from '../utils/formatDate';
 
 export const queryParamsHelper = {
   _params: [],
@@ -29,12 +20,12 @@ export const queryParamsHelper = {
       return `page=${page}`;
     }
 
-    return "";
+    return '';
   },
 
   sortParam(sort) {
     if (sort) {
-      if (typeof sort.field === "string") {
+      if (typeof sort.field === 'string') {
         let sortString = `sort=${sort.field[0]},${sort.type}`;
 
         for (let i = 1; i < sort.field.length; i++) {
@@ -47,7 +38,7 @@ export const queryParamsHelper = {
       }
     }
 
-    return "";
+    return '';
   },
 
   sizeParam(size) {
@@ -55,14 +46,12 @@ export const queryParamsHelper = {
       return `size=${size}`;
     }
 
-    return "";
+    return '';
   },
 
   isValidValue(value) {
     if (isNil(value)) return false;
-    return (
-      !isEmpty(value) || isNumber(value) || isBoolean(value) || isDate(value)
-    );
+    return !isEmpty(value) || isNumber(value) || isBoolean(value) || isDate(value);
   },
 
   convertObjectToFilter(object) {
@@ -119,12 +108,12 @@ export const queryParamsHelper = {
     this.addParam(this.sizeParam(size));
     this.addParam(this.filterParam(filters, options));
 
-    return this._params.length ? `?${this._params.join("&")}` : "";
+    return this._params.length ? `?${this._params.join('&')}` : '';
   },
 
   convertDate(value) {
     if (isDate(value)) {
-      value = formatDate(value, "YYYY-MM-DD");
+      value = formatDate(value, 'YYYY-MM-DD');
     }
 
     return value;
@@ -134,7 +123,7 @@ export const queryParamsHelper = {
     let parts = [];
 
     for (let key in params) {
-      if (params.hasOwnProperty(key)) {
+      if (Object.hasOwn(params, key)) {
         let paramValue = params[key];
 
         if (isObject(paramValue) && this.isValidValue(paramValue)) {
@@ -142,7 +131,7 @@ export const queryParamsHelper = {
         }
 
         if (isDate(paramValue)) {
-          paramValue = formatDate(paramValue, "YYYY-MM-DD");
+          paramValue = formatDate(paramValue, 'YYYY-MM-DD');
         }
 
         if (isBoolean(paramValue)) {
@@ -155,6 +144,6 @@ export const queryParamsHelper = {
       }
     }
 
-    return parts.join("&");
+    return parts.join('&');
   },
 };

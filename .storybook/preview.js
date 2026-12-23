@@ -61,7 +61,8 @@ const preview = {
 
       return {
         components: { story },
-        template: '<div style="background: var(--e-color-bg); color: var(--e-color-text); min-height: 100vh; padding: var(--e-space-6); box-sizing: border-box;"><story /></div>',
+        template:
+          '<div style="background: var(--e-color-bg); color: var(--e-color-text); min-height: 100vh; padding: var(--e-space-6); box-sizing: border-box;"><story /></div>',
       };
     },
   ],

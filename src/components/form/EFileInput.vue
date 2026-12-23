@@ -199,9 +199,7 @@ const fileIcon = computed(() => {
 });
 // Preview só de imagem e fora do `compact`; o resto (arquivo sem preview, ou o `compact` vazio) é a linha.
 const pickedNonImage = computed(() => !!model.value && !model.value.type?.startsWith('image/'));
-const showPreview = computed(
-  () => !!previewSrc.value && !pickedNonImage.value && !(props.compact && !props.circle),
-);
+const showPreview = computed(() => !!previewSrc.value && !pickedNonImage.value && !(props.compact && !props.circle));
 const showRow = computed(() => !showPreview.value && !props.circle && (!!model.value || props.compact));
 const progressWidth = computed(() => `${Math.min(100, Math.max(0, props.progress || 0))}%`);
 
@@ -241,7 +239,8 @@ function handleFiles(fileList) {
   }
 
   if (props.maxSize && file.size > props.maxSize) {
-    internalError.value = props.sizeErrorMessage || `Arquivo muito grande — máximo de ${formatFileSize(props.maxSize)}.`;
+    internalError.value =
+      props.sizeErrorMessage || `Arquivo muito grande — máximo de ${formatFileSize(props.maxSize)}.`;
     resetNativeInput();
     return;
   }
@@ -327,7 +326,13 @@ onBeforeUnmount(() => {
       :style="sizeStyle"
       role="button"
       tabindex="0"
-      :aria-label="showRow ? (model ? `${model.name}, ${formatFileSize(model.size)}. Escolher outro arquivo` : label || placeholder) : undefined"
+      :aria-label="
+        showRow
+          ? model
+            ? `${model.name}, ${formatFileSize(model.size)}. Escolher outro arquivo`
+            : label || placeholder
+          : undefined
+      "
       :aria-disabled="isDisabled"
       :aria-describedby="id && (error || internalError || help) ? `${id}-message` : undefined"
       @click="triggerPick"
@@ -473,7 +478,9 @@ onBeforeUnmount(() => {
   border-radius: var(--e-radius-lg);
   color: var(--e-color-text-secondary);
   cursor: pointer;
-  transition: border-color var(--e-transition-base), background var(--e-transition-base);
+  transition:
+    border-color var(--e-transition-base),
+    background var(--e-transition-base);
 
   &:hover,
   &:focus-visible {
@@ -555,7 +562,9 @@ onBeforeUnmount(() => {
   background: rgb(0 0 0 / 0%);
   color: #fff;
   opacity: 0;
-  transition: opacity var(--e-transition-base), background var(--e-transition-base);
+  transition:
+    opacity var(--e-transition-base),
+    background var(--e-transition-base);
 }
 
 .e-file-input__drop:hover .e-file-input__overlay {

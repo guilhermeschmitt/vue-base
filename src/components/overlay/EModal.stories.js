@@ -150,8 +150,12 @@ export const Imperativo = {
         onConfirm({
           title: 'Salvar alterações',
           message: 'Deseja salvar as alterações feitas?',
-          onConfirm: () => { lastAction.value = 'confirm: salvo'; },
-          onCancel: () => { lastAction.value = 'cancel'; },
+          onConfirm: () => {
+            lastAction.value = 'confirm: salvo';
+          },
+          onCancel: () => {
+            lastAction.value = 'cancel';
+          },
         });
       }
 
@@ -173,7 +177,9 @@ export const Imperativo = {
           message: 'A ação foi concluída.',
           showCancelButton: false,
           confirmButtonLabel: 'Ok',
-          onConfirm: () => { lastAction.value = 'success: ok'; },
+          onConfirm: () => {
+            lastAction.value = 'success: ok';
+          },
         });
       }
 

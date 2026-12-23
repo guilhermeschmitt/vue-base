@@ -205,7 +205,11 @@ const filteredOptions = computed(() => {
   if (!props.filter || !filterText.value.trim()) return props.options;
 
   const needle = filterText.value.trim().toLowerCase();
-  return props.options.filter((option) => String(getOptionLabel(option) ?? '').toLowerCase().includes(needle));
+  return props.options.filter((option) =>
+    String(getOptionLabel(option) ?? '')
+      .toLowerCase()
+      .includes(needle),
+  );
 });
 
 const allFilteredSelected = computed(() => filteredOptions.value.length > 0 && filteredOptions.value.every(isSelected));
@@ -332,7 +336,7 @@ onBeforeUnmount(() => {
           :disabled="isDisabled"
           :placeholder="placeholder"
           :value="displayValue"
-          style="flex: 1 1 auto; min-width: 0; cursor: pointer;"
+          style="flex: 1 1 auto; min-width: 0; cursor: pointer"
           v-bind="$attrs"
           @click="toggleOpen"
           @keydown.enter.prevent="toggleOpen"
@@ -363,42 +367,42 @@ onBeforeUnmount(() => {
     </EInputWrapper>
 
     <Teleport to="body">
-    <div v-if="isOpen" ref="panelRef" class="e-select__panel" :style="panelStyle" @keydown.esc="close">
-      <div v-if="filter" class="e-select__filter">
-        <EIcon icon="search" size="small" />
-        <input v-model="filterText" type="text" class="e-select__filter-input" placeholder="Buscar..." />
+      <div v-if="isOpen" ref="panelRef" class="e-select__panel" :style="panelStyle" @keydown.esc="close">
+        <div v-if="filter" class="e-select__filter">
+          <EIcon icon="search" size="small" />
+          <input v-model="filterText" type="text" class="e-select__filter-input" placeholder="Buscar..." />
+        </div>
+
+        <label v-if="multiple && selectAll" class="e-select__option e-select__option--select-all">
+          <input type="checkbox" :checked="allFilteredSelected" @change="toggleSelectAll" />
+          <span>{{ selectAllLabel }}</span>
+        </label>
+
+        <ul class="e-select__list" role="listbox" :aria-multiselectable="multiple">
+          <li v-for="(option, index) in filteredOptions" :key="index" role="option" :aria-selected="isSelected(option)">
+            <label v-if="multiple" class="e-select__option">
+              <input type="checkbox" :checked="isSelected(option)" @change="selectOption(option)" />
+              <slot name="option" :option="option" :selected="isSelected(option)">
+                <span>{{ getOptionLabel(option) }}</span>
+              </slot>
+            </label>
+
+            <button
+              v-else
+              type="button"
+              class="e-select__option"
+              :class="{ 'e-select__option--selected': isSelected(option) }"
+              @click="selectOption(option)"
+            >
+              <slot name="option" :option="option" :selected="isSelected(option)">
+                <span>{{ getOptionLabel(option) }}</span>
+              </slot>
+            </button>
+          </li>
+
+          <li v-if="filteredOptions.length === 0" class="e-select__empty">Nenhum resultado encontrado</li>
+        </ul>
       </div>
-
-      <label v-if="multiple && selectAll" class="e-select__option e-select__option--select-all">
-        <input type="checkbox" :checked="allFilteredSelected" @change="toggleSelectAll" />
-        <span>{{ selectAllLabel }}</span>
-      </label>
-
-      <ul class="e-select__list" role="listbox" :aria-multiselectable="multiple">
-        <li v-for="(option, index) in filteredOptions" :key="index" role="option" :aria-selected="isSelected(option)">
-          <label v-if="multiple" class="e-select__option">
-            <input type="checkbox" :checked="isSelected(option)" @change="selectOption(option)" />
-            <slot name="option" :option="option" :selected="isSelected(option)">
-              <span>{{ getOptionLabel(option) }}</span>
-            </slot>
-          </label>
-
-          <button
-            v-else
-            type="button"
-            class="e-select__option"
-            :class="{ 'e-select__option--selected': isSelected(option) }"
-            @click="selectOption(option)"
-          >
-            <slot name="option" :option="option" :selected="isSelected(option)">
-              <span>{{ getOptionLabel(option) }}</span>
-            </slot>
-          </button>
-        </li>
-
-        <li v-if="filteredOptions.length === 0" class="e-select__empty">Nenhum resultado encontrado</li>
-      </ul>
-    </div>
     </Teleport>
   </div>
 </template>

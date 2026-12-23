@@ -14,7 +14,10 @@ Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar 
 - `npm run storybook` — inicia o Storybook (porta 6006) para navegar e testar cada componente isoladamente, com controles por propriedade. Ver seção "Storybook" abaixo.
 - `npm run build-storybook` — gera o build estático do Storybook em `storybook-static/` (gitignored).
 
-Não há test runner, linter ou formatter configurado neste repositório.
+- `npm run lint` — ESLint (`eslint.config.js`, flat config com `eslint-plugin-vue`) e conferência do Prettier.
+- `npm run format` — aplica o Prettier (`.prettierrc.json`: aspas simples, 120 colunas). Rodar antes de commitar.
+
+Não há test runner neste repositório.
 
 ## Arquitetura
 

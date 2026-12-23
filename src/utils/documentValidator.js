@@ -9,7 +9,9 @@
 // numérico "antigo" continua validando normalmente.
 
 function clean(value) {
-  return String(value ?? "").replace(/[^0-9a-zA-Z]/g, "").toUpperCase();
+  return String(value ?? '')
+    .replace(/[^0-9a-zA-Z]/g, '')
+    .toUpperCase();
 }
 
 function charValue(char) {
@@ -31,7 +33,7 @@ export function isValidCPF(value) {
   if (!/^\d{11}$/.test(digits)) return false;
   if (/^(\d)\1{10}$/.test(digits)) return false; // sequência de um só dígito repetido
 
-  const values = digits.split("").map(Number);
+  const values = digits.split('').map(Number);
   const d1 = checkDigit(values.slice(0, 9), CPF_WEIGHTS_1);
   const d2 = checkDigit([...values.slice(0, 9), d1], CPF_WEIGHTS_2);
 
@@ -48,8 +50,8 @@ export function isValidCNPJ(value) {
   if (!/^[0-9A-Z]{12}\d{2}$/.test(raw)) return false;
   if (/^(.)\1{13}$/.test(raw)) return false; // mesmo caractere repetido em tudo
 
-  const base = raw.slice(0, 12).split("").map(charValue);
-  const checkDigits = raw.slice(12).split("").map(Number);
+  const base = raw.slice(0, 12).split('').map(charValue);
+  const checkDigits = raw.slice(12).split('').map(Number);
 
   const d1 = checkDigit(base, CNPJ_WEIGHTS_1);
   const d2 = checkDigit([...base, d1], CNPJ_WEIGHTS_2);

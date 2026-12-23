@@ -73,7 +73,17 @@ export const ComErros = {
   render: (args) => ({
     components: { EAddress, EModalContainer, EToast },
     setup() {
-      const address = ref({ zipCode: '', street: '', number: '', complement: '', neighborhood: '', city: '', stateCode: '', state: '', mainAddress: false });
+      const address = ref({
+        zipCode: '',
+        street: '',
+        number: '',
+        complement: '',
+        neighborhood: '',
+        city: '',
+        stateCode: '',
+        state: '',
+        mainAddress: false,
+      });
       const errors = {
         'address.zipCode': 'CEP obrigatório.',
         'address.number': 'Número obrigatório.',

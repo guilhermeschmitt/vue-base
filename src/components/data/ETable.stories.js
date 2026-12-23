@@ -9,9 +9,33 @@ import ESelect from '../form/ESelect.vue';
 import EButton from '../button/EButton.vue';
 
 const MOCK_DATA = [
-  { id: 1, nomeUsuario: null, cartorio: 'Cartório Fake', dataInscricao: null, participacoes: 0, ideias: 1, curtidas: 3 },
-  { id: 2, nomeUsuario: null, cartorio: 'Cartório Testadinnho', dataInscricao: null, participacoes: 0, ideias: 10, curtidas: 4 },
-  { id: 3, nomeUsuario: null, cartorio: 'Cartório Teste', dataInscricao: null, participacoes: 0, ideias: 4, curtidas: 3 },
+  {
+    id: 1,
+    nomeUsuario: null,
+    cartorio: 'Cartório Fake',
+    dataInscricao: null,
+    participacoes: 0,
+    ideias: 1,
+    curtidas: 3,
+  },
+  {
+    id: 2,
+    nomeUsuario: null,
+    cartorio: 'Cartório Testadinnho',
+    dataInscricao: null,
+    participacoes: 0,
+    ideias: 10,
+    curtidas: 4,
+  },
+  {
+    id: 3,
+    nomeUsuario: null,
+    cartorio: 'Cartório Teste',
+    dataInscricao: null,
+    participacoes: 0,
+    ideias: 4,
+    curtidas: 3,
+  },
 ];
 
 function createMockService() {

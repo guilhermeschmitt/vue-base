@@ -94,7 +94,11 @@ const progressWidth = (item) => `${Math.min(100, Math.max(0, item.progress))}%`;
             hide-label
           />
         </dd>
-        <dd v-if="item.progress !== null && item.progress !== undefined" class="e-stat-strip__progress" aria-hidden="true">
+        <dd
+          v-if="item.progress !== null && item.progress !== undefined"
+          class="e-stat-strip__progress"
+          aria-hidden="true"
+        >
           <span
             class="e-stat-strip__progress-fill"
             :class="`e-stat-strip__progress-fill--${item.progressType || 'primary'}`"

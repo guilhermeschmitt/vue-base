@@ -10,22 +10,22 @@
  * quem chama não precisa de try/catch.
  */
 export function decodeJwtPayload(token) {
-  if (typeof token !== "string") return null;
+  if (typeof token !== 'string') return null;
 
-  const [, payload] = token.split(".");
+  const [, payload] = token.split('.');
   if (!payload) return null;
 
   try {
     const base64 = payload
-      .replace(/-/g, "+")
-      .replace(/_/g, "/")
-      .padEnd(Math.ceil(payload.length / 4) * 4, "=");
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(payload.length / 4) * 4, '=');
 
     const json = decodeURIComponent(
       atob(base64)
-        .split("")
-        .map((char) => "%" + char.charCodeAt(0).toString(16).padStart(2, "0"))
-        .join(""),
+        .split('')
+        .map((char) => '%' + char.charCodeAt(0).toString(16).padStart(2, '0'))
+        .join(''),
     );
 
     return JSON.parse(json);

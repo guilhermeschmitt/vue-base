@@ -147,7 +147,7 @@ function handleFocusOut(event) {
           :disabled="isDisabled"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
-          style="flex: 1 1 auto; min-width: 0;"
+          style="flex: 1 1 auto; min-width: 0"
           v-bind="$attrs"
           @focus="openPopover"
         />

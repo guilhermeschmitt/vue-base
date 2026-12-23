@@ -137,7 +137,7 @@ const typesText = computed(() => {
   const others = contentTypes.value.filter((type) => !IMAGES.includes(type)).map((type) => TYPES[type]?.label ?? type);
   const images = contentTypes.value.filter((type) => IMAGES.includes(type)).map((type) => TYPES[type].label);
   const parts = [...others, ...(images.length ? [`images (${images.join(', ')})`] : [])];
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : parts[0] ?? '';
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : (parts[0] ?? '');
 });
 const placeholder = computed(() =>
   contentTypes.value.every((type) => type === 'application/pdf' || IMAGES.includes(type))
@@ -305,12 +305,7 @@ defineExpose({ reload: load });
       <template #fileName="{ item }">
         <span class="e-attachments__name">
           <EIcon :icon="typeIcon(item.contentType)" size="small" aria-hidden="true" />
-          <button
-            type="button"
-            class="e-attachments__link"
-            :disabled="downloading === item.id"
-            @click="download(item)"
-          >
+          <button type="button" class="e-attachments__link" :disabled="downloading === item.id" @click="download(item)">
             {{ item.fileName }}
           </button>
           <EStatusBadge v-if="item.restricted" value="RESTRICTED" :options="restrictedBadge" />

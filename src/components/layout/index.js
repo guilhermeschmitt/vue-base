@@ -6,10 +6,10 @@ import ERow from './ERow.vue';
 import ECol from './ECol.vue';
 
 export default {
-    ELayout,
-    ELayoutAuthenticated,
-    ELayoutBlank,
-    ELayoutPublic,
-    ERow,
-    ECol,
-}
+  ELayout,
+  ELayoutAuthenticated,
+  ELayoutBlank,
+  ELayoutPublic,
+  ERow,
+  ECol,
+};

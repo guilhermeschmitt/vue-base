@@ -20,7 +20,14 @@ export const Playground = {
       const nome = ref('');
       const cartorio = ref(null);
 
-      return { nome, cartorio, cartorios: [{ label: 'Cartório Teste', value: 1 }, { label: 'Cartório Fake', value: 2 }] };
+      return {
+        nome,
+        cartorio,
+        cartorios: [
+          { label: 'Cartório Teste', value: 1 },
+          { label: 'Cartório Fake', value: 2 },
+        ],
+      };
     },
     template: `
       <EFilter @search="() => {}" @clear="() => { nome = ''; cartorio = null; }">

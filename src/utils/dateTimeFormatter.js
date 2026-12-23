@@ -106,9 +106,7 @@ export function formatRelativeDay(value, today = new Date()) {
   const diff = Math.round((base - day) / 86_400_000);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Yesterday';
-  return date.getFullYear() === today.getFullYear()
-    ? WEEKDAY_DATE.format(date)
-    : WEEKDAY_DATE_YEAR.format(date);
+  return date.getFullYear() === today.getFullYear() ? WEEKDAY_DATE.format(date) : WEEKDAY_DATE_YEAR.format(date);
 }
 
 /**

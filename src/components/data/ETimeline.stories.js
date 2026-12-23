@@ -7,7 +7,13 @@ const ITEMS = [
   { key: 2, at: new Date(2026, 8, 29, 10, 3), icon: 'person', tone: 'neutral', text: 'Bruno took the task' },
   { key: 3, at: new Date(2026, 8, 29, 10, 4), icon: 'play_arrow', tone: 'primary', text: 'Bruno started working' },
   { key: 4, at: new Date(2026, 8, 30, 8, 40), icon: 'report', tone: 'danger', text: 'Carla reported an error' },
-  { key: 5, at: new Date(2026, 8, 30, 14, 55), icon: 'check_circle', tone: 'success', text: 'Bruno completed the task' },
+  {
+    key: 5,
+    at: new Date(2026, 8, 30, 14, 55),
+    icon: 'check_circle',
+    tone: 'success',
+    text: 'Bruno completed the task',
+  },
 ];
 
 /** @type { import('@storybook/vue3-vite').Meta<typeof ETimeline> } */

@@ -31,7 +31,7 @@ const { appInfo } = useAppInfo();
         <span v-if="appInfo.company?.name">{{ appInfo.company.name }}</span>
       </div>
 
-      <p v-if="subtitle" class="auth-card__subtitle">{{ subtitle }}</p> 
+      <p v-if="subtitle" class="auth-card__subtitle">{{ subtitle }}</p>
 
       <slot />
     </div>

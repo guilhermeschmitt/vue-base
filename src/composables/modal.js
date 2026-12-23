@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { reactive } from 'vue';
 
 // Estado compartilhado (singleton) do modal imperativo — só existe UM modal
 // desses por vez na aplicação. `EModalContainer` (src/components/overlay/)
@@ -8,19 +8,19 @@ import { reactive } from "vue";
 function createDefaultState() {
   return {
     visible: false,
-    type: "basic",
-    title: "",
-    message: "",
+    type: 'basic',
+    title: '',
+    message: '',
     showFooter: true,
     showCancelButton: true,
     showConfirmButton: true,
     // vazio de propósito: deixa o EModal decidir o default certo ("Cancelar"
     // ou "Fechar") de acordo com o "type" de cada abertura.
-    cancelButtonLabel: "",
-    confirmButtonLabel: "Confirmar",
+    cancelButtonLabel: '',
+    confirmButtonLabel: 'Confirmar',
     closable: true,
     draggable: false,
-    size: "medium",
+    size: 'medium',
     loading: false,
     blurred: false,
   };
@@ -36,8 +36,8 @@ function open(type, options = {}) {
 
   Object.assign(state, createDefaultState(), rest, { type, visible: true });
 
-  onConfirmCallback = typeof onConfirm === "function" ? onConfirm : null;
-  onCancelCallback = typeof onCancel === "function" ? onCancel : null;
+  onConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+  onCancelCallback = typeof onCancel === 'function' ? onCancel : null;
 }
 
 function close() {
@@ -76,13 +76,13 @@ export function useModal() {
     modalState: state,
 
     /** Abre um modal padrão (`type: "basic"`) — recebe as mesmas props do EModal, mais `onConfirm`/`onCancel`. */
-    onConfirm: (options) => open("basic", options),
+    onConfirm: (options) => open('basic', options),
 
     /** Abre um modal de confirmação destrutiva (`type: "danger"`) — recebe as mesmas props do EModal, mais `onConfirm`/`onCancel`. */
-    onDelete: (options) => open("danger", options),
+    onDelete: (options) => open('danger', options),
 
     /** Abre um modal de sucesso (`type: "success"`) — recebe as mesmas props do EModal, mais `onConfirm`/`onCancel`. */
-    onSuccess: (options) => open("success", options),
+    onSuccess: (options) => open('success', options),
 
     close,
     handleConfirm,

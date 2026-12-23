@@ -14,7 +14,17 @@ import {
 } from 'chart.js';
 import { useTheme } from '../../composables/theme';
 
-Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend);
+Chart.register(
+  BarController,
+  BarElement,
+  LineController,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+);
 
 /**
  * EChart — gráfico de barras ou linhas (Chart.js por baixo, só os módulos de barra/linha registrados). As cores vêm
@@ -195,7 +205,11 @@ const rows = computed(() =>
     </div>
 
     <table class="e-chart__sr-table">
-      <caption>{{ title }}</caption>
+      <caption>
+        {{
+          title
+        }}
+      </caption>
       <thead>
         <tr>
           <th scope="col"><span>Label</span></th>
