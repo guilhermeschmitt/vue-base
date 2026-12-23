@@ -25,7 +25,8 @@ import '@guilherme/vue-base/icons.css';   // @font-face do Material Symbols (arq
 
 const app = createApp(App);
 await Core.init(app, router, routes, {
-  baseURL: 'http://localhost:8080', // raiz da API do projeto
+  baseURL: import.meta.env.VITE_MANAGEMENT_API_URL, // API que autentica, com o prefixo: o login chama ${baseURL}/auth
+  // notifications: { baseURL, route } — liga o sino (API de notificações)
   // theme, menu, user, company...
 });
 app.mount('#app');
