@@ -118,6 +118,11 @@ function visibleChildren(item) {
   return (item.children || []).filter(isMenuItemVisible);
 }
 
+// "Settings" é item fixo do rail: some quando a app restringe a rota (`meta.permission`) e a pessoa não atende.
+const canOpenSettings = computed(
+  () => !router.hasRoute('base.settings') || hasPermission(router.resolve({ name: 'base.settings' }).meta.permission),
+);
+
 const visibleMenu = computed(() =>
   appInfo.menu.filter((item) => {
     if (!isMenuItemVisible(item)) return false;
@@ -399,7 +404,7 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
       </Teleport>
 
       <div class="bottom-actions">
-        <ETooltip text="Settings" :disabled="!collapsed" placement="right">
+        <ETooltip v-if="canOpenSettings" text="Settings" :disabled="!collapsed" placement="right">
           <template #default="{ describedBy }">
             <RouterLink
               v-if="router.hasRoute('base.settings')"
