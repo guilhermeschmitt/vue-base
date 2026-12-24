@@ -59,6 +59,11 @@ const props = defineProps({
     type: String,
     default: 'Restricted',
   },
+  /** Sem o envio (quem só pode ver): fica a lista, com baixar e excluir. */
+  hideUpload: {
+    type: Boolean,
+    default: false,
+  },
   /** Motivo do excluir desabilitado. */
   deleteHint: {
     type: String,
@@ -249,7 +254,7 @@ defineExpose({ reload: load });
 <template>
   <div class="e-attachments">
     <!-- Uma faixa só: vazia é onde soltar/escolher; com arquivo vira a linha dele (e o progresso corre na borda). -->
-    <form class="e-attachments__upload" novalidate @submit.prevent="send">
+    <form v-if="!hideUpload" class="e-attachments__upload" novalidate @submit.prevent="send">
       <EFileInput
         :id="`${baseId}-file`"
         v-model="file"
