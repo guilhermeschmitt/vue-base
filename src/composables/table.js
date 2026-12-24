@@ -2,6 +2,7 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { isDate, isFunction } from 'lodash';
 import { formatDate } from '../utils/formatDate';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useToast } from './toast';
 
 const PAGE_SIZE_OPTIONS = [{ value: 10 }, { value: 25 }, { value: 50 }, { value: 100 }];
@@ -262,7 +263,7 @@ export function useTable(
         await service.deleteRecord(id);
       }
     } catch (error) {
-      toast.error('Não foi possível excluir o registro.');
+      toast.error(apiErrorMessage(error, 'Não foi possível excluir o registro.'));
       return;
     } finally {
       loading.value = false;

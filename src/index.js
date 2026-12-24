@@ -40,7 +40,7 @@ import AuthService from './services/AuthService';
 import NotificationService from './services/NotificationService';
 import { NOTIFICATION_CATEGORIES, unreadBadge } from './composables/notifications';
 import { scopeErrors } from './composables/validation';
-import { isDepartmentManager, ALL_DEPARTMENTS_ROLE } from './composables/permission';
+import { isDepartmentManager, ALL_DEPARTMENTS_ROLE, hasProduct, withProduct } from './composables/permission';
 import composables from './composables';
 
 const {
@@ -62,6 +62,8 @@ export {
   checkPermissions,
   isDepartmentManager,
   ALL_DEPARTMENTS_ROLE,
+  hasProduct,
+  withProduct,
   publicRoutes,
   publicRoutesRedirected,
   notFoundRoute,

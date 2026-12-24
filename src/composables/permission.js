@@ -51,6 +51,21 @@ export function isDepartmentManager(user) {
   return user?.role === ALL_DEPARTMENTS_ROLE || (user?.managedDepartments?.length ?? 0) > 0;
 }
 
+/** O produto (código, ex. `"FLW"`) está entre os do token (`appInfo.user.products`)? */
+export function hasProduct(user, code) {
+  return (user?.products ?? []).some((product) => product.code === code);
+}
+
+/**
+ * Permissão de rota/menu que, além de `permission` (papéis ou telas), exige o produto contratado. Serve pro que
+ * segue só o papel: as permissões de tela da claim `screens` já saem só dos produtos do plano. Como em toda
+ * função de permissão, o `ADMIN` passa sempre (os back-ends também não cobram produto dele).
+ */
+export function withProduct(code, permission) {
+  return (user) =>
+    hasProduct(user, code) && checkPermissions(permission, undefined, user.role, undefined, user.screens);
+}
+
 export function usePermission() {
   return {
     hasPermission,

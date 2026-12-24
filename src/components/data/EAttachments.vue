@@ -11,6 +11,7 @@ import EStatusBadge from './EStatusBadge.vue';
 import { useModal } from '../../composables/modal';
 import { useToast } from '../../composables/toast';
 import { formatFileSize, saveFile } from '../../utils/fileHelper';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { formatDateTime, toIsoDateTime } from '../../utils/dateTimeFormatter';
 
 /**
@@ -173,11 +174,6 @@ async function load() {
   }
 }
 
-function message(error, fallback) {
-  const detail = error?.response?.data?.message?.split(': ').slice(-1)[0];
-  return detail ? detail.charAt(0).toUpperCase() + detail.slice(1) + '.' : fallback;
-}
-
 async function send() {
   if (!file.value || uploading.value) return;
   const name = file.value.name;
@@ -196,7 +192,8 @@ async function send() {
     file.value = null;
     restricted.value = false;
   } catch (error) {
-    if (!upload.signal.aborted) toast.error(message(error, `Could not attach ${name}. Try again.`), props.title);
+    if (!upload.signal.aborted)
+      toast.error(apiErrorMessage(error, `Could not attach ${name}. Try again.`), props.title);
   } finally {
     uploading.value = false;
     upload = null;
@@ -234,7 +231,7 @@ async function remove(item) {
     apply(await props.source.remove(item));
     toast.success(`${item.fileName} deleted.`, props.title);
   } catch (error) {
-    toast.error(message(error, `Could not delete ${item.fileName}. Try again.`), props.title);
+    toast.error(apiErrorMessage(error, `Could not delete ${item.fileName}. Try again.`), props.title);
   } finally {
     deleting.value = null;
   }
