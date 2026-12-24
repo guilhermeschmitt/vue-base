@@ -113,9 +113,9 @@ const props = defineProps({
     default: false,
   },
 
-  /** Esconde o botão de excluir. */
+  /** Esconde o botão de excluir: em todas as linhas (booleano) ou só nas em que `(item) => boolean` der verdadeiro. */
   hideDeleteBtn: {
-    type: Boolean,
+    type: [Boolean, Function],
     default: false,
   },
 
@@ -473,6 +473,10 @@ const emit = defineEmits(['selection-change', 'pdf', 'csv', 'row-reorder']);
 
 const toast = useToast();
 const { hasPermission } = usePermission();
+
+function isDeleteHidden(item) {
+  return typeof props.hideDeleteBtn === 'function' ? props.hideDeleteBtn(item) : props.hideDeleteBtn;
+}
 
 // Traduz `extraActions` (declarado uma vez pra tabela toda) nos itens do `EActionMenu` de uma
 // linha: resolve `hidden`/`disabled`/`permission` contra o registro e amarra o `onClick` a ele.
@@ -1020,7 +1024,7 @@ defineExpose({
                           :disabled-reason="disableEditBtnReason(item)"
                         />
                         <EDeleteButton
-                          v-if="!hideDeleteBtn"
+                          v-if="!isDeleteHidden(item)"
                           :id="item.id"
                           :confirm-title="deleteConfirmTitle"
                           :confirm-message="deleteConfirmMessage"
