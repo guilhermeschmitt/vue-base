@@ -176,6 +176,7 @@ export default class AuthService extends ApiService {
    * `managedDepartments` (ids dos que ela gere, `[]` sem — ver
    * `isDepartmentManager`). E a claim `screens` vira `appInfo.user.screens`
    * (`["USERS:VIEW", ...]`), as permissões de tela do `hasPermission`.
+   * O claim `sub` vira `appInfo.user.id` (o id de quem está logado).
    */
   _syncRoleFromAccessToken() {
     if (!this._accessToken) return;
@@ -187,7 +188,8 @@ export default class AuthService extends ApiService {
     const managedDepartments = Array.isArray(payload?.managedDepartments) ? payload.managedDepartments : [];
     const { appInfo, setAppInfo } = useAppInfo();
     const screens = expandScreenPermissions(payload?.screens);
-    setAppInfo({ user: { ...(appInfo.user || {}), role, products, departmentId, managedDepartments, screens } });
+    const id = payload?.sub != null ? Number(payload.sub) : null;
+    setAppInfo({ user: { ...(appInfo.user || {}), id, role, products, departmentId, managedDepartments, screens } });
   }
 
   _clearTokens() {
