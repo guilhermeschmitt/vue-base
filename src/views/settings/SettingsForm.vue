@@ -1,18 +1,23 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Core from '../../Core';
 import { useAppInfo } from '../../composables/appInfo';
 import { useToast } from '../../composables/toast';
 import { useModal } from '../../composables/modal';
 import EHeader from '../../components/misc/EHeader.vue';
-import ESubHeader from '../../components/misc/ESubHeader.vue';
 import ECard from '../../components/panel/ECard.vue';
+import ETabs from '../../components/panel/ETabs.vue';
+import NotificationPreferences from './NotificationPreferences.vue';
+import { useNotifications } from '../../composables/notifications';
 import EFileInput from '../../components/form/EFileInput.vue';
 import EButton from '../../components/button/EButton.vue';
 
 /**
- * SettingsForm — configurações do usuário logado, hoje só a foto de perfil
- * (adicionar/remover). Não usa `EForm`/`useForm` (pensados pra CRUD de um
+ * SettingsForm — área da conta do usuário logado, em abas (a aba fica na URL,
+ * `?tab=`): "Profile" (foto de perfil) e "Notifications" (canais por categoria,
+ * `NotificationPreferences.vue`; some sem sino ligado e para o `ADMIN`).
+ * Assunto novo da conta entra como mais uma aba. A foto não usa `EForm`/`useForm` (pensados pra CRUD de um
  * registro via `service`/rota com `state` INSERT/EDIT/VIEW) — aqui não há
  * "salvar": escolher um arquivo já dispara o upload (`Core.auth.
  * uploadProfilePicture`) na hora, sem passo de confirmação separado.
@@ -26,6 +31,23 @@ import EButton from '../../components/button/EButton.vue';
 const { appInfo } = useAppInfo();
 const toast = useToast();
 const modal = useModal();
+const route = useRoute();
+const router = useRouter();
+const notifications = useNotifications();
+
+const tabs = computed(() => [
+  { key: 'profile', label: 'Profile' },
+  ...(notifications.canSetPreferences(appInfo.user) ? [{ key: 'notifications', label: 'Notifications' }] : []),
+]);
+
+// A primeira aba é a URL sem `tab`.
+const tab = computed({
+  get: () => route.query.tab ?? 'profile',
+  set: (key) => {
+    const query = { ...route.query, tab: key === 'profile' ? undefined : key };
+    if (query.tab !== route.query.tab) router.replace({ query });
+  },
+});
 
 const pickedAvatar = ref(null);
 const uploadingAvatar = ref(false);
@@ -42,9 +64,9 @@ watch(pickedAvatar, async (file) => {
   uploadingAvatar.value = true;
   try {
     await Core.auth.uploadProfilePicture(file);
-    toast.success('Foto de perfil atualizada.');
+    toast.success('Profile photo updated.');
   } catch (error) {
-    toast.error(error.response?.data?.message || 'Não foi possível atualizar a foto de perfil.');
+    toast.error(error.response?.data?.message || 'Could not update your profile photo.');
   } finally {
     uploadingAvatar.value = false;
     pickedAvatar.value = null;
@@ -53,15 +75,15 @@ watch(pickedAvatar, async (file) => {
 
 function confirmRemoveAvatar() {
   modal.onDelete({
-    title: 'Remover foto de perfil?',
-    message: 'Você pode adicionar uma nova foto quando quiser.',
-    confirmButtonLabel: 'Remover',
+    title: 'Remove profile photo?',
+    message: 'You can add a new photo whenever you want.',
+    confirmButtonLabel: 'Remove',
     onConfirm: async () => {
       try {
         await Core.auth.deleteProfilePicture();
-        toast.success('Foto de perfil removida.');
+        toast.success('Profile photo removed.');
       } catch (error) {
-        toast.error(error.response?.data?.message || 'Não foi possível remover a foto de perfil.');
+        toast.error(error.response?.data?.message || 'Could not remove your profile photo.');
       }
     },
   });
@@ -70,37 +92,42 @@ function confirmRemoveAvatar() {
 
 <template>
   <div class="settings-page">
-    <EHeader title="Configurações" sub-title="Gerencie as preferências da sua conta" />
+    <EHeader title="Settings" sub-title="Manage your account" />
 
-    <ECard>
-      <ESubHeader title="Perfil" />
+    <ETabs v-model="tab" label="Account" :tabs="tabs">
+      <template #profile>
+        <ECard>
+          <div class="settings-avatar">
+            <EFileInput
+              v-model="pickedAvatar"
+              label="Profile photo"
+              circle
+              :size="96"
+              accept="image/png,image/jpeg,image/webp"
+              :max-size="5 * 1024 * 1024"
+              :preview="currentAvatar"
+              :loading="uploadingAvatar"
+            />
 
-      <div class="settings-avatar">
-        <EFileInput
-          v-model="pickedAvatar"
-          label="Foto de perfil"
-          circle
-          :size="96"
-          accept="image/png,image/jpeg,image/webp"
-          :max-size="5 * 1024 * 1024"
-          :preview="currentAvatar"
-          :loading="uploadingAvatar"
-        />
-
-        <div class="settings-avatar__info">
-          <p class="settings-avatar__hint">JPG, PNG ou WEBP. Até 5 MB.</p>
-          <EButton
-            type="danger"
-            ghost
-            size="small"
-            prepend-icon="delete"
-            label="Remover foto"
-            :disabled="!currentAvatar || uploadingAvatar"
-            @click="confirmRemoveAvatar"
-          />
-        </div>
-      </div>
-    </ECard>
+            <div class="settings-avatar__info">
+              <p class="settings-avatar__hint">JPG, PNG or WEBP. Up to 5 MB.</p>
+              <EButton
+                type="danger"
+                ghost
+                size="small"
+                prepend-icon="delete"
+                label="Remove photo"
+                :disabled="!currentAvatar || uploadingAvatar"
+                @click="confirmRemoveAvatar"
+              />
+            </div>
+          </div>
+        </ECard>
+      </template>
+      <template #notifications>
+        <NotificationPreferences />
+      </template>
+    </ETabs>
   </div>
 </template>
 

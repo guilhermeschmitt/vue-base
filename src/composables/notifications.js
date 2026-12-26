@@ -41,6 +41,11 @@ function isEnabled() {
   return !!Core.options?.notifications?.baseURL;
 }
 
+/** Preferências de canais: só quem recebe notificações (o `ADMIN` global não pertence a um client). */
+function canSetPreferences(user) {
+  return isEnabled() && !!user?.role && user.role !== 'ADMIN';
+}
+
 async function refresh() {
   const summary = await api().getSummary();
   state.unread = summary.unread;
@@ -81,6 +86,7 @@ export function useNotifications() {
   return {
     state: readonly(state),
     isEnabled,
+    canSetPreferences,
     service: api,
     refresh,
     markSeen,
