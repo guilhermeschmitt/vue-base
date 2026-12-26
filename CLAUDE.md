@@ -14,10 +14,11 @@ Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar 
 - `npm run storybook` — inicia o Storybook (porta 6006) para navegar e testar cada componente isoladamente, com controles por propriedade. Ver seção "Storybook" abaixo.
 - `npm run build-storybook` — gera o build estático do Storybook em `storybook-static/` (gitignored).
 
+- `npm test` — roda os testes uma vez (Vitest + Vue Test Utils, ambiente `jsdom`); `npm run test:watch` fica reexecutando. Ver "Testes" em "Verificação".
 - `npm run lint` — ESLint (`eslint.config.js`, flat config com `eslint-plugin-vue`) e conferência do Prettier.
 - `npm run format` — aplica o Prettier (`.prettierrc.json`: aspas simples, 120 colunas). Rodar antes de commitar.
 
-Não há test runner neste repositório. O CI (`.github/workflows/ci.yml`) roda `npm ci`, `lint` e `build` em cada `push` e `pull_request`.
+O CI (`.github/workflows/ci.yml`) roda `npm ci`, `lint`, `test` e `build` em cada `push` e `pull_request`.
 
 ## Arquitetura
 
@@ -63,6 +64,13 @@ A documentação de cada parte fica num `CLAUDE.md` na própria pasta. **Antes d
 - O que precisa sair da própria caixa usa Teleport pro `<body>`: `position: sticky`/`fixed` cria stacking context, e `overflow` diferente de `visible` num eixo recorta nos dois.
 
 ## Verificação
+
+**Testes (`tests/*.test.js`, configuração em `test` no `vite.config.js`):** cobrem permissão e produtos, guarda de rota, renovação do token (inclusive duas abas) e falha na exclusão. Não há teste de ponta a ponta no navegador.
+
+- Importe `../src/Core` antes de outros módulos de `src/`: há um ciclo de imports entre o `Core` e os services, e a ordem do `src/index.js` é a que funciona.
+- A rede é substituída pelo `tests/support/fakeBackend.js` (adapter do axios, então os interceptors de verdade rodam); chame `createFakeBackend()` antes de criar os services.
+- Uma "aba" é uma instância própria de `AuthService` sobre o mesmo `localStorage`; `navigator.locks` e `location` são trocados com `vi.stubGlobal`.
+- Defeito conhecido fica como `it.skip`, com o motivo num comentário, até ser corrigido.
 
 **Storybook (`.storybook/`, `<Componente>.stories.js` ao lado de cada `.vue`):** usado como página de verificação visual dos componentes — mostra cada prop com controles interativos (`argTypes`), gerados a partir do `defineProps`/JSDoc de cada componente. `.storybook/preview.js` importa os design tokens (`src/styles/tokens.scss`) e a fonte de ícones completa (`material-symbols/outlined.css`, sem a restrição de tamanho do build da lib, já que aqui não afeta o pacote publicado) para as stories renderizarem com a aparência real da biblioteca, e expõe um seletor de tema (claro/escuro/sistema) na toolbar que chama `useTheme().setTheme(...)` de verdade. Também instala um `vue-router` mínimo (`createMemoryHistory`, sem rotas reais) via `setup((app) => app.use(router))` do `@storybook/vue3-vite` — necessário porque `EForm` e `EHeader` chamam `useRouter()` e quebrariam sem um router instalado no app. Ao criar um componente novo, crie o `.stories.js` correspondente no mesmo padrão de `EButton.stories.js`.
 
