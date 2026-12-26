@@ -55,9 +55,9 @@ const HttpRequest = (resource = '', baseURL = '', params = null) => {
       try {
         await auth.refreshToken();
       } catch {
-        // `refreshToken()` já faz o logout de front-end sozinha quando
-        // falha (ver AuthService) — deixa a requisição original seguir sem
-        // token, ela mesma vai falhar com 401 normalmente.
+        // Refresh recusado já fez o logout de front-end; numa falha passageira
+        // a sessão fica (ver AuthService). A requisição original segue e falha
+        // com 401 normalmente.
       }
     }
 
@@ -71,8 +71,8 @@ const HttpRequest = (resource = '', baseURL = '', params = null) => {
   // Fallback reativo pro caso o access token vencer bem no meio do caminho
   // (corrida entre o check acima e a resposta do servidor): tenta renovar
   // UMA vez e repete a requisição original; se o refresh também falhar, ou
-  // a nova tentativa também vier com 401, desiste — o logout de front-end já
-  // rodou dentro de `refreshToken()` se foi esse o motivo da falha.
+  // a nova tentativa também vier com 401, desiste — se o refresh foi
+  // recusado, o logout de front-end já rodou dentro de `refreshToken()`.
   axiosInstance.interceptors.response.use(
     (response) => response,
     async (error) => {

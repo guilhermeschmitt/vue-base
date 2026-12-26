@@ -155,16 +155,28 @@ describe('renovação do token', () => {
     expect(localStorage.getItem('e-auth-refresh-token')).toBeNull();
   });
 
-  // Defeito (src/services/AuthService.js, `_renewSession`): qualquer falha do `POST /refresh`, inclusive rede
-  // ou 5xx, apaga a sessão, mesmo com o refresh token ainda válido.
-  it.skip('mantém a sessão quando o refresh falha por erro do servidor', async () => {
+  it.each([
+    ['erro do servidor', () => ({ status: 503 })],
+    ['limite de requisições', () => ({ status: 429 })],
+    [
+      'falha de rede',
+      () => {
+        throw new Error('Network Error');
+      },
+    ],
+  ])('mantém a sessão quando o refresh falha por %s', async (_, route) => {
     storeSession(backend.issueTokens(), { expiresInMs: 0 });
     const auth = openTab();
-    backend.routes['POST /auth/refresh'] = () => ({ status: 503 });
+    backend.routes['POST /auth/refresh'] = route;
 
     await expect(auth.refreshToken()).rejects.toBeDefined();
 
     expect(localStorage.getItem('e-auth-refresh-token')).not.toBeNull();
+    expect(location.href).toBe('/');
+
+    // Passada a falha, a mesma sessão renova.
+    delete backend.routes['POST /auth/refresh'];
+    await expect(auth.refreshToken()).resolves.toBeDefined();
   });
 });
 
