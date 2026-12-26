@@ -39,6 +39,14 @@ function copyIconFont() {
 export default defineConfig({
   plugins: [vue(), copyIconFont()],
 
+  // Vitest (`npm test`): os testes ficam em `tests/`, fora do que é publicado.
+  test: {
+    environment: 'jsdom',
+    include: ['tests/**/*.test.js'],
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+
   build: {
     assetsInlineLimit: 0,
 

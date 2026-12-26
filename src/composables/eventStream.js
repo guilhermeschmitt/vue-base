@@ -53,7 +53,7 @@ export function useEventStream(
     }
     connected.value = false;
     if (!running) return;
-    // 401 mesmo com o token recém-renovado: não insiste (sessão perdida — um refresh que falha já manda pro login).
+    // 401 mesmo com o token recém-renovado: não insiste (sessão perdida — um refresh recusado já manda pro login).
     if (refreshNext && retriedAuth) return stop();
     failures += 1;
     timer = setTimeout(connect, Math.min(retryDelay * 2 ** (failures - 1), maxRetryDelay));

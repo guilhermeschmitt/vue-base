@@ -23,6 +23,13 @@ const REFRESH_LOCK = 'e-auth-refresh';
 // recusada, pelos tokens de outra aba que renovou ao mesmo tempo.
 const CONCURRENT_REFRESH_WAIT_MS = 1000;
 
+// Só uma recusa do servidor encerra a sessão. Sem resposta (rede), 5xx, 408 e 429 são falhas passageiras:
+// o refresh token pode continuar válido.
+function isRefusal(error) {
+  const status = error?.response?.status;
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
 function readStoredToken(key) {
   if (typeof window === 'undefined') return null;
   return window.localStorage.getItem(key) || null;
@@ -54,10 +61,10 @@ function readStoredToken(key) {
  * interceptor de `HttpRequest.js` chama pra manter a sessão viva sozinha
  * (renovando o access token perto do vencimento, antes de qualquer
  * requisição comum) — servem tanto pra isso quanto pra qualquer chamada
- * manual, se precisar. Uma falha em `refreshToken()` (refresh token também
- * vencido/inválido/já usado — o backend rotaciona a cada uso) já limpa a
- * sessão local e redireciona pro login sozinha, sem precisar de mais nada
- * de quem chamou.
+ * manual, se precisar. Quando o servidor recusa o refresh token (vencido,
+ * inválido ou já usado — o backend rotaciona a cada uso), `refreshToken()`
+ * limpa a sessão local e redireciona pro login sozinha. Numa falha passageira
+ * (rede, 5xx, 408, 429) só rejeita: a sessão fica para a próxima tentativa.
  *
  * Várias abas dividem a mesma sessão: antes de usar ou renovar o token, o
  * serviço relê o `localStorage` e adota o par que outra aba já tenha gravado
@@ -317,9 +324,23 @@ export default class AuthService extends ApiService {
    */
   async logout() {
     // Revoga o token vigente, que pode ter sido renovado por outra aba.
-    this._syncFromStorage();
+    const revoke = () => {
+      this._syncFromStorage();
+      const body = this._refreshTokenValue ? { refreshToken: this._refreshTokenValue } : {};
+      // `_retried`: a repetição automática do interceptor reenviaria o corpo com o token já trocado.
+      return this.request.post('/logout', body, { _retried: true });
+    };
+
     try {
-      await this.request.post('/logout', this._refreshTokenValue ? { refreshToken: this._refreshTokenValue } : {});
+      // A renovação troca o refresh token, então acontece antes de montar o corpo.
+      if (this.mustRefreshToken()) await this.refreshToken();
+      try {
+        await revoke();
+      } catch (error) {
+        if (error.response?.status !== 401) throw error;
+        await this.refreshToken();
+        await revoke();
+      }
     } catch {
       // Ignorado de propósito — ver o JSDoc do método.
     }
@@ -398,7 +419,7 @@ export default class AuthService extends ApiService {
         return this._accessToken;
       }
 
-      this._forceLogout();
+      if (isRefusal(error)) this._forceLogout();
       throw error;
     }
   }
