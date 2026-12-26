@@ -138,8 +138,8 @@ describe('acesso às preferências', () => {
   };
 
   it('a área da conta tem a aba, menos para o ADMIN', async () => {
-    expect(await tabs('USER')).toEqual(['Profile', 'Notifications']);
-    expect(await tabs('ADMIN')).toEqual(['Profile']);
+    expect(await tabs('USER')).toEqual(['Profile', 'Notifications', 'Sessions']);
+    expect(await tabs('ADMIN')).toEqual(['Profile', 'Sessions']);
   });
 
   it('o painel do sino leva à aba, menos para o ADMIN', async () => {

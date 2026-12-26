@@ -359,6 +359,34 @@ export default class AuthService extends ApiService {
     this._forceLogout();
   }
 
+  /** `GET /api/auth/sessions` — `[{ id, userAgent, ip, createdAt, lastUsedAt, current }]`, a mais recente primeiro. */
+  async listSessions() {
+    return (await this.request.get('/sessions')).data;
+  }
+
+  /** `DELETE /api/auth/sessions/{id}`. Encerrar a própria sessão leva ao login. */
+  async endSession({ id, current }) {
+    await this.request.delete(`/sessions/${id}`);
+    if (current) this._leave();
+  }
+
+  /** `DELETE /api/auth/sessions/others` — todas menos esta. */
+  async endOtherSessions() {
+    await this.request.delete('/sessions/others');
+  }
+
+  /** `DELETE /api/auth/sessions` — todas, inclusive esta: o token deixa de valer, então vai direto ao login. */
+  async endAllSessions() {
+    await this.request.delete('/sessions');
+    this._leave();
+  }
+
+  // Sessão encerrada no servidor: nada a revogar, só sair no front-end.
+  _leave() {
+    this._syncFromStorage();
+    this._forceLogout();
+  }
+
   /** `POST /api/auth/recover-password` ("esqueci minha senha") — só o e-mail; o backend sempre responde 200, mesmo se o e-mail não existir. */
   async recoverPassword(email) {
     await this.request.post('/recover-password', { email });

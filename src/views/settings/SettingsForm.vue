@@ -9,6 +9,7 @@ import EHeader from '../../components/misc/EHeader.vue';
 import ECard from '../../components/panel/ECard.vue';
 import ETabs from '../../components/panel/ETabs.vue';
 import NotificationPreferences from './NotificationPreferences.vue';
+import ActiveSessions from './ActiveSessions.vue';
 import { useNotifications } from '../../composables/notifications';
 import EFileInput from '../../components/form/EFileInput.vue';
 import EButton from '../../components/button/EButton.vue';
@@ -16,7 +17,8 @@ import EButton from '../../components/button/EButton.vue';
 /**
  * SettingsForm — área da conta do usuário logado, em abas (a aba fica na URL,
  * `?tab=`): "Profile" (foto de perfil) e "Notifications" (canais por categoria,
- * `NotificationPreferences.vue`; some sem sino ligado e para o `ADMIN`).
+ * `NotificationPreferences.vue`; some sem sino ligado e para o `ADMIN`) e
+ * "Sessions" (`ActiveSessions.vue`).
  * Assunto novo da conta entra como mais uma aba. A foto não usa `EForm`/`useForm` (pensados pra CRUD de um
  * registro via `service`/rota com `state` INSERT/EDIT/VIEW) — aqui não há
  * "salvar": escolher um arquivo já dispara o upload (`Core.auth.
@@ -38,6 +40,7 @@ const notifications = useNotifications();
 const tabs = computed(() => [
   { key: 'profile', label: 'Profile' },
   ...(notifications.canSetPreferences(appInfo.user) ? [{ key: 'notifications', label: 'Notifications' }] : []),
+  { key: 'sessions', label: 'Sessions' },
 ]);
 
 // A primeira aba é a URL sem `tab`.
@@ -126,6 +129,9 @@ function confirmRemoveAvatar() {
       </template>
       <template #notifications>
         <NotificationPreferences />
+      </template>
+      <template #sessions>
+        <ActiveSessions />
       </template>
     </ETabs>
   </div>
