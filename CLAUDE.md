@@ -58,7 +58,7 @@ A documentação de cada parte fica num `CLAUDE.md` na própria pasta. **Antes d
 
 ## Regras que valem pra qualquer componente
 
-- Não depender de UI de terceiros. Exceções já aceitas: Chart.js (`EChart`), FullCalendar (`ECalendar`), `vue-draggable-plus` (`EKanban`) e `vue-advanced-cropper` (`EUploadImage`).
+- Não depender de UI de terceiros. Exceções já aceitas: Chart.js (`EChart`), FullCalendar (`ECalendar`), `vue-draggable-plus` (`EKanban`) e `vue-advanced-cropper` (`EUploadImage`). `qrcode-generator` (sem UI nem dependências) só calcula o QR code do segundo fator, desenhado pela lib.
 - Cores só pelos tokens `--e-color-*` (nunca `--e-primitive-*`), conferidas nos temas claro e escuro.
 - Input novo desabilita junto com o form (`useFormDisabled()`).
 - O que precisa sair da própria caixa usa Teleport pro `<body>`: `position: sticky`/`fixed` cria stacking context, e `overflow` diferente de `visible` num eixo recorta nos dois.

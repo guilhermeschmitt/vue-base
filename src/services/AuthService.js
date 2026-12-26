@@ -224,12 +224,51 @@ export default class AuthService extends ApiService {
     window.localStorage.removeItem(STORAGE_KEYS.expiresAt);
   }
 
-  /** `POST /api/auth/login` — só e-mail/senha (sem 2FA/SSO). Guarda o par de tokens devolvido e busca perfil (`_syncUserFromApi`) + foto (`_syncAvatarFromApi`) antes de resolver. */
+  /**
+   * `POST /api/auth/login`. Sem segundo fator, abre a sessão: guarda os tokens e busca perfil
+   * (`_syncUserFromApi`) e foto (`_syncAvatarFromApi`). Com ele ligado, devolve
+   * `{ twoFactorRequired: true, challenge, expiresIn }` sem sessão — segue em `loginWithTwoFactor`.
+   */
   async login(email, password) {
     const { data } = await this.request.post('/login', { email, password });
-    this._storeTokens(data);
-    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
+    if (!data.twoFactorRequired) await this._openSession(data);
     return data;
+  }
+
+  /** `POST /api/auth/login/two-factor` — segunda etapa, com o código do app ou um de recuperação. */
+  async loginWithTwoFactor(challenge, code) {
+    const { data } = await this.request.post('/login/two-factor', { challenge, code });
+    await this._openSession(data);
+    return data;
+  }
+
+  async _openSession(tokens) {
+    this._storeTokens(tokens);
+    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
+  }
+
+  /** `GET /api/auth/two-factor` — `{ enabled, recoveryCodesLeft }`. */
+  async getTwoFactor() {
+    return (await this.request.get('/two-factor')).data;
+  }
+
+  /** `{ secret, otpauthUri }` pro app autenticador; nada fica ligado até `enableTwoFactor`. */
+  async setupTwoFactor() {
+    return (await this.request.post('/two-factor/setup')).data;
+  }
+
+  /** Liga com um código do app e devolve `{ recoveryCodes }`, que só aparecem desta vez. */
+  async enableTwoFactor(code) {
+    return (await this.request.post('/two-factor/enable', { code })).data;
+  }
+
+  async disableTwoFactor(password, code) {
+    await this.request.post('/two-factor/disable', { password, code });
+  }
+
+  /** Troca os códigos de recuperação: `{ recoveryCodes }`. */
+  async regenerateRecoveryCodes(password, code) {
+    return (await this.request.post('/two-factor/recovery-codes', { password, code })).data;
   }
 
   /** `GET /api/auth/me` — perfil do usuário logado (`{ email, name }`). Chamada automaticamente após login e na restauração de sessão (ver `_syncUserFromApi`) — exposta aqui só pra quem quiser recarregar o perfil sob demanda. */
