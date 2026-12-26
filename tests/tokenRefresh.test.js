@@ -134,15 +134,25 @@ describe('renovação do token', () => {
     expect(location.href).toBe('/login');
   });
 
-  // Defeito (src/services/AuthService.js, `logout`): o corpo do `POST /logout` é montado com o refresh token
-  // antes de o interceptor renovar a sessão vencida; o token novo nunca é revogado no servidor.
-  it.skip('logout com o access token vencido revoga o refresh token vigente', async () => {
+  it('logout com o access token vencido revoga o refresh token vigente', async () => {
     storeSession(backend.issueTokens(), { expiresInMs: 0 });
     const auth = openTab();
 
     await auth.logout();
 
     expect(backend.validRefreshTokens.size).toBe(0);
+  });
+
+  it('logout com o access token recusado pelo servidor revoga o refresh token vigente', async () => {
+    const tokens = backend.issueTokens();
+    storeSession(tokens);
+    const auth = openTab();
+    backend.validAccessTokens.delete(tokens.accessToken);
+
+    await auth.logout();
+
+    expect(backend.validRefreshTokens.size).toBe(0);
+    expect(localStorage.getItem('e-auth-refresh-token')).toBeNull();
   });
 
   // Defeito (src/services/AuthService.js, `_renewSession`): qualquer falha do `POST /refresh`, inclusive rede

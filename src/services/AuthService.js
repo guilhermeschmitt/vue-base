@@ -317,9 +317,23 @@ export default class AuthService extends ApiService {
    */
   async logout() {
     // Revoga o token vigente, que pode ter sido renovado por outra aba.
-    this._syncFromStorage();
+    const revoke = () => {
+      this._syncFromStorage();
+      const body = this._refreshTokenValue ? { refreshToken: this._refreshTokenValue } : {};
+      // `_retried`: a repetição automática do interceptor reenviaria o corpo com o token já trocado.
+      return this.request.post('/logout', body, { _retried: true });
+    };
+
     try {
-      await this.request.post('/logout', this._refreshTokenValue ? { refreshToken: this._refreshTokenValue } : {});
+      // A renovação troca o refresh token, então acontece antes de montar o corpo.
+      if (this.mustRefreshToken()) await this.refreshToken();
+      try {
+        await revoke();
+      } catch (error) {
+        if (error.response?.status !== 401) throw error;
+        await this.refreshToken();
+        await revoke();
+      }
     } catch {
       // Ignorado de propósito — ver o JSDoc do método.
     }

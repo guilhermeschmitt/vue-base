@@ -47,6 +47,7 @@ export function createFakeBackend() {
       return { status: 200, data: backend.issueTokens(sub) };
     }
     if (route === 'POST /auth/logout') {
+      if (!backend.validAccessTokens.has(token)) return { status: 401 };
       backend.validRefreshTokens.delete(body?.refreshToken);
       return { status: 200 };
     }
