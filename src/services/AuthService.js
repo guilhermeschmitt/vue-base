@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import ApiService from './ApiService';
 import Core from '../Core';
 import { useAppInfo } from '../composables/appInfo';
@@ -77,7 +78,8 @@ function readStoredToken(key) {
  * await Core.auth.logout();
  */
 export default class AuthService extends ApiService {
-  _accessToken = readStoredToken(STORAGE_KEYS.accessToken);
+  // Reativo: quem depende de haver sessão (`useEventStream`) reage ao login e ao logout.
+  _accessTokenRef = shallowRef(readStoredToken(STORAGE_KEYS.accessToken));
   _refreshTokenValue = readStoredToken(STORAGE_KEYS.refreshToken);
   _expiresAt = Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0;
   _refreshPromise = null;
@@ -102,6 +104,14 @@ export default class AuthService extends ApiService {
     this._syncAvatarFromApi();
   }
 
+  get _accessToken() {
+    return this._accessTokenRef.value;
+  }
+
+  set _accessToken(value) {
+    this._accessTokenRef.value = value;
+  }
+
   config() {
     return {
       baseURL: Core.baseURL,
@@ -109,7 +119,7 @@ export default class AuthService extends ApiService {
     };
   }
 
-  /** Access token vigente, ou `null` se não houver sessão. */
+  /** Access token vigente, ou `null` se não houver sessão (reativo). */
   get accessToken() {
     return this._accessToken;
   }
