@@ -45,3 +45,15 @@ export const Linhas = {
     formatValue: (value) => (value === null || value === undefined ? '—' : `${Math.round(value / 60)}m`),
   },
 };
+
+/** `details` acrescenta um texto por ponto no tooltip (passe o mouse ou toque) e na tabela escondida. */
+export const ComDetalhePorPonto = {
+  args: {
+    type: 'line',
+    title: 'Bench press: heaviest completed set per session',
+    stacked: false,
+    labels: ['1 Oct', '15 Oct', '29 Oct', '12 Nov'],
+    datasets: [{ label: 'Weight', data: [40, 45, 45, 50], details: ['10 reps', '8 reps', '9 reps', '6 reps'] }],
+    formatValue: (value) => `${value} kg`,
+  },
+};
