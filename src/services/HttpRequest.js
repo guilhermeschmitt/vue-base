@@ -46,7 +46,8 @@ const HttpRequest = (resource = '', baseURL = '', params = null) => {
   // de mandar a requisição — evita o vaivém de "manda, toma 401, renova,
   // manda de novo" no caso comum (usuário com a aba aberta há um tempo).
   axiosInstance.interceptors.request.use(async (config) => {
-    if (isAuthEndpoint(config)) return config;
+    // `anonymous`: rota sem login (página pública); o token de uma sessão aberta no navegador não vai junto.
+    if (config.anonymous || isAuthEndpoint(config)) return config;
 
     const auth = Core.auth;
     if (!auth) return config;
@@ -78,7 +79,7 @@ const HttpRequest = (resource = '', baseURL = '', params = null) => {
     async (error) => {
       const { config, response } = error;
 
-      if (response?.status !== 401 || !config || config._retried || isAuthEndpoint(config)) {
+      if (response?.status !== 401 || !config || config.anonymous || config._retried || isAuthEndpoint(config)) {
         throw error;
       }
 
