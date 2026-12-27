@@ -64,7 +64,8 @@ const props = defineProps({
   },
 
   /**
-   * Séries: `{ label, data, tone? }`. `data` alinhado com `labels` (`null` = sem valor naquele ponto, a linha
+   * Séries: `{ label, data, tone?, details? }`. `details` (opcional, alinhado com `data`) é um texto a mais por ponto:
+   * vai numa segunda linha do tooltip e, entre parênteses, na tabela escondida (ex.: as repetições de uma carga). `data` alinhado com `labels` (`null` = sem valor naquele ponto, a linha
    * interrompe). `tone`: `'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'` (padrão pela ordem).
    */
   datasets: {
@@ -157,7 +158,10 @@ function buildConfig() {
           labels: { color: text, font, boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 2 },
         },
         tooltip: {
-          callbacks: { label: (item) => `${item.dataset.label}: ${props.formatValue(item.raw)}` },
+          callbacks: {
+            label: (item) => `${item.dataset.label}: ${props.formatValue(item.raw)}`,
+            afterLabel: (item) => props.datasets[item.datasetIndex].details?.[item.dataIndex] ?? '',
+          },
         },
       },
       scales: {
@@ -193,7 +197,11 @@ watch(() => [props.type, props.labels, props.datasets, props.stacked, resolvedTh
 const rows = computed(() =>
   props.labels.map((label, index) => ({
     label,
-    values: props.datasets.map((dataset) => props.formatValue(dataset.data[index] ?? null)),
+    values: props.datasets.map((dataset) => {
+      const value = props.formatValue(dataset.data[index] ?? null);
+      const detail = dataset.details?.[index];
+      return detail ? `${value} (${detail})` : value;
+    }),
   })),
 );
 </script>
@@ -204,25 +212,28 @@ const rows = computed(() =>
       <canvas ref="canvas" role="img" :aria-label="`${title}. The values are in the table that follows.`" />
     </div>
 
-    <table class="e-chart__sr-table">
-      <caption>
-        {{
-          title
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col"><span>Label</span></th>
-          <th v-for="dataset in datasets" :key="dataset.label" scope="col">{{ dataset.label }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.label">
-          <th scope="row">{{ row.label }}</th>
-          <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- A classe fica no `div`: uma tabela ignora `width: 1px` e alargaria a página em tela estreita. -->
+    <div class="e-chart__sr-table">
+      <table>
+        <caption>
+          {{
+            title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col"><span>Label</span></th>
+            <th v-for="dataset in datasets" :key="dataset.label" scope="col">{{ dataset.label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.label">
+            <th scope="row">{{ row.label }}</th>
+            <td v-for="(value, index) in row.values" :key="index">{{ value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

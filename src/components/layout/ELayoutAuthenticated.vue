@@ -36,19 +36,54 @@
 //   router.replace({ name: 'base.login' });
 // }
 
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import ESidebarMenu from '../menu/ESidebarMenu.vue';
 
 defineEmits(['logout']);
 
-const collapsed = ref(false);
+// Tela estreita (abaixo do breakpoint `md`): o menu começa recolhido e, aberto, fica por cima do conteúdo até a
+// navegação, um toque fora ou Esc. Fora dela, vale só o que a pessoa escolheu no botão, como sempre.
+const media = typeof window === 'undefined' ? null : (window.matchMedia?.('(max-width: 767.98px)') ?? null);
+const narrow = ref(!!media?.matches);
+const wideCollapsed = ref(false);
+const narrowOpen = ref(false);
+
+const collapsed = computed({
+  get: () => (narrow.value ? !narrowOpen.value : wideCollapsed.value),
+  set: (value) => {
+    if (narrow.value) narrowOpen.value = !value;
+    else wideCollapsed.value = value;
+  },
+});
+
+function onMediaChange(event) {
+  narrow.value = event.matches;
+  narrowOpen.value = false;
+}
+
+media?.addEventListener?.('change', onMediaChange);
+onBeforeUnmount(() => media?.removeEventListener?.('change', onMediaChange));
+
+const route = useRoute();
+watch(
+  () => route?.fullPath,
+  () => {
+    narrowOpen.value = false;
+  },
+);
 </script>
 
 <template>
-  <div class="e-layout-authenticated">
+  <div
+    class="e-layout-authenticated"
+    :class="{ 'e-layout-authenticated--overlay': narrow && !collapsed }"
+    @keydown.esc="narrowOpen = false"
+  >
     <a href="#e-layout-authenticated-content" class="e-layout-authenticated__skip-link">Pular para o conteúdo</a>
 
-    <ESidebarMenu v-model:collapsed="collapsed" @logout="$emit('logout')" />
+    <ESidebarMenu v-model:collapsed="collapsed" :expand-on-group="narrow" @logout="$emit('logout')" />
+    <div v-if="narrow && !collapsed" class="e-layout-authenticated__backdrop" @click="narrowOpen = false" />
 
     <div id="e-layout-authenticated-content" class="e-layout-authenticated__content" tabindex="-1">
       <slot />
@@ -103,5 +138,24 @@ const collapsed = ref(false);
   min-width: 0;
   box-sizing: border-box;
   padding: var(--e-space-6);
+}
+
+@media (max-width: 767.98px) {
+  .e-layout-authenticated__content {
+    padding: var(--e-space-3);
+  }
+}
+
+// Menu aberto em tela estreita: continua ocupando no flex só a largura recolhida e passa por cima do conteúdo.
+.e-layout-authenticated--overlay > :deep(.e-sidebar) {
+  margin-right: calc(var(--e-sidebar-width-collapsed) - var(--e-sidebar-width));
+  z-index: var(--e-z-overlay);
+}
+
+.e-layout-authenticated__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--e-z-sticky);
+  background: rgb(0 0 0 / 40%);
 }
 </style>
