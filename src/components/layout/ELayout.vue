@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { START_LOCATION, useRoute, useRouter } from 'vue-router';
 import EModalContainer from '../overlay/EModalContainer.vue';
 import EToast from '../overlay/EToast.vue';
 import ELayoutAuthenticated from './ELayoutAuthenticated.vue';
@@ -31,9 +31,12 @@ import ELayoutPublic from './ELayoutPublic.vue';
  * <ELayout @logout="onLogout" />
  */
 const route = useRoute();
+const router = useRouter();
 
 // `meta.layout: 'blank'` (rota autenticada sem menu, tela inteira — totem, painel) vem antes do padrão.
 const layout = computed(() => {
+  // Antes da primeira navegação não se sabe o layout: escolher um montaria o menu (e o sino) sem haver sessão.
+  if (router.currentRoute.value === START_LOCATION) return null;
   if (route.meta?.public) return ELayoutPublic;
   if (route.meta?.layout === 'blank') return ELayoutBlank;
   return ELayoutAuthenticated;
@@ -43,7 +46,7 @@ defineEmits(['logout']);
 </script>
 
 <template>
-  <component :is="layout" @logout="$emit('logout')">
+  <component :is="layout" v-if="layout" @logout="$emit('logout')">
     <RouterView />
   </component>
   <EModalContainer />

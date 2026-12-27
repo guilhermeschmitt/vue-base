@@ -14,3 +14,5 @@
   - com `actionPath`, a linha inteira é um `RouterLink`;
   - `fresh` = destaque de nova, decidido por quem lista.
 - **Estado único** (`useNotifications()`): `state` só de leitura com `unread`, `total`, `latest`, `loaded` e `arrivals` (muda a cada chegada; a tela da app recarrega quando muda), mais `refresh`, `markSeen`, `markAllRead` e `service()`. O `service()` é o `NotificationService`, com `list(params)` e `getOptions()` para a tela de todas.
+- **Preferências** (`views/settings/NotificationPreferences.vue`, `NotificationPreferenceService` → `/notification-preferences`): aba "Notifications" da área da conta (`base.settings?tab=notifications`), aberta também pelo "Preferences" do painel do sino. Canais (sino e e-mail) por categoria, só as dos produtos da pessoa (`utils/notificationPreferences.js`; `CAL` é de todos); grava só o que mudou; categoria com `requiresChannel` não fica sem canal. O `ADMIN` não vê (`canSetPreferences`).
+- **Área da conta** (`views/settings/SettingsForm.vue`): uma aba por assunto, a atual em `?tab=`; assunto novo entra em `tabs`.

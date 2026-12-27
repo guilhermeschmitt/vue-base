@@ -60,7 +60,7 @@ export function createFakeBackend() {
   axios.defaults.adapter = async (config) => {
     const url = /^https?:/.test(config.url ?? '')
       ? config.url
-      : `${config.baseURL.replace(/\/$/, '')}/${(config.url ?? '').replace(/^\//, '')}`;
+      : [config.baseURL.replace(/\/$/, ''), (config.url ?? '').replace(/^\//, '')].filter(Boolean).join('/');
     const route = `${config.method.toUpperCase()} ${url.replace(API_URL, '').split('?')[0]}`;
     const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
     const token = String(config.headers.Authorization ?? '').replace('Bearer ', '') || null;

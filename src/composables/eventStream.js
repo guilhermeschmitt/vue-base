@@ -1,4 +1,4 @@
-import { getCurrentScope, onScopeDispose, readonly, ref } from 'vue';
+import { getCurrentScope, onScopeDispose, readonly, ref, watch } from 'vue';
 import Core from '../Core';
 
 /**
@@ -7,6 +7,9 @@ import Core from '../Core';
  * (mesma sessão do `Core.auth` que o `HttpRequest` usa — renova o token antes
  * se já estiver vencendo e tenta uma renovação num 401), lido como stream e
  * quebrado em eventos no formato SSE (`event:`/`data:`, comentários ignorados).
+ *
+ * Só conecta com sessão: sem access token não faz requisição, e quem já está montado conecta no login e
+ * desconecta no logout. `stop()` vale até o próximo `start()`, com ou sem login no meio.
  *
  * Reconecta sozinho quando a conexão cai ou o servidor encerra (espera
  * `retryDelay`, dobrando a cada falha seguida até `maxRetryDelay`), e fecha ao
@@ -28,17 +31,21 @@ export function useEventStream(
 
   let controller = null;
   let timer = null;
-  let running = false;
+  // `active`: quem chamou quer o stream (entre `start()` e `stop()`); a conexão em si depende também da sessão.
+  let active = false;
   let failures = 0;
   // A última tentativa tomou 401: a próxima renova o token antes.
   let refreshNext = false;
 
+  const hasSession = () => !!Core.auth?.accessToken;
+
   async function connect() {
-    controller = new AbortController();
+    const current = new AbortController();
+    controller = current;
     const retriedAuth = refreshNext;
     refreshNext = false;
     try {
-      const response = await open(controller.signal, retriedAuth);
+      const response = await open(current.signal, retriedAuth);
       if (response.status === 401) {
         refreshNext = true;
         throw new Error('Unauthorized');
@@ -51,19 +58,21 @@ export function useEventStream(
     } catch {
       // Conexão caiu/fechou: segue pro reconectar (abaixo), a não ser que tenha sido `stop()`.
     }
+    // Encerrada por `stop()` ou logout: pode já haver outra conexão no lugar, então não mexe em nada.
+    if (current.signal.aborted) return;
     connected.value = false;
-    if (!running) return;
     // 401 mesmo com o token recém-renovado: não insiste (sessão perdida — um refresh recusado já manda pro login).
-    if (refreshNext && retriedAuth) return stop();
+    if (refreshNext && retriedAuth) return close();
     failures += 1;
     timer = setTimeout(connect, Math.min(retryDelay * 2 ** (failures - 1), maxRetryDelay));
   }
 
   async function open(signal, forceRefresh) {
     const auth = Core.auth;
-    if (auth && (forceRefresh || auth.mustRefreshToken())) await auth.refreshToken();
-    const headers = { Accept: 'text/event-stream' };
-    if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
+    if (forceRefresh || auth.mustRefreshToken()) await auth.refreshToken();
+    // Outra aba pode ter encerrado a sessão: sem token, nada de requisição.
+    if (!auth.accessToken) throw new Error('No session');
+    const headers = { Accept: 'text/event-stream', Authorization: `Bearer ${auth.accessToken}` };
     return fetch(typeof url === 'function' ? url() : url, { headers, signal, cache: 'no-store' });
   }
 
@@ -103,19 +112,34 @@ export function useEventStream(
     onEvent?.({ event, data: parsed });
   }
 
-  function start() {
-    if (running) return;
-    running = true;
+  function resume() {
     failures = 0;
+    refreshNext = false;
     connect();
   }
 
-  function stop() {
-    running = false;
+  function close() {
     clearTimeout(timer);
     controller?.abort();
     connected.value = false;
   }
+
+  function start() {
+    if (active) return;
+    active = true;
+    if (hasSession()) resume();
+  }
+
+  function stop() {
+    active = false;
+    close();
+  }
+
+  watch(hasSession, (logged) => {
+    if (!active) return;
+    if (logged) resume();
+    else close();
+  });
 
   if (immediate) start();
   if (getCurrentScope()) onScopeDispose(stop);

@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import ApiService from './ApiService';
 import Core from '../Core';
 import { useAppInfo } from '../composables/appInfo';
@@ -77,7 +78,8 @@ function readStoredToken(key) {
  * await Core.auth.logout();
  */
 export default class AuthService extends ApiService {
-  _accessToken = readStoredToken(STORAGE_KEYS.accessToken);
+  // Reativo: quem depende de haver sessão (`useEventStream`) reage ao login e ao logout.
+  _accessTokenRef = shallowRef(readStoredToken(STORAGE_KEYS.accessToken));
   _refreshTokenValue = readStoredToken(STORAGE_KEYS.refreshToken);
   _expiresAt = Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0;
   _refreshPromise = null;
@@ -102,6 +104,14 @@ export default class AuthService extends ApiService {
     this._syncAvatarFromApi();
   }
 
+  get _accessToken() {
+    return this._accessTokenRef.value;
+  }
+
+  set _accessToken(value) {
+    this._accessTokenRef.value = value;
+  }
+
   config() {
     return {
       baseURL: Core.baseURL,
@@ -109,7 +119,7 @@ export default class AuthService extends ApiService {
     };
   }
 
-  /** Access token vigente, ou `null` se não houver sessão. */
+  /** Access token vigente, ou `null` se não houver sessão (reativo). */
   get accessToken() {
     return this._accessToken;
   }
@@ -214,12 +224,51 @@ export default class AuthService extends ApiService {
     window.localStorage.removeItem(STORAGE_KEYS.expiresAt);
   }
 
-  /** `POST /api/auth/login` — só e-mail/senha (sem 2FA/SSO). Guarda o par de tokens devolvido e busca perfil (`_syncUserFromApi`) + foto (`_syncAvatarFromApi`) antes de resolver. */
+  /**
+   * `POST /api/auth/login`. Sem segundo fator, abre a sessão: guarda os tokens e busca perfil
+   * (`_syncUserFromApi`) e foto (`_syncAvatarFromApi`). Com ele ligado, devolve
+   * `{ twoFactorRequired: true, challenge, expiresIn }` sem sessão — segue em `loginWithTwoFactor`.
+   */
   async login(email, password) {
     const { data } = await this.request.post('/login', { email, password });
-    this._storeTokens(data);
-    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
+    if (!data.twoFactorRequired) await this._openSession(data);
     return data;
+  }
+
+  /** `POST /api/auth/login/two-factor` — segunda etapa, com o código do app ou um de recuperação. */
+  async loginWithTwoFactor(challenge, code) {
+    const { data } = await this.request.post('/login/two-factor', { challenge, code });
+    await this._openSession(data);
+    return data;
+  }
+
+  async _openSession(tokens) {
+    this._storeTokens(tokens);
+    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
+  }
+
+  /** `GET /api/auth/two-factor` — `{ enabled, recoveryCodesLeft }`. */
+  async getTwoFactor() {
+    return (await this.request.get('/two-factor')).data;
+  }
+
+  /** `{ secret, otpauthUri }` pro app autenticador; nada fica ligado até `enableTwoFactor`. */
+  async setupTwoFactor() {
+    return (await this.request.post('/two-factor/setup')).data;
+  }
+
+  /** Liga com um código do app e devolve `{ recoveryCodes }`, que só aparecem desta vez. */
+  async enableTwoFactor(code) {
+    return (await this.request.post('/two-factor/enable', { code })).data;
+  }
+
+  async disableTwoFactor(password, code) {
+    await this.request.post('/two-factor/disable', { password, code });
+  }
+
+  /** Troca os códigos de recuperação: `{ recoveryCodes }`. */
+  async regenerateRecoveryCodes(password, code) {
+    return (await this.request.post('/two-factor/recovery-codes', { password, code })).data;
   }
 
   /** `GET /api/auth/me` — perfil do usuário logado (`{ email, name }`). Chamada automaticamente após login e na restauração de sessão (ver `_syncUserFromApi`) — exposta aqui só pra quem quiser recarregar o perfil sob demanda. */
@@ -345,6 +394,34 @@ export default class AuthService extends ApiService {
       // Ignorado de propósito — ver o JSDoc do método.
     }
 
+    this._syncFromStorage();
+    this._forceLogout();
+  }
+
+  /** `GET /api/auth/sessions` — `[{ id, userAgent, ip, createdAt, lastUsedAt, current }]`, a mais recente primeiro. */
+  async listSessions() {
+    return (await this.request.get('/sessions')).data;
+  }
+
+  /** `DELETE /api/auth/sessions/{id}`. Encerrar a própria sessão leva ao login. */
+  async endSession({ id, current }) {
+    await this.request.delete(`/sessions/${id}`);
+    if (current) this._leave();
+  }
+
+  /** `DELETE /api/auth/sessions/others` — todas menos esta. */
+  async endOtherSessions() {
+    await this.request.delete('/sessions/others');
+  }
+
+  /** `DELETE /api/auth/sessions` — todas, inclusive esta: o token deixa de valer, então vai direto ao login. */
+  async endAllSessions() {
+    await this.request.delete('/sessions');
+    this._leave();
+  }
+
+  // Sessão encerrada no servidor: nada a revogar, só sair no front-end.
+  _leave() {
     this._syncFromStorage();
     this._forceLogout();
   }

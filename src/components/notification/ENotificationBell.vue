@@ -8,6 +8,7 @@ import EEmptyState from '../panel/EEmptyState.vue';
 import ESkeleton from '../panel/ESkeleton.vue';
 import ENotificationItem from './ENotificationItem.vue';
 import { unreadBadge, useNotifications } from '../../composables/notifications';
+import { useAppInfo } from '../../composables/appInfo';
 import { useEventStream } from '../../composables/eventStream';
 
 /**
@@ -31,6 +32,7 @@ const LATEST = 5;
 const router = useRouter();
 const notifications = useNotifications();
 const { state } = notifications;
+const { appInfo } = useAppInfo();
 const panelId = useId();
 const titleId = useId();
 
@@ -49,6 +51,9 @@ const badge = computed(() => unreadBadge(state.unread));
 const buttonLabel = computed(() => (state.unread ? `Notifications, ${state.unread} unread` : 'Notifications'));
 const listRoute = computed(() => Core.options?.notifications?.route);
 const showViewAll = computed(() => state.total > LATEST && !!listRoute.value && router.hasRoute(listRoute.value));
+const showPreferences = computed(
+  () => notifications.canSetPreferences(appInfo.user) && router.hasRoute('base.settings'),
+);
 
 useEventStream(() => notifications.service().eventsUrl(), {
   onOpen: () => notifications.refresh().catch(() => {}),
@@ -213,8 +218,18 @@ onBeforeUnmount(() => close());
           description="New tasks, comments and deadlines will show up here."
         />
 
-        <footer v-if="showViewAll" class="e-bell__foot">
-          <RouterLink :to="{ name: listRoute }" class="e-bell__all" @click="close()">View all notifications</RouterLink>
+        <footer v-if="showViewAll || showPreferences" class="e-bell__foot">
+          <RouterLink v-if="showViewAll" :to="{ name: listRoute }" class="e-bell__all" @click="close()">
+            View all notifications
+          </RouterLink>
+          <RouterLink
+            v-if="showPreferences"
+            :to="{ name: 'base.settings', query: { tab: 'notifications' } }"
+            class="e-bell__all"
+            @click="close()"
+          >
+            Preferences
+          </RouterLink>
         </footer>
       </section>
     </Teleport>
@@ -362,6 +377,9 @@ onBeforeUnmount(() => close());
 }
 
 .e-bell__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   border-top: 1px solid var(--e-color-border);
 }
 
