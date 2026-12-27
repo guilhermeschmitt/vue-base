@@ -257,9 +257,9 @@ export default class AuthService extends ApiService {
     return (await this.request.post('/two-factor/setup')).data;
   }
 
-  /** Liga com um código do app e devolve `{ recoveryCodes }`, que só aparecem desta vez. */
-  async enableTwoFactor(code) {
-    return (await this.request.post('/two-factor/enable', { code })).data;
+  /** Liga com a senha e um código do app; devolve `{ recoveryCodes }`, que só aparecem desta vez. */
+  async enableTwoFactor(password, code) {
+    return (await this.request.post('/two-factor/enable', { password, code })).data;
   }
 
   async disableTwoFactor(password, code) {
