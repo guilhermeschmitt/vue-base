@@ -3,11 +3,17 @@ import { computed } from 'vue';
 import qrcode from 'qrcode-generator';
 
 /**
- * QR code em SVG, gerado aqui no navegador (o texto não sai pra serviço nenhum). Preto no branco nos dois temas,
- * com a margem clara em volta: é o que os leitores esperam.
+ * EQrCode — QR code em SVG, gerado no navegador (o texto não sai pra serviço nenhum). Preto no branco nos dois
+ * temas, com a margem clara em volta: é o que os leitores esperam. Ocupa a largura do pai até 14rem; para outro
+ * tamanho, sobrescreva `max-width` na classe passada ao componente.
+ *
+ * @example
+ * <EQrCode text="https://example.com/ticket/1" label="QR code to follow your ticket" />
  */
 const props = defineProps({
+  /** Conteúdo codificado (URL, `otpauth://`...). */
   text: { type: String, required: true },
+  /** Nome acessível da imagem. */
   label: { type: String, default: 'QR code' },
 });
 

@@ -9,7 +9,7 @@ import EEmptyState from '../../components/panel/EEmptyState.vue';
 import EButton from '../../components/button/EButton.vue';
 import EInputText from '../../components/form/EInputText.vue';
 import EInputPassword from '../../components/form/EInputPassword.vue';
-import QrCode from './internal/QrCode.vue';
+import EQrCode from '../../components/misc/EQrCode.vue';
 
 /**
  * TwoFactor — aba "Security" da área da conta: ligar o segundo fator (QR code, chave em texto, a senha e um
@@ -149,7 +149,7 @@ onMounted(load);
         <p class="two-factor__text">
           Scan this code with your authenticator app, then type your password and the code it shows.
         </p>
-        <QrCode :text="setup.otpauthUri" label="QR code for your authenticator app" />
+        <EQrCode :text="setup.otpauthUri" label="QR code for your authenticator app" />
         <p class="two-factor__text">
           Can't scan it? Type this key in the app:
           <code class="two-factor__secret">{{ setup.secret }}</code>
