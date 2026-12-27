@@ -157,10 +157,11 @@ describe('segundo fator na conta', () => {
     await see(wrapper, 'JBSWY3DPEHPK3PXP');
     expect(wrapper.find('svg[role="img"] path').attributes('d').length).toBeGreaterThan(100);
 
+    await wrapper.find('#two-factor-password').setValue('senha');
     await wrapper.find('#two-factor-code').setValue('123 456');
     await wrapper.find('form').trigger('submit');
     await see(wrapper, 'code-9');
-    expect(backend.calls('POST /auth/two-factor/enable')[0].body).toEqual({ code: '123456' });
+    expect(backend.calls('POST /auth/two-factor/enable')[0].body).toEqual({ password: 'senha', code: '123456' });
 
     await button(wrapper, 'Download').trigger('click');
     const [blob, name] = vi.mocked(saveFile).mock.calls[0];

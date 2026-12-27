@@ -12,8 +12,8 @@ import EInputPassword from '../../components/form/EInputPassword.vue';
 import QrCode from './internal/QrCode.vue';
 
 /**
- * TwoFactor — aba "Security" da área da conta: ligar o segundo fator (QR code, chave em texto e um código de
- * confirmação), guardar os códigos de recuperação (mostrados uma vez só), gerar novos e desligar.
+ * TwoFactor — aba "Security" da área da conta: ligar o segundo fator (QR code, chave em texto, a senha e um
+ * código de confirmação), guardar os códigos de recuperação (mostrados uma vez só), gerar novos e desligar.
  */
 const toast = useToast();
 
@@ -77,12 +77,12 @@ function start() {
 }
 
 function enable() {
-  if (!typedCode()) return;
+  if (!password.value || !typedCode()) return;
   run(async () => {
-    const { recoveryCodes } = await Core.auth.enableTwoFactor(typedCode());
+    const { recoveryCodes } = await Core.auth.enableTwoFactor(password.value, typedCode());
     reset();
     codes.value = recoveryCodes;
-  }, "That code didn't work. Use the current code from your app.");
+  }, 'Wrong password or code. Use the current code from your app.');
 }
 
 function ask(name) {
@@ -146,12 +146,21 @@ onMounted(load);
       </template>
 
       <form v-else-if="setup" novalidate class="two-factor" @submit.prevent="enable">
-        <p class="two-factor__text">Scan this code with your authenticator app, then type the code it shows.</p>
+        <p class="two-factor__text">
+          Scan this code with your authenticator app, then type your password and the code it shows.
+        </p>
         <QrCode :text="setup.otpauthUri" label="QR code for your authenticator app" />
         <p class="two-factor__text">
           Can't scan it? Type this key in the app:
           <code class="two-factor__secret">{{ setup.secret }}</code>
         </p>
+        <EInputPassword
+          id="two-factor-password"
+          v-model="password"
+          label="Password"
+          autocomplete="current-password"
+          required
+        />
         <EInputText
           id="two-factor-code"
           v-model="code"
