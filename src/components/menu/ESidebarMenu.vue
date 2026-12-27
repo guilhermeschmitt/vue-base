@@ -90,6 +90,17 @@ const collapsed = defineModel('collapsed', {
   default: false,
 });
 
+const props = defineProps({
+  /**
+   * Com o rail recolhido, tocar num grupo abre o menu inteiro nele, em vez do flyout ao lado (que numa tela de
+   * toque estreita não cabe nem rola). O `ELayoutAuthenticated` liga abaixo do breakpoint `md`.
+   */
+  expandOnGroup: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const emit = defineEmits(['logout']);
 
 const { appInfo } = useAppInfo();
@@ -174,7 +185,7 @@ function updateFlyoutPosition(anchorEl) {
 }
 
 function handleGroupHover(item, isHovering, event) {
-  if (!isGroup(item)) return;
+  if (!isGroup(item) || props.expandOnGroup) return;
   if (isHovering) {
     cancelFlyoutClose();
     updateFlyoutPosition(event?.currentTarget);
@@ -222,6 +233,12 @@ function isExpanded(item) {
 }
 
 function toggleGroup(item) {
+  if (props.expandOnGroup && collapsed.value) {
+    collapsed.value = false;
+    expandedGroups.value.add(item);
+    return;
+  }
+
   if (expandedGroups.value.has(item)) {
     expandedGroups.value.delete(item);
   } else {
@@ -501,6 +518,13 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
 
 .e-sidebar.collapsed {
   width: var(--e-sidebar-width-collapsed);
+}
+
+// No celular, a barra do navegador encolhe a área visível: com `vh` o rodapé (Logout) ficaria atrás dela.
+@media (max-width: 767.98px) {
+  .e-sidebar {
+    height: 100dvh;
+  }
 }
 
 .e-sidebar__inner {
