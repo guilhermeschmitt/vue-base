@@ -31,6 +31,7 @@ import {
   toIsoDuration,
 } from './utils/dateTimeFormatter';
 import { formatFileSize, saveFile } from './utils/fileHelper';
+import { apiErrorMessage } from './utils/apiErrorMessage';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import { HEX_COLOR, normalizeHexColor, contrastTextColor } from './utils/color';
 import './utils/yupExtensions';
@@ -44,6 +45,7 @@ import {
   resolveReportPeriod,
   reportSubject,
   reportField,
+  reportOperators,
   reportValueKey,
   reportColumns,
   formatReportValue,
@@ -91,6 +93,7 @@ export {
   documentFormatter,
   formatFileSize,
   saveFile,
+  apiErrorMessage,
   dateFormatter,
   timeFormatter,
   parseApiDate,
@@ -118,6 +121,7 @@ export {
   resolveReportPeriod,
   reportSubject,
   reportField,
+  reportOperators,
   reportValueKey,
   reportColumns,
   formatReportValue,
