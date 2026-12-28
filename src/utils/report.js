@@ -225,7 +225,7 @@ export function resolveReportPeriod(defaultPeriod, today) {
 }
 
 const numberText = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const UNIT_SUFFIX = { HOURS: ' h', DAYS: ' d' };
+const UNIT_SUFFIX = { MINUTES: ' min', HOURS: ' h', DAYS: ' d' };
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
 
 /** Texto de um valor do resultado; `column` é a coluna do resultado e `field` o campo do catálogo (rótulos de enum). */
