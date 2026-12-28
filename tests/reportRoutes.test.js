@@ -26,4 +26,22 @@ describe('reportRoutes', () => {
     expect(create.component).not.toBe(otherCreate.component);
     expect(create.component).toBe(view.component);
   });
+
+  it('com dashboardService, cria as rotas da aba Dashboards com a permissão de ver', () => {
+    const routes = reportRoutes({
+      module: 'flow',
+      path: 'flow/reports',
+      screen: 'FLOW_REPORTS',
+      service: Service,
+      dashboardService: Service,
+    });
+    const dashboards = routes.filter((route) => route.name.includes('dashboard'));
+
+    expect(dashboards.map((route) => [route.name, route.path, route.meta.permission])).toEqual([
+      ['flow.reports.dashboards', '/flow/reports/dashboards', 'FLOW_REPORTS:VIEW'],
+      ['flow.reports.dashboard', '/flow/reports/dashboards/:dashboardId(\\d+)', 'FLOW_REPORTS:VIEW'],
+    ]);
+    // A mesma tela da lista: trocar de aba não remonta.
+    expect(dashboards[0].component).toBe(routes[0].component);
+  });
 });

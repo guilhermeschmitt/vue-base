@@ -74,6 +74,12 @@ const props = defineProps({
     default: false,
   },
 
+  /** Dentro de outro cartão (bloco de dashboard): sem moldura própria, e o número único como texto grande. */
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Linhas por página da tabela. */
   pageSize: {
     type: Number,
@@ -117,7 +123,7 @@ watch(
 );
 const pageCount = computed(() => Math.max(1, Math.ceil(table.value.rows.length / props.pageSize)));
 const pageRows = computed(() => table.value.rows.slice(page.value * props.pageSize, (page.value + 1) * props.pageSize));
-const wrapper = computed(() => (props.print ? 'div' : ECard));
+const wrapper = computed(() => (props.print || props.embedded ? 'div' : ECard));
 const range = computed(() => {
   const first = page.value * props.pageSize + 1;
   return `${first}–${first + pageRows.value.length - 1} of ${table.value.rows.length.toLocaleString('en-US')}`;
@@ -126,15 +132,15 @@ const range = computed(() => {
 
 <template>
   <div class="e-report-result" :class="{ 'e-report-result--print': print }" :aria-busy="loading">
-    <ECard v-if="loading" loading />
+    <ECard v-if="loading" loading :transparent="embedded" :flush="embedded" />
 
-    <ECard v-else-if="!result">
+    <component :is="wrapper" v-else-if="!result">
       <EEmptyState icon="query_stats" title="No result yet" description="Run the report to see the data." />
-    </ECard>
+    </component>
 
-    <ECard v-else-if="!rows.length && !number">
+    <component :is="wrapper" v-else-if="!rows.length && !number">
       <EEmptyState title="No records found" description="Try another period or other filters." />
-    </ECard>
+    </component>
 
     <template v-else>
       <ECallout v-if="result.truncated" type="warning" role="alert">
@@ -142,7 +148,11 @@ const range = computed(() => {
         add filters.
       </ECallout>
 
-      <EStatCard v-if="number" :label="number.label" :value="number.value" />
+      <p v-if="number && embedded" class="e-report-result__number">
+        <span class="e-report-result__number-label">{{ number.label }}</span>
+        <strong>{{ number.value }}</strong>
+      </p>
+      <EStatCard v-else-if="number" :label="number.label" :value="number.value" />
 
       <component :is="wrapper" v-else>
         <ECallout v-if="fallback" type="info">{{ fallback }} Showing a table instead.</ECallout>
@@ -273,5 +283,25 @@ const range = computed(() => {
   gap: var(--e-space-2);
   font-size: var(--e-font-size-sm);
   color: var(--e-color-text-secondary);
+}
+</style>
+<style lang="scss" scoped>
+.e-report-result__number {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-space-1);
+  margin: 0;
+  color: var(--e-color-text);
+
+  strong {
+    font-family: var(--e-font-family-heading);
+    font-size: 2rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.e-report-result__number-label {
+  color: var(--e-color-text-secondary);
+  font-size: var(--e-font-size-sm);
 }
 </style>

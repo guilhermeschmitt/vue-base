@@ -2,7 +2,6 @@
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { usePermission } from '../../composables/permission';
-import EHeader from '../../components/misc/EHeader.vue';
 import ECard from '../../components/panel/ECard.vue';
 import EEmptyState from '../../components/panel/EEmptyState.vue';
 import EButton from '../../components/button/EButton.vue';
@@ -93,13 +92,6 @@ function actions(report) {
 
 <template>
   <div class="reports">
-    <EHeader
-      title="Reports"
-      :create-route="names.create"
-      button-label="New report"
-      :create-permission="permissions.CREATE"
-    />
-
     <ECard v-if="failed">
       <EEmptyState icon="error" title="Could not load the reports" description="Check your connection and try again.">
         <EButton label="Try again" type="secondary" outlined @click="load" />

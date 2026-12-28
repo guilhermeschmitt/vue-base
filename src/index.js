@@ -61,6 +61,7 @@ import CrudService from './services/CrudService';
 import AuthService from './services/AuthService';
 import NotificationService from './services/NotificationService';
 import ReportService from './services/ReportService';
+import DashboardService from './services/DashboardService';
 import { NOTIFICATION_CATEGORIES, unreadBadge } from './composables/notifications';
 import { scopeErrors } from './composables/validation';
 import { isDepartmentManager, ALL_DEPARTMENTS_ROLE, hasProduct, withProduct } from './composables/permission';
@@ -147,6 +148,7 @@ export {
   AuthService,
   NotificationService,
   ReportService,
+  DashboardService,
   NOTIFICATION_CATEGORIES,
   unreadBadge,
   yup,
