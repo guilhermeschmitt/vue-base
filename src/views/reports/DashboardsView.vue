@@ -8,6 +8,7 @@ import { useToast } from '../../composables/toast';
 import ECard from '../../components/panel/ECard.vue';
 import EEmptyState from '../../components/panel/EEmptyState.vue';
 import EButton from '../../components/button/EButton.vue';
+import ECallout from '../../components/panel/ECallout.vue';
 import EIcon from '../../components/icon/EIcon.vue';
 import ESelect from '../../components/form/ESelect.vue';
 import EInputDate from '../../components/form/EInputDate.vue';
@@ -16,6 +17,8 @@ import EActionMenu from '../../components/overlay/EActionMenu.vue';
 import DashboardBlock from './DashboardBlock.vue';
 import DashboardNameModal from './DashboardNameModal.vue';
 import DashboardAddModal from './DashboardAddModal.vue';
+import ReportShareModal from './ReportShareModal.vue';
+import { visibilityText } from './reportScreen';
 import {
   BLOCK_WIDTHS,
   MAX_BLOCKS,
@@ -30,7 +33,7 @@ import {
 
 /**
  * Aba "Dashboards" de um produto (rotas `<módulo>.reports.dashboards` e `.dashboard`): escolhe, cria, renomeia e
- * exclui dashboards, põe relatórios nela, muda a largura e a ordem dos blocos e troca o período de todos. Cada mudança é gravada na hora, em ordem.
+ * exclui e compartilha dashboards, põe relatórios nela, muda a largura e a ordem dos blocos e troca o período de todos. Cada mudança é gravada na hora, em ordem.
  */
 const props = defineProps({
   /** Montado pelo `reportRoutes`: `{ service, dashboardService, names, permissions }`. */
@@ -57,6 +60,7 @@ const loadError = ref('');
 const notFound = ref(false);
 const naming = ref({ visible: false, create: true });
 const adding = ref(false);
+const sharing = ref(false);
 // Período escolhido no topo: só vale para quem está vendo, e não é gravado.
 const periodChoice = ref('OWN');
 const customPeriod = ref([]);
@@ -195,6 +199,21 @@ function blockActions(index) {
   ];
 }
 
+/** Grava quem vê; o que a pessoa não pode, o modal mostra. */
+async function share(access) {
+  await saving;
+  const saved = await service.updateDashboard(dashboard.value.id, dashboardBody(dashboard.value, access));
+  await loadList();
+  return saved;
+}
+
+function shared(saved) {
+  applySaved(saved);
+  if (saved.restrictedReports.length) {
+    toast.warn(`Some people can't see: ${saved.restrictedReports.join(', ')}.`, 'Reports stay private');
+  }
+}
+
 async function toggleDefault() {
   const { id, isDefault } = dashboard.value;
   try {
@@ -238,6 +257,9 @@ const menu = computed(() => {
       icon: 'edit',
       onClick: () => (naming.value = { visible: true, create: false }),
     });
+  }
+  if (editable.value) {
+    items.push({ label: 'Share', icon: 'share', onClick: () => (sharing.value = true) });
   }
   items.push({
     label: dashboard.value.isDefault ? 'Remove as default' : 'Make default',
@@ -287,6 +309,13 @@ const menu = computed(() => {
           <EActionMenu v-if="menu.length" title="Dashboard" label="Dashboard actions" :items="menu" />
         </div>
       </div>
+      <p v-if="dashboard" class="dashboards__hint">
+        {{ dashboard.canEdit ? visibilityText(dashboard) : `By ${dashboard.ownerName} · read only` }}
+      </p>
+      <ECallout v-if="dashboard?.restrictedReports?.length" type="warning" title="Some people can't see every report">
+        Sharing the dashboard doesn't share its reports. Closed for someone:
+        {{ dashboard.restrictedReports.join(', ') }}.
+      </ECallout>
       <p v-if="editable && full" class="dashboards__hint">A dashboard holds up to {{ MAX_BLOCKS }} reports.</p>
 
       <ECard v-if="loading" loading />
@@ -361,6 +390,15 @@ const menu = computed(() => {
       :submit="submitName"
     />
     <DashboardAddModal v-model:visible="adding" :service="reportService" @add="addReport" />
+    <ReportShareModal
+      v-model:visible="sharing"
+      noun="dashboard"
+      :service="reportService"
+      :report="dashboard"
+      :can-publish="catalog?.canPublish"
+      :submit="share"
+      @shared="shared"
+    />
   </div>
 </template>
 

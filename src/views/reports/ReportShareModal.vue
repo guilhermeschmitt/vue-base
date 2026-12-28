@@ -9,9 +9,9 @@ import ECallout from '../../components/panel/ECallout.vue';
 import EButton from '../../components/button/EButton.vue';
 
 /**
- * Quem vê um relatório do usuário: pessoas escolhidas (`PRIVATE` + `sharedWith`) ou a empresa toda (`COMPANY`, só
- * quem o catálogo diz que pode publicar). Grava a consulta já salva — o que está no montador sem salvar não vai
- * junto — e emite `shared` com o relatório atualizado.
+ * Quem vê um relatório (ou dashboard) do usuário: pessoas escolhidas (`PRIVATE` + `sharedWith`) ou a empresa toda
+ * (`COMPANY`, só quem o catálogo diz que pode publicar). No relatório, grava a consulta já salva — o que está no
+ * montador sem salvar não vai junto. Emite `shared` com o item atualizado.
  */
 const props = defineProps({
   /** `ReportService` do produto. */
@@ -27,6 +27,16 @@ const props = defineProps({
   canPublish: {
     type: Boolean,
     default: false,
+  },
+  /** O que se compartilha, nos textos: `report` ou `dashboard`. */
+  noun: {
+    type: String,
+    default: 'report',
+  },
+  /** `({ visibility, sharedWith }) => atualizado`; sem ele, grava o relatório salvo pelo `service`. */
+  submit: {
+    type: Function,
+    default: null,
   },
 });
 
@@ -72,19 +82,16 @@ async function confirm() {
   saving.value = true;
   failure.value = '';
   const { id, name, description, definition } = props.report;
+  const access = { visibility: form.visibility, sharedWith: form.sharedWith };
   try {
-    const saved = await props.service.updateReport(id, {
-      name,
-      description,
-      definition,
-      visibility: form.visibility,
-      sharedWith: form.sharedWith,
-    });
+    const saved = props.submit
+      ? await props.submit(access)
+      : await props.service.updateReport(id, { name, description, definition, ...access });
     visible.value = false;
     toast.success(`Access to "${name}" updated.`, 'Sharing saved');
     emit('shared', saved);
   } catch (error) {
-    failure.value = apiErrorMessage(error, 'Could not share the report. Try again.');
+    failure.value = apiErrorMessage(error, `Could not share the ${props.noun}. Try again.`);
   } finally {
     saving.value = false;
   }
@@ -92,9 +99,13 @@ async function confirm() {
 </script>
 
 <template>
-  <EModal v-model:visible="visible" title="Share report" size="medium">
+  <EModal v-model:visible="visible" :title="`Share ${noun}`" size="medium">
     <form class="report-share" novalidate @submit.prevent="confirm">
-      <p class="report-share__summary">
+      <p v-if="noun === 'dashboard'" class="report-share__summary">
+        Whoever can see "{{ report?.name }}" runs each report with their own access to the data. Sharing the dashboard
+        doesn't share its reports: people who can't see one find the block closed. Only you can change it.
+      </p>
+      <p v-else class="report-share__summary">
         Whoever can see "{{ report?.name }}" runs it with their own access to the data. Only you can change it.
       </p>
       <ERadioButtonGroup

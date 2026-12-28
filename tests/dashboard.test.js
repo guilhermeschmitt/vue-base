@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/Core';
+import ReportShareModal from '../src/views/reports/ReportShareModal.vue';
 import DashboardBlock from '../src/views/reports/DashboardBlock.vue';
 import {
   dashboardBody,
@@ -133,5 +134,30 @@ describe('DashboardBlock', () => {
       .trigger('click');
     expect(wrapper.emitted('remove')).toHaveLength(1);
     expect(service.run).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReportShareModal de dashboard', () => {
+  it('avisa que os relatórios não vão junto e grava pela função recebida', async () => {
+    const service = { getShareOptions: vi.fn().mockResolvedValue([]) };
+    const submit = vi.fn().mockResolvedValue({ restrictedReports: [] });
+    const wrapper = mount(ReportShareModal, {
+      props: {
+        noun: 'dashboard',
+        service,
+        submit,
+        report: { id: 1, name: 'Team', visibility: 'PRIVATE', sharedWith: [] },
+        visible: false,
+      },
+      attachTo: document.body,
+    });
+    await wrapper.setProps({ visible: true });
+    await flushPromises();
+    expect(document.body.textContent).toContain("Sharing the dashboard doesn't share its reports");
+    [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Save sharing')).click();
+    await flushPromises();
+    expect(submit).toHaveBeenCalledWith({ visibility: 'PRIVATE', sharedWith: [] });
+    expect(wrapper.emitted('shared')).toHaveLength(1);
+    wrapper.unmount();
   });
 });
