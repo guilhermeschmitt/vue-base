@@ -22,3 +22,7 @@
 **Sessões ativas** (`views/settings/ActiveSessions.vue`, aba "Sessions" da área da conta): `AuthService.listSessions`/`endSession`/`endOtherSessions`/`endAllSessions`. Encerrar a atual ou todas limpa os tokens e vai ao login, sem chamar `/logout`. O access token já emitido vale até expirar (a tela avisa).
 
 **Segundo fator:** no login, `AuthService.login` devolve `{ twoFactorRequired, challenge }` sem sessão e o `LoginForm` pede o código (ou um de recuperação) para `loginWithTwoFactor` — 401 volta à senha (rota fora da renovação automática), 400/429 ficam na etapa. Na conta, a aba "Security" (`views/settings/TwoFactor.vue`) liga (QR code gerado no navegador por `qrcode-generator`, pelo `EQrCode`, mais a chave em texto), mostra os códigos de recuperação uma vez (com download), gera novos e desliga.
+
+**ReportService** (`ReportService.js`, estende `CrudService`): as chamadas de `/reports` de um produto. Cada app estende só com o `config()` (`{ baseURL, resource: 'reports' }`) e passa a classe ao `reportRoutes` (ver `router/CLAUDE.md`).
+
+**DashboardService** (`DashboardService.js`, estende `CrudService`): as chamadas de `/dashboards` de um produto, ligado do mesmo jeito (`resource: 'dashboards'`, opção `dashboardService` do `reportRoutes`).

@@ -6,7 +6,7 @@ export default {
   component: EChart,
   tags: ['autodocs'],
   argTypes: {
-    type: { control: 'select', options: ['bar', 'line'] },
+    type: { control: 'select', options: ['bar', 'line', 'pie'] },
     stacked: { control: 'boolean' },
     hideLegend: { control: 'boolean' },
     height: { control: 'text' },
@@ -55,5 +55,23 @@ export const ComDetalhePorPonto = {
     labels: ['1 Oct', '15 Oct', '29 Oct', '12 Nov'],
     datasets: [{ label: 'Weight', data: [40, 45, 45, 50], details: ['10 reps', '8 reps', '9 reps', '6 reps'] }],
     formatValue: (value) => `${value} kg`,
+  },
+};
+
+/** Cada fatia tem um número, repetido na legenda com o valor e a porcentagem; a cor não é a única pista. */
+export const Pizza = {
+  args: {
+    type: 'pie',
+    title: 'Services by department',
+    stacked: false,
+    height: '280px',
+    labels: ['Support', 'Sales', 'Billing', 'Legal', 'IT', 'Others'],
+    datasets: [
+      {
+        label: 'Count',
+        data: [40, 35, 30, 4, 2, 1],
+        tones: ['primary', 'warning', 'info', 'success', 'danger', 'neutral'],
+      },
+    ],
   },
 };

@@ -13,7 +13,9 @@ import ECalendar from './ECalendar.vue';
 import EAttachments from './EAttachments.vue';
 import EReportBuilder from './EReportBuilder.vue';
 import EReportResult from './EReportResult.vue';
+import EReportPrint from './EReportPrint.vue';
 import EReportFilterValue from './EReportFilterValue.vue';
+import EDashboardGrid from './EDashboardGrid.vue';
 
 export default {
   ETable,
@@ -31,5 +33,7 @@ export default {
   EAttachments,
   EReportBuilder,
   EReportResult,
+  EReportPrint,
   EReportFilterValue,
+  EDashboardGrid,
 };

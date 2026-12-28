@@ -29,6 +29,7 @@ export const REPORT_OUTPUTS = [
   { value: 'TABLE', label: 'Table' },
   { value: 'BAR', label: 'Bars' },
   { value: 'LINE', label: 'Lines' },
+  { value: 'PIE', label: 'Pie' },
   { value: 'NUMBER', label: 'Single number' },
 ];
 
@@ -197,7 +198,7 @@ export function validateReportDefinition(definition, catalog, { forRun = false }
   else if (columns.length && definition.output !== 'TABLE') errors.output = 'A list of records can only be a table.';
   else if (definition.output === 'NUMBER' && (values.length !== 1 || groupBy.length))
     errors.output = 'A single number needs exactly one value and no grouping.';
-  else if ((definition.output === 'BAR' || definition.output === 'LINE') && !groupBy.length)
+  else if (['BAR', 'LINE', 'PIE'].includes(definition.output) && !groupBy.length)
     errors.output = 'A chart needs a field to group by.';
 
   if (!REPORT_PERIODS.some((period) => period.value === definition.defaultPeriod))
@@ -225,7 +226,7 @@ export function resolveReportPeriod(defaultPeriod, today) {
 }
 
 const numberText = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const UNIT_SUFFIX = { HOURS: ' h', DAYS: ' d' };
+const UNIT_SUFFIX = { MINUTES: ' min', HOURS: ' h', DAYS: ' d' };
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
 
 /** Texto de um valor do resultado; `column` é a coluna do resultado e `field` o campo do catálogo (rótulos de enum). */
@@ -313,6 +314,74 @@ export function buildReportChart(result, subject) {
     split: !!split,
     unit: units.size === 1 ? [...units][0] : null,
   };
+}
+
+/** Texto do período executado, com o campo de data do assunto a que ele se aplica. */
+export function reportPeriodText(period, subject) {
+  if (!period?.from || !period?.to) return '';
+  const field = reportField(subject, subject?.periodField)?.label;
+  return `Period${field ? ` (${field})` : ''}: ${formatLongDate(period.from)} – ${formatLongDate(period.to)}`;
+}
+
+/** Os filtros da definição por extenso, um texto por filtro (ex.: `Status is not Cancelled`). */
+export function describeReportFilters(definition, subject) {
+  return (definition?.filters ?? []).map((filter) => {
+    const field = reportField(subject, filter.field);
+    const type = field?.type ?? 'TEXT';
+    const condition = reportOperators(type).find((option) => option.value === filter.operator)?.label;
+    const text = `${field?.label ?? filter.field} ${condition ?? filter.operator}`;
+    if (isUnaryOperator(filter.operator)) return text;
+    const values = (filter.values ?? []).map((value) => {
+      // Valor sem hora num campo data e hora vale o dia inteiro: não inventa "00:00".
+      const shown = type === 'DATETIME' && !String(value).includes('T') ? 'DATE' : type;
+      return type === 'NUMBER' ? numberText(value) : formatReportValue(value, { type: shown }, field);
+    });
+    return `${text} ${values.join(filter.operator === 'BETWEEN' ? ' and ' : ', ')}`;
+  });
+}
+
+/** Fatias mostradas pela pizza antes de juntar o resto em "Others". */
+export const REPORT_MAX_SLICES = 5;
+
+const SLICE_TONES = ['primary', 'warning', 'info', 'success', 'danger'];
+
+/**
+ * Pizza do `EChart`: só com um agrupamento e um valor de contagem ou soma, sem negativos. Devolve
+ * `{ labels, datasets, unit }`, da maior fatia para a menor, com as que passam de `REPORT_MAX_SLICES` somadas em
+ * "Others", ou `{ reason }` quando o resultado não cabe numa pizza. Fatia zerada não entra.
+ */
+export function buildReportPie(result, subject) {
+  const columns = result?.columns ?? [];
+  const indexed = columns.map((column, index) => ({ column, index }));
+  const groups = indexed.filter(({ column }) => column.role === 'GROUP');
+  const values = indexed.filter(({ column }) => column.role === 'VALUE');
+  if (!groups.length || !values.length) return { reason: 'This result cannot be drawn as a chart.' };
+  if (groups.length > 1) return { reason: 'A pie takes a single grouping.' };
+  if (values.length > 1) return { reason: 'A pie takes a single value.' };
+
+  const [group] = groups;
+  const [value] = values;
+  if (value.column.type !== 'NUMBER' || !isAdditive(value.column))
+    return { reason: 'A pie only works with a count or a sum.' };
+
+  const rows = (result.rows ?? []).map((row) => ({ key: row[group.index], amount: Number(row[value.index] ?? 0) }));
+  if (rows.some((row) => row.amount < 0)) return { reason: 'A pie cannot show negative values.' };
+  const sorted = rows.filter((row) => row.amount > 0).sort((a, b) => b.amount - a.amount);
+  if (!sorted.length) return { reason: 'There is nothing above zero to slice.' };
+
+  const field = columnField(group.column, subject);
+  const shown = sorted.slice(0, REPORT_MAX_SLICES);
+  const rest = sorted.slice(REPORT_MAX_SLICES);
+  const labels = shown.map((row) => formatReportValue(row.key, group.column, field));
+  const data = shown.map((row) => row.amount);
+  const tones = SLICE_TONES.slice(0, shown.length);
+  if (rest.length) {
+    labels.push('Others');
+    data.push(rest.reduce((total, row) => total + row.amount, 0));
+    tones.push('neutral');
+  }
+
+  return { labels, datasets: [{ label: value.column.label, data, tones }], unit: value.column.unit ?? null };
 }
 
 /** Formatador do eixo do gráfico pra uma unidade do catálogo. */

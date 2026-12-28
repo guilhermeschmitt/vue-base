@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildReportChart,
+  buildReportPie,
+  describeReportFilters,
+  reportPeriodText,
   buildReportTable,
   createReportDefinition,
   formatReportValue,
@@ -120,5 +123,81 @@ describe('resultado', () => {
     const rows = Array.from({ length: 7 }, (_, index) => ['2026-07', `d${index}`, 1]);
     expect(buildReportChart({ ...result, rows }, services).reason).toMatch('7 series');
     expect(buildReportChart(listResult, services)).toHaveProperty('reason');
+  });
+});
+
+describe('pizza', () => {
+  const column = (key, role, type = 'NUMBER') => ({ key, label: key, type, role, granularity: null, unit: null });
+  const pie = (rows, value = 'COUNT') =>
+    buildReportPie(
+      { columns: [column('department', 'GROUP', 'TEXT'), column(value, 'VALUE')], rows, truncated: false },
+      services,
+    );
+
+  it('pede agrupamento, como as barras', () => {
+    expect(validate({ output: 'PIE' })).toEqual({});
+    expect(validate({ output: 'PIE', groupBy: [], sort: [] })).toHaveProperty('output');
+  });
+
+  it('com até 5 fatias, da maior para a menor, sem as zeradas', () => {
+    const chart = pie([
+      ['a', 1],
+      ['b', 5],
+      ['c', 0],
+      [null, 3],
+    ]);
+    expect(chart.labels).toEqual(['b', '—', 'a']);
+    expect(chart.datasets[0].data).toEqual([5, 3, 1]);
+    expect(pie(['a', 'b', 'c', 'd', 'e'].map((name) => [name, 1])).labels).not.toContain('Others');
+  });
+
+  it('junta em "Others" o que passa das 5 maiores', () => {
+    const rows = [1, 9, 2, 8, 3, 7, 4].map((amount) => [`d${amount}`, amount]);
+    const chart = pie(rows, 'SUM:workedHours');
+    expect(chart.labels).toEqual(['d9', 'd8', 'd7', 'd4', 'd3', 'Others']);
+    expect(chart.datasets[0].data).toEqual([9, 8, 7, 4, 3, 3]);
+    expect(chart.datasets[0].tones.at(-1)).toBe('neutral');
+  });
+
+  it.each(['AVG:workedHours', 'MIN:workedHours', 'MAX:workedHours'])('cai na tabela com %s', (key) => {
+    expect(pie([['a', 1]], key).reason).toMatch('count or a sum');
+  });
+
+  it('cai na tabela com dois agrupamentos, dois valores, sem agrupamento, negativo ou tudo zero', () => {
+    expect(buildReportPie(result, services).reason).toMatch('single grouping');
+    const two = {
+      columns: [column('department', 'GROUP', 'TEXT'), column('COUNT', 'VALUE'), column('SUM:x', 'VALUE')],
+      rows: [['a', 1, 2]],
+    };
+    expect(buildReportPie(two, services).reason).toMatch('single value');
+    expect(buildReportPie(listResult, services).reason).toMatch('cannot be drawn');
+    expect(pie([['a', -1]], 'SUM:x').reason).toMatch('negative');
+    expect(pie([['a', 0]]).reason).toMatch('nothing above zero');
+  });
+});
+
+describe('folha de impressão', () => {
+  it('escreve o período com o campo de data do assunto', () => {
+    expect(reportPeriodText({ from: '2026-07-01', to: '2026-09-30' }, services)).toBe(
+      'Period (Registration date): 1 Jul 2026 – 30 Sep 2026',
+    );
+    expect(reportPeriodText(null, services)).toBe('');
+  });
+
+  it('escreve os filtros por extenso, com o rótulo do enum', () => {
+    const filters = [
+      { field: 'status', operator: 'NOT_IN', values: ['DONE', 'CANCELLED'] },
+      { field: 'registrationDate', operator: 'BETWEEN', values: ['2026-07-01', '2026-07-31'] },
+      { field: 'late', operator: 'EQ', values: ['true'] },
+      { field: 'department', operator: 'IS_NULL', values: [] },
+      { field: 'workedHours', operator: 'GT', values: ['1500'] },
+    ];
+    expect(describeReportFilters({ filters }, services)).toEqual([
+      'Status is none of Done, Cancelled',
+      'Registration date between 1 Jul 2026 and 31 Jul 2026',
+      'Late is Yes',
+      'Department is empty',
+      'Worked hours greater than 1,500',
+    ]);
   });
 });
