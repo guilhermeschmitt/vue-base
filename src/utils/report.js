@@ -294,7 +294,9 @@ export function buildReportChart(result, subject) {
           .filter((row) => !split || row[split.index] === seriesKey)
           .map((row) => [row[axis.index], row[value.index]]),
       );
-      const name = split ? text(seriesKey, split) : value.column.label;
+      let name = split ? text(seriesKey, split) : value.column.label;
+      // "Yes"/"No" sozinhos não dizem do que se trata: a série leva o nome do campo.
+      if (split?.column.type === 'BOOLEAN') name = `${split.column.label}: ${name}`;
       return {
         label: split && values.length > 1 ? `${name} · ${value.column.label}` : name,
         // Combinação sem linha: zero numa contagem ou soma, sem valor nas demais.
@@ -308,6 +310,7 @@ export function buildReportChart(result, subject) {
     labels: xKeys.map((x) => text(x, axis)),
     datasets,
     stacked: !!split && values.length === 1 && isAdditive(values[0].column),
+    split: !!split,
     unit: units.size === 1 ? [...units][0] : null,
   };
 }

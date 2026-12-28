@@ -138,6 +138,7 @@ const range = computed(() => {
           :title="title"
           :labels="chart.labels"
           :datasets="chart.datasets"
+          :show-legend="chart.split"
           :stacked="output === 'BAR' && chart.stacked"
           :format-value="formatAxis"
           height="320px"

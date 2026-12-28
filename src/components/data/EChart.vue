@@ -91,6 +91,12 @@ const props = defineProps({
     default: (value) => (value === null || value === undefined ? '—' : value.toLocaleString('en-US')),
   },
 
+  /** Mostra a legenda mesmo com uma série só (ex.: o nome dela não está no título). */
+  showLegend: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Esconde a legenda (ex.: uma série só, já explicada pelo título). */
   hideLegend: {
     type: Boolean,
@@ -153,7 +159,7 @@ function buildConfig() {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
-          display: !props.hideLegend && props.datasets.length > 1,
+          display: !props.hideLegend && (props.showLegend || props.datasets.length > 1),
           position: 'bottom',
           labels: { color: text, font, boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 2 },
         },
@@ -192,7 +198,9 @@ function render() {
 onMounted(render);
 onBeforeUnmount(() => chart?.destroy());
 // Dados, tipo ou tema mudaram: recria (as cores vêm dos tokens do tema ativo).
-watch(() => [props.type, props.labels, props.datasets, props.stacked, resolvedTheme.value], render, { deep: true });
+watch(() => [props.type, props.labels, props.datasets, props.stacked, props.showLegend, resolvedTheme.value], render, {
+  deep: true,
+});
 
 const rows = computed(() =>
   props.labels.map((label, index) => ({

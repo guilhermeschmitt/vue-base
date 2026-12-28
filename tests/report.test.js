@@ -103,8 +103,8 @@ describe('resultado', () => {
     const chart = buildReportChart(result, services);
     expect(chart.labels).toEqual(['Jul 2026', 'Aug 2026', 'Sep 2026']);
     expect(chart.datasets).toEqual([
-      { label: 'No', data: [31, 38, 35] },
-      { label: 'Yes', data: [6, 9, 0] },
+      { label: 'Late: No', data: [31, 38, 35] },
+      { label: 'Late: Yes', data: [6, 9, 0] },
     ]);
     expect(chart.stacked).toBe(true);
   });
