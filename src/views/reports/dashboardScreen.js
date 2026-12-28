@@ -19,7 +19,7 @@ export const PERIOD_CHOICES = [
 
 /** `{ from, to }` que vale para todos os blocos, ou `null` (cada um com o padrão do próprio relatório). */
 export function periodOverride(choice, custom, today) {
-  if (choice === 'OWN') return null;
+  if (!choice || choice === 'OWN') return null;
   return periodBody(choice === 'CUSTOM' ? custom : periodDates(choice, today));
 }
 

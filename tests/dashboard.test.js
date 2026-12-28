@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/Core';
 import ReportShareModal from '../src/views/reports/ReportShareModal.vue';
 import DashboardBlock from '../src/views/reports/DashboardBlock.vue';
+import DashboardsView from '../src/views/reports/DashboardsView.vue';
 import {
   dashboardBody,
   dashboardOptions,
@@ -158,6 +159,34 @@ describe('ReportShareModal de dashboard', () => {
     await flushPromises();
     expect(submit).toHaveBeenCalledWith({ visibility: 'PRIVATE', sharedWith: [] });
     expect(wrapper.emitted('shared')).toHaveLength(1);
+    wrapper.unmount();
+  });
+});
+
+describe('DashboardsView', () => {
+  it('abrindo a aba sem id, vai para a padrão e termina de carregar', async () => {
+    class Reports {
+      getCatalog = async () => catalog;
+    }
+    class Dashboards {
+      getDashboards = async () => ({ mine: [{ id: 5, name: 'Team', isDefault: true }], shared: [] });
+      getDashboard = async () => ({ id: 5, name: 'Team', visibility: 'PRIVATE', canEdit: true, blocks: [] });
+    }
+    const names = { dashboards: 'd', dashboard: 'one' };
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/d', name: 'd', component: {} },
+        { path: '/d/:dashboardId', name: 'one', component: {} },
+      ],
+    });
+    await router.push('/d');
+    const config = { service: Reports, dashboardService: Dashboards, names, permissions: {} };
+    const wrapper = mount(DashboardsView, { props: { config }, global: { plugins: [router] } });
+    await flushPromises();
+
+    expect(router.currentRoute.value.params.dashboardId).toBe('5');
+    expect(wrapper.text()).toContain('This dashboard is empty');
     wrapper.unmount();
   });
 });

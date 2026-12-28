@@ -84,9 +84,10 @@ async function loadList() {
 }
 
 async function load() {
-  const id = ++request;
   const wanted = route.params.dashboardId;
+  // A rota acabou de ganhar o id do que já está na tela: não abre outro pedido (nem invalida o que está acabando).
   if (wanted && String(dashboard.value?.id) === wanted) return;
+  const id = ++request;
   loading.value = true;
   loadError.value = '';
   notFound.value = false;
@@ -286,6 +287,7 @@ const menu = computed(() => {
           id="dashboard-choice"
           class="dashboards__choice"
           label="Dashboard"
+          :show-clear="false"
           :options="options"
           :model-value="dashboard?.id ?? null"
           @update:model-value="$event && open($event)"
@@ -353,7 +355,13 @@ const menu = computed(() => {
 
       <template v-else>
         <div class="dashboards__period">
-          <ESelect id="dashboard-period" v-model="periodChoice" label="Period" :options="PERIOD_CHOICES" />
+          <ESelect
+            id="dashboard-period"
+            v-model="periodChoice"
+            label="Period"
+            :options="PERIOD_CHOICES"
+            :show-clear="false"
+          />
           <EInputDate
             v-if="periodChoice === 'CUSTOM'"
             id="dashboard-custom-period"
