@@ -34,6 +34,22 @@ import { formatFileSize, saveFile } from './utils/fileHelper';
 import { isValidCPF, isValidCNPJ, isValidDocument } from './utils/documentValidator';
 import { HEX_COLOR, normalizeHexColor, contrastTextColor } from './utils/color';
 import './utils/yupExtensions';
+import {
+  REPORT_COUNT,
+  REPORT_MAX_SERIES,
+  REPORT_OUTPUTS,
+  REPORT_PERIODS,
+  createReportDefinition,
+  validateReportDefinition,
+  resolveReportPeriod,
+  reportSubject,
+  reportField,
+  reportValueKey,
+  reportColumns,
+  formatReportValue,
+  buildReportChart,
+  buildReportTable,
+} from './utils/report';
 import ApiService from './services/ApiService';
 import CrudService from './services/CrudService';
 import AuthService from './services/AuthService';
@@ -93,6 +109,20 @@ export {
   formatElapsed,
   formatClock,
   toIsoDuration,
+  REPORT_COUNT,
+  REPORT_MAX_SERIES,
+  REPORT_OUTPUTS,
+  REPORT_PERIODS,
+  createReportDefinition,
+  validateReportDefinition,
+  resolveReportPeriod,
+  reportSubject,
+  reportField,
+  reportValueKey,
+  reportColumns,
+  formatReportValue,
+  buildReportChart,
+  buildReportTable,
   isValidCPF,
   isValidCNPJ,
   isValidDocument,

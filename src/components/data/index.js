@@ -11,6 +11,9 @@ import EChart from './EChart.vue';
 import EHeatmap from './EHeatmap.vue';
 import ECalendar from './ECalendar.vue';
 import EAttachments from './EAttachments.vue';
+import EReportBuilder from './EReportBuilder.vue';
+import EReportResult from './EReportResult.vue';
+import EReportFilterValue from './EReportFilterValue.vue';
 
 export default {
   ETable,
@@ -26,4 +29,7 @@ export default {
   EHeatmap,
   ECalendar,
   EAttachments,
+  EReportBuilder,
+  EReportResult,
+  EReportFilterValue,
 };
