@@ -7,7 +7,7 @@ export default {
   component: EReportResult,
   tags: ['autodocs'],
   argTypes: {
-    output: { control: 'select', options: ['TABLE', 'BAR', 'LINE', 'NUMBER'] },
+    output: { control: 'select', options: ['TABLE', 'BAR', 'LINE', 'PIE', 'NUMBER'] },
     loading: { control: 'boolean' },
   },
   args: { catalog, result, subject: 'services', output: 'BAR', title: 'Services by month', loading: false },
@@ -20,6 +20,15 @@ export default {
 
 export const Playground = {};
 export const Linhas = { args: { output: 'LINE' } };
+const byDepartment = {
+  columns: [{ ...result.columns[1], key: 'department', label: 'Department', type: 'TEXT' }, result.columns[2]],
+  rows: ['Support', 'Sales', 'Billing', 'Legal', 'IT', 'HR', 'Ops'].map((name, index) => [name, 40 - index * 5]),
+  truncated: false,
+};
+/** As 5 maiores fatias e o resto em "Others". */
+export const Pizza = { args: { result: byDepartment, output: 'PIE', title: 'Services by department' } };
+/** Dois agrupamentos: tabela e o motivo. */
+export const PizzaQueViraTabela = { args: { output: 'PIE' } };
 export const NumeroUnico = { args: { result: numberResult, output: 'NUMBER' } };
 /** 120 linhas (paginadas) e cortado pela API. */
 export const Tabela = { args: { result: listResult, output: 'TABLE' } };

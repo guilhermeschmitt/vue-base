@@ -9,6 +9,7 @@ import EChart from './EChart.vue';
 import ETable from './ETable.vue';
 import {
   buildReportChart,
+  buildReportPie,
   buildReportTable,
   formatReportNumber,
   formatReportValue,
@@ -16,9 +17,9 @@ import {
 } from '../../utils/report';
 
 /**
- * EReportResult — mostra o resultado de um relatório como tabela (paginada no navegador), barras, linhas ou número
- * único. Quando o resultado não cabe no tipo pedido (séries demais pros tons do gráfico, sem agrupamento, mais de um
- * número), mostra a tabela e diz por quê. Avisa quando a API cortou as linhas (`truncated`).
+ * EReportResult — mostra o resultado de um relatório como tabela (paginada no navegador), barras, linhas, pizza ou
+ * número único. Quando o resultado não cabe no tipo pedido (séries demais pros tons do gráfico, sem agrupamento, mais
+ * de um número, pizza que não seja de uma contagem ou soma por um campo), mostra a tabela e diz por quê. Avisa quando a API cortou as linhas (`truncated`).
  *
  * @example
  * <EReportResult :result="result" :catalog="catalog" :subject="definition.subject" :output="definition.output" />
@@ -44,12 +45,12 @@ const props = defineProps({
 
   /**
    * Tipo de saída (`definition.output`).
-   * @values 'TABLE' | 'BAR' | 'LINE' | 'NUMBER'
+   * @values 'TABLE' | 'BAR' | 'LINE' | 'PIE' | 'NUMBER'
    */
   output: {
     type: String,
     default: 'TABLE',
-    validator: (value) => ['TABLE', 'BAR', 'LINE', 'NUMBER'].includes(value),
+    validator: (value) => ['TABLE', 'BAR', 'LINE', 'PIE', 'NUMBER'].includes(value),
   },
 
   /** Nome do relatório: nomeia o gráfico pro leitor de tela. */
@@ -81,8 +82,12 @@ const number = computed(() => {
   return { label: columns[0].label, value: formatReportValue(rows.value[0]?.[0], columns[0]) };
 });
 
-const isChartOutput = computed(() => props.output === 'BAR' || props.output === 'LINE');
-const chart = computed(() => (isChartOutput.value ? buildReportChart(props.result, catalogSubject.value) : null));
+const CHARTS = {
+  BAR: { type: 'bar', build: buildReportChart },
+  LINE: { type: 'line', build: buildReportChart },
+  PIE: { type: 'pie', build: buildReportPie },
+};
+const chart = computed(() => CHARTS[props.output]?.build(props.result, catalogSubject.value) ?? null);
 const formatAxis = computed(() => {
   const unit = chart.value?.unit;
   return (value) => formatReportNumber(value, unit);
@@ -134,7 +139,7 @@ const range = computed(() => {
 
         <EChart
           v-if="!showTable"
-          :type="output === 'LINE' ? 'line' : 'bar'"
+          :type="CHARTS[output].type"
           :title="title"
           :labels="chart.labels"
           :datasets="chart.datasets"

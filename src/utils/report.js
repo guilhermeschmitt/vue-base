@@ -29,6 +29,7 @@ export const REPORT_OUTPUTS = [
   { value: 'TABLE', label: 'Table' },
   { value: 'BAR', label: 'Bars' },
   { value: 'LINE', label: 'Lines' },
+  { value: 'PIE', label: 'Pie' },
   { value: 'NUMBER', label: 'Single number' },
 ];
 
@@ -197,7 +198,7 @@ export function validateReportDefinition(definition, catalog, { forRun = false }
   else if (columns.length && definition.output !== 'TABLE') errors.output = 'A list of records can only be a table.';
   else if (definition.output === 'NUMBER' && (values.length !== 1 || groupBy.length))
     errors.output = 'A single number needs exactly one value and no grouping.';
-  else if ((definition.output === 'BAR' || definition.output === 'LINE') && !groupBy.length)
+  else if (['BAR', 'LINE', 'PIE'].includes(definition.output) && !groupBy.length)
     errors.output = 'A chart needs a field to group by.';
 
   if (!REPORT_PERIODS.some((period) => period.value === definition.defaultPeriod))
@@ -313,6 +314,50 @@ export function buildReportChart(result, subject) {
     split: !!split,
     unit: units.size === 1 ? [...units][0] : null,
   };
+}
+
+/** Fatias mostradas pela pizza antes de juntar o resto em "Others". */
+export const REPORT_MAX_SLICES = 5;
+
+const SLICE_TONES = ['primary', 'warning', 'info', 'success', 'danger'];
+
+/**
+ * Pizza do `EChart`: só com um agrupamento e um valor de contagem ou soma, sem negativos. Devolve
+ * `{ labels, datasets, unit }`, da maior fatia para a menor, com as que passam de `REPORT_MAX_SLICES` somadas em
+ * "Others", ou `{ reason }` quando o resultado não cabe numa pizza. Fatia zerada não entra.
+ */
+export function buildReportPie(result, subject) {
+  const columns = result?.columns ?? [];
+  const indexed = columns.map((column, index) => ({ column, index }));
+  const groups = indexed.filter(({ column }) => column.role === 'GROUP');
+  const values = indexed.filter(({ column }) => column.role === 'VALUE');
+  if (!groups.length || !values.length) return { reason: 'This result cannot be drawn as a chart.' };
+  if (groups.length > 1) return { reason: 'A pie takes a single grouping.' };
+  if (values.length > 1) return { reason: 'A pie takes a single value.' };
+
+  const [group] = groups;
+  const [value] = values;
+  if (value.column.type !== 'NUMBER' || !isAdditive(value.column))
+    return { reason: 'A pie only works with a count or a sum.' };
+
+  const rows = (result.rows ?? []).map((row) => ({ key: row[group.index], amount: Number(row[value.index] ?? 0) }));
+  if (rows.some((row) => row.amount < 0)) return { reason: 'A pie cannot show negative values.' };
+  const sorted = rows.filter((row) => row.amount > 0).sort((a, b) => b.amount - a.amount);
+  if (!sorted.length) return { reason: 'There is nothing above zero to slice.' };
+
+  const field = columnField(group.column, subject);
+  const shown = sorted.slice(0, REPORT_MAX_SLICES);
+  const rest = sorted.slice(REPORT_MAX_SLICES);
+  const labels = shown.map((row) => formatReportValue(row.key, group.column, field));
+  const data = shown.map((row) => row.amount);
+  const tones = SLICE_TONES.slice(0, shown.length);
+  if (rest.length) {
+    labels.push('Others');
+    data.push(rest.reduce((total, row) => total + row.amount, 0));
+    tones.push('neutral');
+  }
+
+  return { labels, datasets: [{ label: value.column.label, data, tones }], unit: value.column.unit ?? null };
 }
 
 /** Formatador do eixo do gráfico pra uma unidade do catálogo. */

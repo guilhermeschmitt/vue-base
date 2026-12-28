@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '../src/Core';
 import EReportBuilder from '../src/components/data/EReportBuilder.vue';
 import EReportResult from '../src/components/data/EReportResult.vue';
-import { catalog, definition, listResult, numberResult } from './support/reportFixtures';
+import { catalog, definition, listResult, numberResult, result } from './support/reportFixtures';
 
 let wrapper;
 afterEach(() => wrapper?.unmount());
@@ -45,6 +45,11 @@ describe('EReportResult', () => {
   it('mostra o número único', () => {
     wrapper = show({ result: numberResult, output: 'NUMBER' });
     expect(wrapper.text()).toContain('1,284.5 h');
+  });
+
+  it('pizza com dois agrupamentos vira tabela e diz por quê', () => {
+    wrapper = show({ result, output: 'PIE' });
+    expect(wrapper.text()).toContain('A pie takes a single grouping. Showing a table instead.');
   });
 
   it('pagina a tabela, avisa do corte e cai pra tabela quando não dá gráfico', async () => {
