@@ -9,6 +9,7 @@ import {
   initialDashboard,
   moveItem,
   newBlock,
+  periodOverride,
   reportOptions,
 } from '../src/views/reports/dashboardScreen';
 import { catalog, definition, numberResult } from './support/reportFixtures';
@@ -43,6 +44,17 @@ describe('dashboardScreen', () => {
       visibility: 'PRIVATE',
       sharedWith: [],
       blocks: [{ reportId: 7, reportKey: null, width: 'FULL' }],
+    });
+  });
+
+  it('sem escolha no topo, cada bloco fica com o próprio período', () => {
+    const today = new Date(2026, 8, 15);
+    expect(periodOverride('OWN', [], today)).toBe(null);
+    expect(periodOverride('LAST_3_MONTHS', [], today)).toEqual({ from: '2026-07-01', to: '2026-09-15' });
+    expect(periodOverride('CUSTOM', [new Date(2026, 0, 2)], today)).toBe(null);
+    expect(periodOverride('CUSTOM', [new Date(2026, 0, 2), new Date(2026, 0, 3)], today)).toEqual({
+      from: '2026-01-02',
+      to: '2026-01-03',
     });
   });
 

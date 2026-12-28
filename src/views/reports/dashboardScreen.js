@@ -1,6 +1,27 @@
+import { REPORT_PERIODS } from '../../utils/report';
+import { periodBody, periodDates } from './reportScreen';
+
 /** Regras puras das telas de dashboard. */
 
 export const MAX_BLOCKS = 12;
+
+export const BLOCK_WIDTHS = [
+  { value: 'FULL', label: 'Full width', icon: 'width_full' },
+  { value: 'HALF', label: 'Half width', icon: 'width_normal' },
+  { value: 'THIRD', label: 'One third', icon: 'width_wide' },
+];
+
+export const PERIOD_CHOICES = [
+  { value: 'OWN', label: "Each report's period" },
+  ...REPORT_PERIODS,
+  { value: 'CUSTOM', label: 'Custom dates' },
+];
+
+/** `{ from, to }` que vale para todos os blocos, ou `null` (cada um com o padrão do próprio relatório). */
+export function periodOverride(choice, custom, today) {
+  if (choice === 'OWN') return null;
+  return periodBody(choice === 'CUSTOM' ? custom : periodDates(choice, today));
+}
 
 /** A que abre na aba: a padrão da pessoa; sem padrão, a primeira dela e, por último, a primeira compartilhada. */
 export function initialDashboard(list) {

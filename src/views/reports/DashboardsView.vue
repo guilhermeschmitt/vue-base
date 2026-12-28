@@ -8,16 +8,29 @@ import { useToast } from '../../composables/toast';
 import ECard from '../../components/panel/ECard.vue';
 import EEmptyState from '../../components/panel/EEmptyState.vue';
 import EButton from '../../components/button/EButton.vue';
+import EIcon from '../../components/icon/EIcon.vue';
 import ESelect from '../../components/form/ESelect.vue';
+import EInputDate from '../../components/form/EInputDate.vue';
+import EDashboardGrid from '../../components/data/EDashboardGrid.vue';
 import EActionMenu from '../../components/overlay/EActionMenu.vue';
 import DashboardBlock from './DashboardBlock.vue';
 import DashboardNameModal from './DashboardNameModal.vue';
 import DashboardAddModal from './DashboardAddModal.vue';
-import { MAX_BLOCKS, dashboardBody, dashboardOptions, initialDashboard, newBlock } from './dashboardScreen';
+import {
+  BLOCK_WIDTHS,
+  MAX_BLOCKS,
+  PERIOD_CHOICES,
+  dashboardBody,
+  dashboardOptions,
+  initialDashboard,
+  moveItem,
+  newBlock,
+  periodOverride,
+} from './dashboardScreen';
 
 /**
  * Aba "Dashboards" de um produto (rotas `<módulo>.reports.dashboards` e `.dashboard`): escolhe, cria, renomeia e
- * exclui dashboards e põe relatórios nela. Cada mudança é gravada na hora, em ordem.
+ * exclui dashboards, põe relatórios nela, muda a largura e a ordem dos blocos e troca o período de todos. Cada mudança é gravada na hora, em ordem.
  */
 const props = defineProps({
   /** Montado pelo `reportRoutes`: `{ service, dashboardService, names, permissions }`. */
@@ -44,6 +57,9 @@ const loadError = ref('');
 const notFound = ref(false);
 const naming = ref({ visible: false, create: true });
 const adding = ref(false);
+// Período escolhido no topo: só vale para quem está vendo, e não é gravado.
+const periodChoice = ref('OWN');
+const customPeriod = ref([]);
 let request = 0;
 let nextKey = 0;
 let saving = Promise.resolve();
@@ -53,6 +69,7 @@ const canCreate = computed(() => hasPermission(permissions.CREATE));
 const editable = computed(() => !!dashboard.value?.canEdit && hasPermission(permissions.UPDATE));
 const canDelete = computed(() => !!dashboard.value?.canDelete && hasPermission(permissions.DELETE));
 const full = computed(() => (dashboard.value?.blocks.length ?? 0) >= MAX_BLOCKS);
+const period = computed(() => periodOverride(periodChoice.value, customPeriod.value, new Date()));
 
 const keyed = (loaded) => ({ ...loaded, blocks: loaded.blocks.map((block) => ({ ...block, key: ++nextKey })) });
 
@@ -141,9 +158,41 @@ function removeBlock(index) {
   persist();
 }
 
+function reorder(blocks) {
+  dashboard.value.blocks = blocks;
+  persist();
+}
+
+function resize(index, width) {
+  dashboard.value.blocks[index].width = width;
+  persist();
+}
+
 function blockActions(index) {
   if (!editable.value) return [];
-  return [{ label: 'Remove', icon: 'delete', danger: true, onClick: () => removeBlock(index) }];
+  const blocks = dashboard.value.blocks;
+  return [
+    {
+      label: 'Move earlier',
+      icon: 'arrow_upward',
+      disabled: index === 0,
+      onClick: () => reorder(moveItem(blocks, index, -1)),
+    },
+    {
+      label: 'Move later',
+      icon: 'arrow_downward',
+      disabled: index === blocks.length - 1,
+      onClick: () => reorder(moveItem(blocks, index, 1)),
+    },
+    { divider: true },
+    ...BLOCK_WIDTHS.map((width) => ({
+      label: width.label,
+      icon: blocks[index].width === width.value ? 'check' : width.icon,
+      onClick: () => resize(index, width.value),
+    })),
+    { divider: true },
+    { label: 'Remove', icon: 'delete', danger: true, onClick: () => removeBlock(index) },
+  ];
 }
 
 async function toggleDefault() {
@@ -273,19 +322,36 @@ const menu = computed(() => {
         />
       </ECard>
 
-      <ul v-else class="dashboards__blocks">
-        <li v-for="(block, index) in dashboard.blocks" :key="block.key">
-          <DashboardBlock
-            :block="block"
-            :catalog="catalog"
-            :service="reportService"
-            :names="names"
-            :actions="blockActions(index)"
-            :removable="editable"
-            @remove="removeBlock(index)"
+      <template v-else>
+        <div class="dashboards__period">
+          <ESelect id="dashboard-period" v-model="periodChoice" label="Period" :options="PERIOD_CHOICES" />
+          <EInputDate
+            v-if="periodChoice === 'CUSTOM'"
+            id="dashboard-custom-period"
+            v-model="customPeriod"
+            label="Dates"
+            range
           />
-        </li>
-      </ul>
+        </div>
+        <EDashboardGrid :items="dashboard.blocks" :draggable="editable" @reorder="reorder">
+          <template #default="{ item, index }">
+            <DashboardBlock
+              :block="item"
+              :catalog="catalog"
+              :service="reportService"
+              :names="names"
+              :period="period"
+              :actions="blockActions(index)"
+              :removable="editable"
+              @remove="removeBlock(index)"
+            >
+              <template v-if="editable" #handle>
+                <EIcon icon="drag_indicator" class="e-dashboard-grid__handle" aria-hidden="true" />
+              </template>
+            </DashboardBlock>
+          </template>
+        </EDashboardGrid>
+      </template>
     </template>
 
     <DashboardNameModal
@@ -334,12 +400,10 @@ const menu = computed(() => {
   font-size: var(--e-font-size-sm);
 }
 
-.dashboards__blocks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.dashboards__period {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: var(--e-space-3);
 }
 </style>
