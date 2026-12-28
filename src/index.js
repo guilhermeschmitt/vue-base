@@ -6,6 +6,7 @@ import checkPermissions from './router/checkPermissions';
 import { publicRoutes, publicRoutesRedirected } from './router/publicRoutes';
 import notFoundRoute from './router/notFoundRoute';
 import settingsRoute from './router/settingsRoute';
+import reportRoutes from './router/reportRoutes';
 import { FILTER_TYPE, resetFilterForm } from './utils/Filter';
 import Filter from './utils/Filter';
 import { currencyFormatter } from './utils/currencyFormatter';
@@ -59,6 +60,7 @@ import ApiService from './services/ApiService';
 import CrudService from './services/CrudService';
 import AuthService from './services/AuthService';
 import NotificationService from './services/NotificationService';
+import ReportService from './services/ReportService';
 import { NOTIFICATION_CATEGORIES, unreadBadge } from './composables/notifications';
 import { scopeErrors } from './composables/validation';
 import { isDepartmentManager, ALL_DEPARTMENTS_ROLE, hasProduct, withProduct } from './composables/permission';
@@ -89,6 +91,7 @@ export {
   publicRoutesRedirected,
   notFoundRoute,
   settingsRoute,
+  reportRoutes,
   FILTER_TYPE,
   Filter,
   resetFilterForm,
@@ -143,6 +146,7 @@ export {
   CrudService,
   AuthService,
   NotificationService,
+  ReportService,
   NOTIFICATION_CATEGORIES,
   unreadBadge,
   yup,
