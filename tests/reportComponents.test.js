@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/Core';
 import EReportBuilder from '../src/components/data/EReportBuilder.vue';
 import EReportResult from '../src/components/data/EReportResult.vue';
+import EReportPrint from '../src/components/data/EReportPrint.vue';
 import { catalog, definition, listResult, numberResult, result } from './support/reportFixtures';
 
 let wrapper;
@@ -50,6 +51,36 @@ describe('EReportResult', () => {
   it('pizza com dois agrupamentos vira tabela e diz por quê', () => {
     wrapper = show({ result, output: 'PIE' });
     expect(wrapper.text()).toContain('A pie takes a single grouping. Showing a table instead.');
+  });
+
+  it('na folha de impressão sai com todas as linhas, sem paginação', () => {
+    wrapper = show({ result: listResult, output: 'TABLE', print: true });
+    expect(wrapper.findAll('tbody tr')).toHaveLength(120);
+    expect(wrapper.find('nav').exists()).toBe(false);
+  });
+
+  it('o botão monta a folha no body, abre a impressão e desmonta depois', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    wrapper = mount(EReportPrint, {
+      props: {
+        catalog,
+        definition,
+        result,
+        output: 'TABLE',
+        period: { from: '2026-07-01', to: '2026-09-30' },
+        title: 'Late',
+      },
+      global: { plugins: [router] },
+    });
+    await wrapper.find('button').trigger('click');
+    await vi.waitFor(() => expect(print).toHaveBeenCalled());
+    const sheet = document.querySelector('body > .e-report-print');
+    expect(sheet.textContent).toContain('Status is not Cancelled');
+    expect(document.title).toBe('Late');
+    window.dispatchEvent(new Event('afterprint'));
+    await wrapper.vm.$nextTick();
+    expect(document.querySelector('.e-report-print')).toBeNull();
+    print.mockRestore();
   });
 
   it('pagina a tabela, avisa do corte e cai pra tabela quando não dá gráfico', async () => {

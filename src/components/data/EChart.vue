@@ -87,6 +87,12 @@ const props = defineProps({
     default: false,
   },
 
+  /** Sem animação, pra o desenho sair pronto (impressão). "Reduzir movimento" no sistema já desliga. */
+  animate: {
+    type: Boolean,
+    default: true,
+  },
+
   /** Altura do gráfico (CSS). A largura acompanha o container. */
   height: {
     type: String,
@@ -130,7 +136,7 @@ function token(name) {
   return getComputedStyle(canvas.value).getPropertyValue(name).trim();
 }
 
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const still = () => !props.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const isPie = computed(() => props.type === 'pie');
 const sliceTone = (index) => props.datasets[0]?.tones?.[index] || DEFAULT_TONES[index % DEFAULT_TONES.length];
@@ -195,7 +201,7 @@ function buildPieConfig() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: reducedMotion() ? false : { duration: 300 },
+      animation: still() ? false : { duration: 300 },
       layout: { padding: 24 },
       plugins: {
         legend: { display: false },
@@ -258,7 +264,7 @@ function buildConfig() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: reducedMotion() ? false : { duration: 300 },
+      animation: still() ? false : { duration: 300 },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {

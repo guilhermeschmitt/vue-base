@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildReportChart,
   buildReportPie,
+  describeReportFilters,
+  reportPeriodText,
   buildReportTable,
   createReportDefinition,
   formatReportValue,
@@ -171,5 +173,31 @@ describe('pizza', () => {
     expect(buildReportPie(listResult, services).reason).toMatch('cannot be drawn');
     expect(pie([['a', -1]], 'SUM:x').reason).toMatch('negative');
     expect(pie([['a', 0]]).reason).toMatch('nothing above zero');
+  });
+});
+
+describe('folha de impressão', () => {
+  it('escreve o período com o campo de data do assunto', () => {
+    expect(reportPeriodText({ from: '2026-07-01', to: '2026-09-30' }, services)).toBe(
+      'Period (Registration date): 1 Jul 2026 – 30 Sep 2026',
+    );
+    expect(reportPeriodText(null, services)).toBe('');
+  });
+
+  it('escreve os filtros por extenso, com o rótulo do enum', () => {
+    const filters = [
+      { field: 'status', operator: 'NOT_IN', values: ['DONE', 'CANCELLED'] },
+      { field: 'registrationDate', operator: 'BETWEEN', values: ['2026-07-01', '2026-07-31'] },
+      { field: 'late', operator: 'EQ', values: ['true'] },
+      { field: 'department', operator: 'IS_NULL', values: [] },
+      { field: 'workedHours', operator: 'GT', values: ['1500'] },
+    ];
+    expect(describeReportFilters({ filters }, services)).toEqual([
+      'Status is none of Done, Cancelled',
+      'Registration date between 1 Jul 2026 and 31 Jul 2026',
+      'Late is Yes',
+      'Department is empty',
+      'Worked hours greater than 1,500',
+    ]);
   });
 });

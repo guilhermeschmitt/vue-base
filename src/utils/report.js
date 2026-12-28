@@ -316,6 +316,30 @@ export function buildReportChart(result, subject) {
   };
 }
 
+/** Texto do período executado, com o campo de data do assunto a que ele se aplica. */
+export function reportPeriodText(period, subject) {
+  if (!period?.from || !period?.to) return '';
+  const field = reportField(subject, subject?.periodField)?.label;
+  return `Period${field ? ` (${field})` : ''}: ${formatLongDate(period.from)} – ${formatLongDate(period.to)}`;
+}
+
+/** Os filtros da definição por extenso, um texto por filtro (ex.: `Status is not Cancelled`). */
+export function describeReportFilters(definition, subject) {
+  return (definition?.filters ?? []).map((filter) => {
+    const field = reportField(subject, filter.field);
+    const type = field?.type ?? 'TEXT';
+    const condition = reportOperators(type).find((option) => option.value === filter.operator)?.label;
+    const text = `${field?.label ?? filter.field} ${condition ?? filter.operator}`;
+    if (isUnaryOperator(filter.operator)) return text;
+    const values = (filter.values ?? []).map((value) => {
+      // Valor sem hora num campo data e hora vale o dia inteiro: não inventa "00:00".
+      const shown = type === 'DATETIME' && !String(value).includes('T') ? 'DATE' : type;
+      return type === 'NUMBER' ? numberText(value) : formatReportValue(value, { type: shown }, field);
+    });
+    return `${text} ${values.join(filter.operator === 'BETWEEN' ? ' and ' : ', ')}`;
+  });
+}
+
 /** Fatias mostradas pela pizza antes de juntar o resto em "Others". */
 export const REPORT_MAX_SLICES = 5;
 

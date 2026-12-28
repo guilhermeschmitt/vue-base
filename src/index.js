@@ -51,6 +51,8 @@ import {
   formatReportValue,
   buildReportChart,
   buildReportPie,
+  describeReportFilters,
+  reportPeriodText,
   buildReportTable,
 } from './utils/report';
 import ApiService from './services/ApiService';
@@ -128,6 +130,8 @@ export {
   formatReportValue,
   buildReportChart,
   buildReportPie,
+  describeReportFilters,
+  reportPeriodText,
   buildReportTable,
   isValidCPF,
   isValidCNPJ,

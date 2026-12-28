@@ -65,6 +65,15 @@ const props = defineProps({
     default: false,
   },
 
+  /**
+   * Folha de impressão (`EReportPrint`): tabela nativa com todas as linhas (o cabeçalho se repete em cada folha),
+   * gráfico sem animação, sem cartões nem paginação.
+   */
+  print: {
+    type: Boolean,
+    default: false,
+  },
+
   /** Linhas por página da tabela. */
   pageSize: {
     type: Number,
@@ -108,6 +117,7 @@ watch(
 );
 const pageCount = computed(() => Math.max(1, Math.ceil(table.value.rows.length / props.pageSize)));
 const pageRows = computed(() => table.value.rows.slice(page.value * props.pageSize, (page.value + 1) * props.pageSize));
+const wrapper = computed(() => (props.print ? 'div' : ECard));
 const range = computed(() => {
   const first = page.value * props.pageSize + 1;
   return `${first}–${first + pageRows.value.length - 1} of ${table.value.rows.length.toLocaleString('en-US')}`;
@@ -115,7 +125,7 @@ const range = computed(() => {
 </script>
 
 <template>
-  <div class="e-report-result" :aria-busy="loading">
+  <div class="e-report-result" :class="{ 'e-report-result--print': print }" :aria-busy="loading">
     <ECard v-if="loading" loading />
 
     <ECard v-else-if="!result">
@@ -134,7 +144,7 @@ const range = computed(() => {
 
       <EStatCard v-if="number" :label="number.label" :value="number.value" />
 
-      <ECard v-else>
+      <component :is="wrapper" v-else>
         <ECallout v-if="fallback" type="info">{{ fallback }} Showing a table instead.</ECallout>
 
         <EChart
@@ -146,8 +156,26 @@ const range = computed(() => {
           :show-legend="chart.split"
           :stacked="output === 'BAR' && chart.stacked"
           :format-value="formatAxis"
+          :animate="!print"
           height="320px"
         />
+
+        <table
+          v-else-if="print"
+          class="e-report-result__sheet"
+          :class="{ 'e-report-result__sheet--wide': table.headers.length > 9 }"
+        >
+          <thead>
+            <tr>
+              <th v-for="header in table.headers" :key="header.field" scope="col">{{ header.label }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in table.rows" :key="row.id">
+              <td v-for="header in table.headers" :key="header.field">{{ row[header.field] }}</td>
+            </tr>
+          </tbody>
+        </table>
 
         <template v-else>
           <ETable
@@ -184,7 +212,7 @@ const range = computed(() => {
             />
           </nav>
         </template>
-      </ECard>
+      </component>
     </template>
   </div>
 </template>
@@ -196,6 +224,46 @@ const range = computed(() => {
   flex-direction: column;
   gap: var(--e-space-4);
   min-width: 0;
+}
+
+// Na folha, blocos comuns: um contêiner flex atrapalha a quebra de página.
+.e-report-result--print {
+  display: block;
+
+  :deep(.e-chart) {
+    break-inside: avoid;
+  }
+}
+
+.e-report-result__sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--e-font-size-xs);
+
+  th,
+  td {
+    padding: var(--e-space-1) var(--e-space-2);
+    border-bottom: 1px solid var(--e-color-border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}
+
+// Colunas demais pra folha: quebra até no meio da palavra, em vez de cortar as últimas.
+.e-report-result__sheet--wide {
+  th,
+  td {
+    overflow-wrap: anywhere;
+  }
 }
 
 .e-report-result__pager {
