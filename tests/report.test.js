@@ -3,6 +3,9 @@ import {
   buildReportChart,
   buildReportPie,
   describeReportFilters,
+  describeReportHaving,
+  reportHavingField,
+  reportHavingOperators,
   reportPeriodText,
   buildReportTable,
   createReportDefinition,
@@ -198,6 +201,71 @@ describe('folha de impressão', () => {
       'Late is Yes',
       'Department is empty',
       'Worked hours greater than 1,500',
+    ]);
+  });
+});
+
+describe('filtro pelo resultado', () => {
+  const more = { key: 'COUNT', operator: 'GT', values: ['10'], askOnRun: false };
+
+  it('nasce vazio e aceita definição sem `having`', () => {
+    expect(createReportDefinition().having).toEqual([]);
+    expect(validate({ having: undefined })).toEqual({});
+    expect(validate({ having: null })).toEqual({});
+    expect(describeReportHaving(definition, services)).toEqual([]);
+  });
+
+  it('o tipo do valor é número, menos no mínimo e no máximo, que seguem o campo', () => {
+    expect(reportHavingField('COUNT', services).type).toBe('NUMBER');
+    expect(reportHavingField('AVG:workedHours', services).type).toBe('NUMBER');
+    expect(reportHavingField('MAX:registrationDate', services).type).toBe(
+      services.fields.find((field) => field.key === 'registrationDate').type,
+    );
+    expect(reportHavingField('SUM:gone', services)).toBeNull();
+  });
+
+  it('só oferece comparações', () => {
+    expect(reportHavingOperators('NUMBER').map((option) => option.value)).toEqual([
+      'EQ',
+      'NE',
+      'GT',
+      'GE',
+      'LT',
+      'LE',
+      'BETWEEN',
+    ]);
+    expect(reportHavingOperators('DATE').find((option) => option.value === 'GT').label).toBe('after');
+  });
+
+  it('tira o filtro de um valor removido, e todos sem agrupamento', () => {
+    const values = [{ aggregation: 'COUNT', field: null }];
+    const having = [more, { ...more, key: 'SUM:workedHours' }, { ...more, operator: 'LT' }];
+    const kept = normalizeReportDefinition({ ...definition, values, having }, services).having;
+    expect(kept.map((item) => item.operator)).toEqual(['GT', 'LT']);
+    expect(normalizeReportDefinition({ ...definition, groupBy: [], having }, services).having).toEqual([]);
+  });
+
+  it('valida a chave, a condição, o valor, o agrupamento e o limite', () => {
+    expect(validate({ having: [more, more] })).toEqual({});
+    expect(validate({ having: [{ ...more, key: 'SUM:workedHours' }] })).toHaveProperty(['having.0']);
+    expect(validate({ having: [{ ...more, operator: 'CONTAINS' }] })).toHaveProperty(['having.0']);
+    expect(validate({ having: [{ ...more, values: [] }] })).toHaveProperty(['having.0']);
+    expect(validate({ having: [{ ...more, operator: 'BETWEEN' }] })).toHaveProperty(['having.0']);
+    expect(validate({ groupBy: [], sort: [], having: [more] })).toHaveProperty(['having.0']);
+    expect(validate({ having: Array(11).fill(more) })).toHaveProperty('having');
+  });
+
+  it('o valor perguntado só é exigido na execução', () => {
+    const having = [{ ...more, values: [], askOnRun: true }];
+    expect(validate({ having })).toEqual({});
+    expect(validate({ having }, { forRun: true })).toHaveProperty(['having.0']);
+  });
+
+  it('descreve por extenso', () => {
+    const having = [more, { key: 'COUNT', operator: 'BETWEEN', values: ['1', '1500'] }];
+    expect(describeReportHaving({ ...definition, having }, services)).toEqual([
+      'Count of records greater than 10',
+      'Count of records between 1 and 1,500',
     ]);
   });
 });

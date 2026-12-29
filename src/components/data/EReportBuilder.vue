@@ -7,9 +7,8 @@ import ECard from '../panel/ECard.vue';
 import EEmptyState from '../panel/EEmptyState.vue';
 import EActionMenu from '../overlay/EActionMenu.vue';
 import ESelect from '../form/ESelect.vue';
-import ECheckbox from '../form/ECheckbox.vue';
 import ERadioButtonGroup from '../form/ERadioButtonGroup.vue';
-import EReportFilterValue from './EReportFilterValue.vue';
+import EReportCondition from './EReportCondition.vue';
 import { useFormDisabled } from '../../composables/formDisabled';
 import {
   REPORT_AGGREGATIONS,
@@ -17,15 +16,16 @@ import {
   REPORT_DIRECTIONS,
   REPORT_GRANULARITIES,
   REPORT_MAX_GROUPS,
+  REPORT_MAX_HAVING,
   REPORT_OUTPUTS,
   REPORT_PERIODS,
   createReportDefinition,
   isDateType,
-  isListOperator,
-  isUnaryOperator,
   normalizeReportDefinition,
   reportColumns,
   reportField,
+  reportHavingField,
+  reportHavingOperators,
   reportOperators,
   reportSubject,
   reportValueKey,
@@ -34,8 +34,8 @@ import {
 
 /**
  * EReportBuilder — montador de uma consulta de relatório: assunto, lista de campos e as zonas **Group by** (até 2),
- * **Values**, **Filters** e **Sort** (no modo lista de registros, **Columns** no lugar das duas primeiras), além do
- * tipo de saída e do período padrão. Os campos vão pras zonas arrastando ou pelo botão "+" de cada campo (teclado);
+ * **Values**, **Result filters** (só com agrupamento: filtra o resultado depois de agrupar), **Filters** e **Sort** (no
+ * modo lista de registros, **Columns** no lugar de Group by e Values), além do tipo de saída e do período padrão. Os campos vão pras zonas arrastando ou pelo botão "+" de cada campo (teclado);
  * dentro da zona a ordem muda arrastando pela alça ou pelas setas. Não chama a API nem valida sozinho: passe em
  * `errors` o que `validateReportDefinition` devolver.
  *
@@ -74,7 +74,12 @@ const model = defineModel({ type: Object, default: null });
 const formDisabled = useFormDisabled();
 const isDisabled = computed(() => props.disabled || formDisabled.value);
 
-const definition = computed(() => ({ ...createReportDefinition(), ...model.value }));
+// Definição gravada antes do filtro pelo resultado vem sem `having` (ou com `null`).
+const definition = computed(() => ({
+  ...createReportDefinition(),
+  ...model.value,
+  having: model.value?.having ?? [],
+}));
 const subject = computed(() => reportSubject(props.catalog, definition.value.subject));
 const subjectOptions = computed(() =>
   (props.catalog?.subjects ?? []).map((item) => ({ value: item.key, label: item.label })),
@@ -133,6 +138,8 @@ const freeAggregations = (field) =>
 
 /** Item novo de uma zona a partir de um campo da lista, ou `null` se a zona não aceita esse campo. */
 function createItem(zone, key, aggregation) {
+  // Filtro de resultado não nasce de um campo: só do "+" da própria zona, sobre uma coluna de valor.
+  if (zone === 'having') return null;
   const current = definition.value;
   if (key === COUNT_ENTRY) {
     const counted = current.values.some((value) => !value.field);
@@ -176,16 +183,26 @@ function addSort(key) {
   patch({ sort: [...definition.value.sort, { key, direction: 'ASC' }] });
 }
 
+function addHaving(key) {
+  const operator = reportHavingOperators(reportHavingField(key, subject.value)?.type)[0]?.value;
+  if (operator) patch({ having: [...definition.value.having, { key, operator, values: [], askOnRun: false }] });
+}
+
 const ZONE_TITLES = {
   groupBy: 'Group by',
   values: 'Values',
   columns: 'Columns',
+  having: 'Result filters',
   filters: 'Filters',
   sort: 'Sort',
 };
-const zoneKeys = computed(() =>
-  mode.value === 'LIST' ? ['columns', 'filters', 'sort'] : ['groupBy', 'values', 'filters', 'sort'],
-);
+const zoneKeys = computed(() => {
+  if (mode.value === 'LIST') return ['columns', 'filters', 'sort'];
+  const having = definition.value.groupBy.length ? ['having'] : [];
+  return ['groupBy', 'values', ...having, 'filters', 'sort'];
+});
+// Zonas de condições: o campo pode repetir e a ordem não importa (sem alça nem setas).
+const isConditionZone = (zone) => zone === 'filters' || zone === 'having';
 
 function fieldActions(entry) {
   return zoneKeys.value.flatMap((zone) => {
@@ -207,12 +224,34 @@ const sortActions = computed(() =>
     .map((column) => ({ label: column.label, onClick: () => addSort(column.key) })),
 );
 
+// Pode repetir o mesmo valor (ex.: maior que 10 e menor que 50 em duas condições).
+const havingActions = computed(() =>
+  definition.value.having.length >= REPORT_MAX_HAVING
+    ? []
+    : definition.value.values
+        .filter((value) => reportHavingField(reportValueKey(value), subject.value))
+        .map((value) => ({
+          label: reportValueLabel(value, subject.value),
+          onClick: () => addHaving(reportValueKey(value)),
+        })),
+);
+
+/** O "+" do título de uma zona, ou `null` se ela não tem (ou não há o que acrescentar). */
+function zoneMenu(zone) {
+  if (zone === 'sort' && sortActions.value.length)
+    return { title: 'Sort by', label: 'Add sort', items: sortActions.value };
+  if (zone === 'having' && havingActions.value.length)
+    return { title: 'Filter the result by', label: 'Add result filter', items: havingActions.value };
+  return null;
+}
+
 // ---- zonas ----
 
 const EMPTY_TEXTS = {
   groupBy: 'Drop up to 2 fields here. The first one is the horizontal axis of a chart.',
   values: 'Drop "Count of records" or a number here.',
   columns: 'Drop the fields to list.',
+  having: 'Filters the result after grouping, e.g. only groups with more than 10 records. Add one with the + button.',
   filters: 'Drop a field to filter by it.',
   sort: 'Drop a field of the result to sort by it.',
 };
@@ -222,6 +261,10 @@ const fieldLabel = (key) => reportField(subject.value, key)?.label ?? `Unknown f
 function describe(zone, data) {
   if (zone === 'values') return { id: reportValueKey(data), label: reportValueLabel(data, subject.value) };
   if (zone === 'columns') return { id: data, label: fieldLabel(data) };
+  if (zone === 'having') {
+    const column = columns.value.find((item) => item.key === data.key);
+    return { id: data.key, label: column?.label ?? data.key };
+  }
   if (zone === 'sort') {
     const column = columns.value.find((item) => item.key === data.key);
     return { id: data.key, label: column?.label ?? data.key };
@@ -234,10 +277,11 @@ const zones = computed(() =>
     key,
     title: ZONE_TITLES[key],
     error: props.errors[key],
+    menu: zoneMenu(key),
     items: definition.value[key].map((data, index) => {
       const { id, label } = describe(key, data);
-      // Filtros podem repetir o campo, e a chave não pode mudar enquanto se digita o valor.
-      return { id: key === 'filters' ? `${index}-${id}` : id, label, data, index };
+      // Condições podem repetir o campo, e a chave não pode mudar enquanto se digita o valor.
+      return { id: isConditionZone(key) ? `${index}-${id}` : id, label, data, index };
     }),
   })),
 );
@@ -273,21 +317,15 @@ function move(zone, index, step) {
   patch({ [zone]: list });
 }
 
-function changeOperator(index, operator) {
-  const { values } = definition.value.filters[index];
-  let next = values;
-  if (isUnaryOperator(operator)) next = [];
-  else if (operator === 'BETWEEN') next = values.length ? [values[0], values[1] ?? ''] : [];
-  else if (!isListOperator(operator)) next = values.slice(0, 1);
-  update('filters', index, { operator, values: next });
-}
-
 const aggregationOptions = (value) =>
   (reportField(subject.value, value.field)?.aggregations ?? [])
     .filter((aggregation) => aggregation === value.aggregation || !usedAggregations(value.field).includes(aggregation))
     .map((aggregation) => ({ value: aggregation, label: REPORT_AGGREGATIONS[aggregation] ?? aggregation }));
 
-const filterField = (filter) => reportField(subject.value, filter.field);
+/** Campo (ou coluna de valor) de uma condição; `null` se saiu do catálogo. */
+const conditionField = (zone, data) =>
+  zone === 'having' ? reportHavingField(data.key, subject.value) : reportField(subject.value, data.field);
+const conditionOperators = (zone, type) => (zone === 'having' ? reportHavingOperators(type) : reportOperators(type));
 const isDateGroup = (group) => isDateType(reportField(subject.value, group.field)?.type);
 
 const outputOptions = computed(() =>
@@ -363,11 +401,11 @@ const outputOptions = computed(() =>
             <div class="e-report-builder__zone-header">
               <h3 class="e-report-builder__heading">{{ zone.title }}</h3>
               <EActionMenu
-                v-if="zone.key === 'sort' && sortActions.length"
+                v-if="zone.menu"
                 icon="add"
-                title="Sort by"
-                label="Add sort"
-                :items="sortActions"
+                :title="zone.menu.title"
+                :label="zone.menu.label"
+                :items="zone.menu.items"
                 :disabled="isDisabled"
               />
             </div>
@@ -378,7 +416,7 @@ const outputOptions = computed(() =>
               class="e-report-builder__drop"
               :class="{ 'e-report-builder__drop--error': zone.error }"
               :group="zoneGroup(zone.key)"
-              :sort="zone.key !== 'filters'"
+              :sort="!isConditionZone(zone.key)"
               draggable=".e-report-builder__item"
               handle=".e-report-builder__grip"
               :disabled="isDisabled"
@@ -387,14 +425,14 @@ const outputOptions = computed(() =>
               <li v-for="item in zone.items" :key="item.id" class="e-report-builder__item">
                 <div class="e-report-builder__item-header">
                   <EIcon
-                    v-if="zone.key !== 'filters'"
+                    v-if="!isConditionZone(zone.key)"
                     icon="drag_indicator"
                     size="small"
                     class="e-report-builder__grip"
                     aria-hidden="true"
                   />
                   <span class="e-report-builder__name">{{ item.label }}</span>
-                  <template v-if="zone.key !== 'filters' && zone.items.length > 1">
+                  <template v-if="!isConditionZone(zone.key) && zone.items.length > 1">
                     <EButton
                       icon="arrow_upward"
                       size="small"
@@ -461,38 +499,20 @@ const outputOptions = computed(() =>
                   />
                 </div>
 
-                <template v-else-if="zone.key === 'filters' && filterField(item.data)">
-                  <div class="e-report-builder__controls">
-                    <ESelect
-                      :id="`report-operator-${item.index}`"
-                      :model-value="item.data.operator"
-                      label="Condition"
-                      :options="reportOperators(filterField(item.data).type)"
-                      :show-clear="false"
-                      :disabled="isDisabled"
-                      @update:model-value="changeOperator(item.index, $event)"
-                    />
-                    <EReportFilterValue
-                      v-if="!item.data.askOnRun"
-                      :model-value="item.data.values"
-                      :field="filterField(item.data)"
-                      :operator="item.data.operator"
-                      :disabled="isDisabled"
-                      @update:model-value="update('filters', item.index, { values: $event })"
-                    />
-                  </div>
-                  <ECheckbox
-                    v-if="!isUnaryOperator(item.data.operator)"
-                    :id="`report-ask-${item.index}`"
-                    :model-value="item.data.askOnRun"
-                    label="Ask for the value when running"
-                    :disabled="isDisabled"
-                    @update:model-value="update('filters', item.index, { askOnRun: $event })"
-                  />
-                </template>
+                <EReportCondition
+                  v-else-if="isConditionZone(zone.key) && conditionField(zone.key, item.data)"
+                  :model-value="item.data"
+                  :field="conditionField(zone.key, item.data)"
+                  :operators="conditionOperators(zone.key, conditionField(zone.key, item.data).type)"
+                  :disabled="isDisabled"
+                  @update:model-value="update(zone.key, item.index, $event)"
+                />
 
-                <p v-if="zone.key === 'filters' && errors[`filters.${item.index}`]" class="e-report-builder__error">
-                  {{ errors[`filters.${item.index}`] }}
+                <p
+                  v-if="isConditionZone(zone.key) && errors[`${zone.key}.${item.index}`]"
+                  class="e-report-builder__error"
+                >
+                  {{ errors[`${zone.key}.${item.index}`] }}
                 </p>
               </li>
               <li v-if="!zone.items.length" class="e-report-builder__empty">{{ EMPTY_TEXTS[zone.key] }}</li>

@@ -37,6 +37,58 @@ describe('EReportBuilder', () => {
   });
 });
 
+describe('EReportBuilder: filtro pelo resultado', () => {
+  const build = (modelValue) => mount(EReportBuilder, { props: { catalog, modelValue }, attachTo: document.body });
+  const zone = () => wrapper.find('[data-zone="having"]');
+  const count = { key: 'COUNT', operator: 'GT', values: ['10'], askOnRun: false };
+
+  it('a zona só aparece com agrupamento e vem depois de Values', () => {
+    wrapper = build({ ...definition, groupBy: [], sort: [] });
+    expect(zone().exists()).toBe(false);
+    wrapper.unmount();
+
+    wrapper = build(definition);
+    const zones = wrapper.findAll('[data-zone]').map((item) => item.attributes('data-zone'));
+    expect(zones).toEqual(['groupBy', 'values', 'having', 'filters', 'sort']);
+    expect(zone().text()).toContain('after grouping');
+  });
+
+  it('o "+" lista as colunas de valor e pode repetir a mesma', async () => {
+    wrapper = build({ ...definition, having: [count] });
+    await addTo('result filter', 'Count of records');
+    expect(last().having).toEqual([count, { key: 'COUNT', operator: 'EQ', values: [], askOnRun: false }]);
+  });
+
+  it('perguntar ao executar esconde o valor', async () => {
+    wrapper = build({ ...definition, having: [count] });
+    expect(zone().find('input[type="checkbox"]').exists()).toBe(true);
+    await zone().find('input[type="checkbox"]').setValue(true);
+    expect(last().having).toEqual([{ ...count, askOnRun: true }]);
+    await wrapper.setProps({ modelValue: last() });
+    expect(zone().text()).not.toContain('Value');
+  });
+
+  it('remover o valor ou o último agrupamento leva o filtro junto', async () => {
+    wrapper = build({ ...definition, having: [count] });
+    await button('Remove Count of records from Values').trigger('click');
+    expect(last().having).toEqual([]);
+    wrapper.unmount();
+
+    wrapper = build({ ...definition, groupBy: [{ field: 'late' }], sort: [], having: [count] });
+    await button(
+      `Remove ${catalog.subjects[0].fields.find((field) => field.key === 'late').label} from Group by`,
+    ).trigger('click');
+    expect(last().having).toEqual([]);
+  });
+
+  it('mostra o erro da condição', () => {
+    wrapper = mount(EReportBuilder, {
+      props: { catalog, modelValue: { ...definition, having: [count] }, errors: { 'having.0': 'Fill the value.' } },
+    });
+    expect(zone().text()).toContain('Fill the value.');
+  });
+});
+
 describe('EReportResult', () => {
   // O `ETable` usa a rota atual.
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: {} }] });

@@ -1,4 +1,5 @@
-// Regras dos relatórios (contrato em `tarefas/87-94-contrato-api.md`): funções puras, sem API, usadas pelo
+// Regras dos relatórios (contrato em `tarefas/87-94-contrato-api.md` e
+// `tarefas/110-113-contrato-api.md`): funções puras, sem API, usadas pelo
 // `EReportBuilder`, pelo `EReportResult` e pela tela que os monta. Nenhuma muda o que recebe.
 import { formatDateTime, formatLongDate, parseApiDate, toIsoDate } from './dateTimeFormatter';
 
@@ -10,6 +11,9 @@ export const REPORT_MAX_GROUPS = 2;
 
 /** Séries que os tons do `EChart` distinguem; acima disso o resultado vira tabela. */
 export const REPORT_MAX_SERIES = 6;
+
+/** Filtros pelo resultado (`having`) permitidos numa consulta. */
+export const REPORT_MAX_HAVING = 10;
 
 export const REPORT_AGGREGATIONS = {
   COUNT: 'Count',
@@ -72,6 +76,9 @@ const OPERATORS_BY_TYPE = {
   ENUM: ['EQ', 'NE', 'IN', 'NOT_IN', 'IS_NULL', 'NOT_NULL'],
 };
 
+// O resultado agrupado se compara por ordem e igualdade: sem lista, texto nem "vazio".
+const HAVING_OPERATORS = ['EQ', 'NE', 'GT', 'GE', 'LT', 'LE', 'BETWEEN'];
+
 export const isDateType = (type) => type === 'DATE' || type === 'DATETIME';
 export const isListOperator = (operator) => operator === 'IN' || operator === 'NOT_IN';
 export const isUnaryOperator = (operator) => operator === 'IS_NULL' || operator === 'NOT_NULL';
@@ -100,6 +107,7 @@ export function createReportDefinition(subject = null) {
     values: [],
     columns: [],
     filters: [],
+    having: [],
     sort: [],
     output: 'TABLE',
     defaultPeriod: 'CURRENT_MONTH',
@@ -117,6 +125,23 @@ export function reportValueLabel(value, subject) {
   return `${REPORT_AGGREGATIONS[value.aggregation] ?? value.aggregation} of ${field?.label ?? value.field}`;
 }
 
+/**
+ * A coluna de valor `key` vista como um campo (`{ key, label, type }`), pra filtrar pelo resultado: contagem, soma e
+ * média são número; `MIN` e `MAX` têm o tipo do campo. `null` se o campo saiu do catálogo.
+ */
+export function reportHavingField(key, subject) {
+  const [aggregation, name] = key.split(':');
+  const field = name ? reportField(subject, name) : null;
+  if (name && !field) return null;
+  const type = aggregation === 'MIN' || aggregation === 'MAX' ? field.type : 'NUMBER';
+  return { key, label: reportValueLabel({ aggregation, field: name }, subject), type };
+}
+
+/** Operadores de um filtro pelo resultado, conforme o tipo do valor, como opções de `ESelect`. */
+export function reportHavingOperators(type) {
+  return reportOperators(type).filter((option) => HAVING_OPERATORS.includes(option.value));
+}
+
 /** Colunas que o resultado terá (`{ key, label }`) — são as opções de ordenação. */
 export function reportColumns(definition, subject) {
   const label = (key) => reportField(subject, key)?.label ?? key;
@@ -130,11 +155,16 @@ export function reportColumns(definition, subject) {
   ];
 }
 
-/** Tira a ordenação por colunas que saíram da consulta e força tabela na listagem de registros. */
+/**
+ * Tira o que perdeu o sentido (ordenação por coluna removida; filtro de resultado de um valor removido, ou todos sem
+ * agrupamento) e força tabela na listagem de registros.
+ */
 export function normalizeReportDefinition(definition, subject) {
   const keys = new Set(reportColumns(definition, subject).map((column) => column.key));
+  const valueKeys = new Set(definition.groupBy?.length ? (definition.values ?? []).map(reportValueKey) : []);
   return {
     ...definition,
+    having: (definition.having ?? []).filter((item) => valueKeys.has(item.key)),
     sort: (definition.sort ?? []).filter((item) => keys.has(item.key)),
     output: definition.columns?.length ? 'TABLE' : definition.output,
   };
@@ -153,8 +183,9 @@ function filterValuesError(filter) {
 
 /**
  * Valida a definição contra o catálogo. Devolve `{ chave: mensagem }` (vazio = válida); chaves: `subject`, `groupBy`,
- * `values`, `columns`, `filters.<índice>`, `sort`, `output`, `defaultPeriod`. Filtro `askOnRun` pode ficar sem valor,
- * menos com `forRun` (antes de executar, com os valores já preenchidos).
+ * `values`, `columns`, `filters.<índice>`, `having`, `having.<índice>`, `sort`, `output`, `defaultPeriod`. Filtro
+ * `askOnRun` (inclusive o de resultado) pode ficar sem valor, menos com `forRun` (antes de executar, com os valores já
+ * preenchidos).
  */
 export function validateReportDefinition(definition, catalog, { forRun = false } = {}) {
   const subject = reportSubject(catalog, definition?.subject);
@@ -189,6 +220,21 @@ export function validateReportDefinition(definition, catalog, { forRun = false }
     else if (!OPERATORS_BY_TYPE[target.type]?.includes(filter.operator)) message = 'Choose a condition.';
     else if (forRun || !filter.askOnRun) message = filterValuesError(filter);
     if (message) errors[`filters.${index}`] = message;
+  });
+
+  const having = definition.having ?? [];
+  const valueKeys = new Set(values.map(reportValueKey));
+  if (having.length > REPORT_MAX_HAVING) errors.having = `Use at most ${REPORT_MAX_HAVING} result filters.`;
+  having.forEach((item, index) => {
+    const target = valueKeys.has(item.key) ? reportHavingField(item.key, subject) : null;
+    let message = '';
+    if (!groupBy.length) message = 'Result filters need a field to group by.';
+    else if (!valueKeys.has(item.key)) message = 'This value is no longer in the report.';
+    else if (!target) message = 'This value is no longer available.';
+    else if (!reportHavingOperators(target.type).some((option) => option.value === item.operator))
+      message = 'Choose a condition.';
+    else if (forRun || !item.askOnRun) message = filterValuesError(item);
+    if (message) errors[`having.${index}`] = message;
   });
 
   const keys = new Set(reportColumns(definition, subject).map((column) => column.key));
@@ -323,20 +369,32 @@ export function reportPeriodText(period, subject) {
   return `Period${field ? ` (${field})` : ''}: ${formatLongDate(period.from)} – ${formatLongDate(period.to)}`;
 }
 
+/** Uma condição por extenso: `<rótulo> <condição> <valores>`. */
+function conditionText({ operator, values }, label, field, type) {
+  const condition = reportOperators(type).find((option) => option.value === operator)?.label;
+  const text = `${label} ${condition ?? operator}`;
+  if (isUnaryOperator(operator)) return text;
+  const shownValues = (values ?? []).map((value) => {
+    // Valor sem hora num campo data e hora vale o dia inteiro: não inventa "00:00".
+    const shown = type === 'DATETIME' && !String(value).includes('T') ? 'DATE' : type;
+    return type === 'NUMBER' ? numberText(value) : formatReportValue(value, { type: shown }, field);
+  });
+  return `${text} ${shownValues.join(operator === 'BETWEEN' ? ' and ' : ', ')}`;
+}
+
 /** Os filtros da definição por extenso, um texto por filtro (ex.: `Status is not Cancelled`). */
 export function describeReportFilters(definition, subject) {
   return (definition?.filters ?? []).map((filter) => {
     const field = reportField(subject, filter.field);
-    const type = field?.type ?? 'TEXT';
-    const condition = reportOperators(type).find((option) => option.value === filter.operator)?.label;
-    const text = `${field?.label ?? filter.field} ${condition ?? filter.operator}`;
-    if (isUnaryOperator(filter.operator)) return text;
-    const values = (filter.values ?? []).map((value) => {
-      // Valor sem hora num campo data e hora vale o dia inteiro: não inventa "00:00".
-      const shown = type === 'DATETIME' && !String(value).includes('T') ? 'DATE' : type;
-      return type === 'NUMBER' ? numberText(value) : formatReportValue(value, { type: shown }, field);
-    });
-    return `${text} ${values.join(filter.operator === 'BETWEEN' ? ' and ' : ', ')}`;
+    return conditionText(filter, field?.label ?? filter.field, field, field?.type ?? 'TEXT');
+  });
+}
+
+/** Os filtros pelo resultado por extenso (ex.: `Count of records greater than 10`). */
+export function describeReportHaving(definition, subject) {
+  return (definition?.having ?? []).map((item) => {
+    const field = reportHavingField(item.key, subject);
+    return conditionText(item, field?.label ?? item.key, field, field?.type ?? 'NUMBER');
   });
 }
 
