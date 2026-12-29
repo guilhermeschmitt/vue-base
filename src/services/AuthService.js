@@ -339,6 +339,21 @@ export default class AuthService extends ApiService {
     return data;
   }
 
+  _applyProfile({ email, name, document = null, pending = [] }) {
+    const { appInfo, setAppInfo } = useAppInfo();
+    setAppInfo({ user: { ...(appInfo.user || {}), email, name, document, pending } });
+  }
+
+  /**
+   * `PUT /api/auth/me/profile` — a própria pessoa preenche o que está vazio no cadastro (`{ name, document,
+   * email }`; o que já tem valor não muda) e `appInfo.user` é atualizado com a resposta.
+   */
+  async completeProfile(profile) {
+    const { data } = await this.request.put('/me/profile', profile);
+    this._applyProfile(data);
+    return data;
+  }
+
   /**
    * Busca `GET /api/auth/me` e mescla `{ email, name }` em `appInfo.user`
    * (`useAppInfo()`, mesmo destino de `_syncRoleFromAccessToken`) — é dali
@@ -354,9 +369,7 @@ export default class AuthService extends ApiService {
     if (!this._accessToken) return;
 
     try {
-      const { email, name } = await this.me();
-      const { appInfo, setAppInfo } = useAppInfo();
-      setAppInfo({ user: { ...(appInfo.user || {}), email, name } });
+      this._applyProfile(await this.me());
     } catch {
       // Ignorado de propósito — ver JSDoc.
     }

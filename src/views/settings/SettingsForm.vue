@@ -11,6 +11,7 @@ import ETabs from '../../components/panel/ETabs.vue';
 import NotificationPreferences from './NotificationPreferences.vue';
 import ActiveSessions from './ActiveSessions.vue';
 import TwoFactor from './TwoFactor.vue';
+import ProfileCompletion from './ProfileCompletion.vue';
 import { useNotifications } from '../../composables/notifications';
 import EFileInput from '../../components/form/EFileInput.vue';
 import EButton from '../../components/button/EButton.vue';
@@ -101,6 +102,7 @@ function confirmRemoveAvatar() {
 
     <ETabs v-model="tab" label="Account" :tabs="tabs">
       <template #profile>
+        <ProfileCompletion />
         <ECard>
           <div class="settings-avatar">
             <EFileInput
