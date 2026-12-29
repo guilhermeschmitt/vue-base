@@ -7,6 +7,7 @@ import { usePermission } from '../../composables/permission';
 import EIcon from '../icon/EIcon.vue';
 import ETooltip from '../overlay/ETooltip.vue';
 import EAvatar from '../misc/EAvatar.vue';
+import EContextSwitcher from './EContextSwitcher.vue';
 import ENotificationBell from '../notification/ENotificationBell.vue';
 import { useNotifications } from '../../composables/notifications';
 
@@ -293,6 +294,8 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
         </span>
         <ENotificationBell v-if="notificationsEnabled" class="profile-bell" :compact="collapsed" />
       </div>
+
+      <EContextSwitcher class="context" :compact="collapsed" />
 
       <ul class="nav">
         <li
@@ -612,6 +615,11 @@ const themeButtonIcon = computed(() => (resolvedTheme.value === 'dark' ? 'light_
   position: absolute;
   top: calc(var(--avatar) - 1.25rem);
   left: calc(var(--avatar-pad) + var(--avatar) - 1.25rem);
+}
+
+.context {
+  padding: 0 var(--avatar-pad);
+  margin: -10px 0 16px;
 }
 
 .avatar {

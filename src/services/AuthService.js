@@ -24,6 +24,12 @@ const REFRESH_LOCK = 'e-auth-refresh';
 // recusada, pelos tokens de outra aba que renovou ao mesmo tempo.
 const CONCURRENT_REFRESH_WAIT_MS = 1000;
 
+// O que identifica o contexto de um token: o cliente e se é como membro (role `USER`) ou como equipe.
+function contextOf(accessToken) {
+  const payload = decodeJwtPayload(accessToken);
+  return payload ? `${payload.clientId ?? ''}:${payload.role === 'USER' ? 'MEMBER' : 'WORK'}` : null;
+}
+
 // Só uma recusa do servidor encerra a sessão. Sem resposta (rede), 5xx, 408 e 429 são falhas passageiras:
 // o refresh token pode continuar válido.
 function isRefusal(error) {
@@ -86,6 +92,8 @@ export default class AuthService extends ApiService {
   // Usuário (claim `sub`) com que esta aba está trabalhando, pra perceber que outra aba trocou de conta.
   _subject = decodeJwtPayload(this._accessToken)?.sub ?? null;
   _reloading = false;
+  // Contexto das telas abertas nesta aba (ver `contextOf`): muda quando outra aba troca.
+  _context = contextOf(this._accessToken);
 
   // URL local (`URL.createObjectURL`) da última foto de perfil buscada —
   // guardada só pra poder revogar (`URL.revokeObjectURL`) antes de criar a
@@ -102,6 +110,7 @@ export default class AuthService extends ApiService {
     // nesse meio tempo. Ver `_syncUserFromApi`/`_syncAvatarFromApi`.
     this._syncUserFromApi();
     this._syncAvatarFromApi();
+    this._syncContextsFromApi();
   }
 
   get _accessToken() {
@@ -134,6 +143,7 @@ export default class AuthService extends ApiService {
     this._refreshTokenValue = refreshToken;
     this._expiresAt = Date.now() + expiresIn * 1000;
     this._subject = decodeJwtPayload(accessToken)?.sub ?? null;
+    this._context = contextOf(accessToken);
     this._syncRoleFromAccessToken();
 
     if (typeof window === 'undefined') return;
@@ -145,7 +155,8 @@ export default class AuthService extends ApiService {
 
   /**
    * Traz pra memória o que outra aba gravou: um par renovado, ou o fim da sessão (logout). Se a outra aba
-   * entrou com **outra conta**, esta não assume os tokens dela com a tela da anterior: recarrega a página.
+   * entrou com **outra conta** ou trocou de **contexto**, esta não assume os tokens dela com a tela anterior:
+   * recarrega a página.
    */
   _syncFromStorage() {
     if (typeof window === 'undefined' || this._reloading) return;
@@ -156,7 +167,10 @@ export default class AuthService extends ApiService {
     const accessToken = refreshToken ? readStoredToken(STORAGE_KEYS.accessToken) : null;
     const subject = decodeJwtPayload(accessToken)?.sub ?? null;
 
-    if (this._subject && subject && subject !== this._subject) {
+    const context = contextOf(accessToken);
+    const changed = (before, now) => before && now && before !== now;
+
+    if (changed(this._subject, subject) || changed(this._context, context)) {
       this._reloading = true;
       this._accessToken = null;
       this._refreshTokenValue = null;
@@ -169,6 +183,7 @@ export default class AuthService extends ApiService {
     this._refreshTokenValue = refreshToken;
     this._expiresAt = refreshToken ? Number(readStoredToken(STORAGE_KEYS.expiresAt)) || 0 : 0;
     this._subject = subject ?? this._subject;
+    this._context = context ?? this._context;
     this._syncRoleFromAccessToken();
   }
 
@@ -244,7 +259,54 @@ export default class AuthService extends ApiService {
 
   async _openSession(tokens) {
     this._storeTokens(tokens);
-    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi()]);
+    await Promise.all([this._syncUserFromApi(), this._syncAvatarFromApi(), this._syncContextsFromApi()]);
+  }
+
+  /**
+   * `GET /api/auth/contexts` — onde a pessoa pode entrar:
+   * `[{ kind: 'WORK' | 'MEMBER', clientId, clientName, current }]`.
+   */
+  async contexts() {
+    return (await this.request.get('/contexts')).data;
+  }
+
+  /**
+   * `POST /api/auth/context` — passa a sessão pro outro contexto, guarda os tokens novos e recarrega a app na raiz:
+   * nada do contexto anterior (usuário, notificações, conexões SSE, telas) sobrevive. Contexto que não é da
+   * pessoa: rejeita com 404 e a sessão fica como estava.
+   */
+  async switchContext({ kind, clientId }) {
+    if (this.mustRefreshToken()) await this.refreshToken();
+
+    const change = async () => {
+      this._syncFromStorage();
+      // `anonymous` com o header à mão: os interceptors tentariam renovar, e a renovação espera este mesmo lock.
+      const { data } = await this.request.post(
+        '/context',
+        { kind, clientId },
+        { anonymous: true, headers: { Authorization: `Bearer ${this._accessToken}` } },
+      );
+      // A página vai ser trocada: nada de a falha de uma requisição em andamento redirecionar pro login.
+      this._reloading = true;
+      this._storeTokens(data);
+    };
+
+    const locks = globalThis.navigator?.locks;
+    await (locks ? locks.request(REFRESH_LOCK, change) : change());
+    window.location.assign('/');
+  }
+
+  // Alimenta o seletor de contexto (`appInfo.user.contexts`). Best-effort, como `_syncUserFromApi`.
+  async _syncContextsFromApi() {
+    if (!this._accessToken) return;
+
+    try {
+      const data = await this.contexts();
+      const { appInfo, setAppInfo } = useAppInfo();
+      setAppInfo({ user: { ...(appInfo.user || {}), contexts: Array.isArray(data) ? data : [] } });
+    } catch {
+      // Back-end sem contextos ou fora do ar: sem seletor.
+    }
   }
 
   /** `GET /api/auth/two-factor` — `{ enabled, recoveryCodesLeft }`. */
