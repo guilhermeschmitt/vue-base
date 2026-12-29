@@ -15,6 +15,7 @@ import EReportBuilder from './EReportBuilder.vue';
 import EReportResult from './EReportResult.vue';
 import EReportPrint from './EReportPrint.vue';
 import EReportFilterValue from './EReportFilterValue.vue';
+import EReportCondition from './EReportCondition.vue';
 import EDashboardGrid from './EDashboardGrid.vue';
 
 export default {
@@ -35,5 +36,6 @@ export default {
   EReportResult,
   EReportPrint,
   EReportFilterValue,
+  EReportCondition,
   EDashboardGrid,
 };

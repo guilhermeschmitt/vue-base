@@ -3,13 +3,7 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { saveFile } from '../../utils/fileHelper';
-import {
-  createReportDefinition,
-  reportField,
-  reportOperators,
-  reportSubject,
-  validateReportDefinition,
-} from '../../utils/report';
+import { createReportDefinition, reportSubject, validateReportDefinition } from '../../utils/report';
 import { usePermission } from '../../composables/permission';
 import { useToast } from '../../composables/toast';
 import EHeader from '../../components/misc/EHeader.vue';
@@ -25,7 +19,7 @@ import EReportPrint from '../../components/data/EReportPrint.vue';
 import ReportSaveModal from './ReportSaveModal.vue';
 import ReportShareModal from './ReportShareModal.vue';
 import {
-  askedFilters,
+  askedQuestions,
   periodBody,
   periodDates,
   queryChanged,
@@ -105,16 +99,7 @@ const errors = computed(() =>
   attempted.value || invalidFields.value.length ? validateReportDefinition(current.value, catalog.value) : {},
 );
 
-const asked = computed(() =>
-  askedFilters(current.value)
-    .map((item) => {
-      const field = reportField(subject.value, item.filter.field);
-      if (!field) return null;
-      const operator = reportOperators(field.type).find((option) => option.value === item.filter.operator);
-      return { ...item, field, label: `${field.label} ${operator?.label ?? ''}`.trim() };
-    })
-    .filter(Boolean),
-);
+const asked = computed(() => askedQuestions(current.value, subject.value));
 const askedErrors = computed(() =>
   attempted.value ? validateReportDefinition(withAnswers(current.value, answers), catalog.value, { forRun: true }) : {},
 );
@@ -352,7 +337,7 @@ const toList = () => router.push({ name: names.list });
               :field="item.field"
               :operator="item.filter.operator"
               :label="item.label"
-              :error="askedErrors[`filters.${item.index}`]"
+              :error="askedErrors[item.errorKey]"
               @update:model-value="answers[item.key] = $event"
             />
           </div>

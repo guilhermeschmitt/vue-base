@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   askedFilters,
+  askedQuestions,
   reportFileName,
   periodBody,
   periodDates,
@@ -36,6 +37,33 @@ describe('telas de relatórios', () => {
 
     expect(sent.filters.map((filter) => filter.values)).toEqual([['OPEN'], ['x'], []]);
     expect(definition.filters[1].values).toEqual([]);
+  });
+
+  it('pergunta também o filtro pelo resultado, sem misturar as respostas', () => {
+    const having = [{ key: 'COUNT', operator: 'GT', values: [], askOnRun: true }];
+    const asked = askedFilters({ ...definition, having });
+
+    expect(asked.map((item) => item.errorKey)).toEqual(['filters.1', 'having.0']);
+    expect(new Set(asked.map((item) => item.key)).size).toBe(2);
+
+    const sent = withAnswers({ ...definition, having }, { [asked[0].key]: ['x'], [asked[1].key]: ['10'] });
+
+    expect(sent.filters[1].values).toEqual(['x']);
+    expect(sent.having).toEqual([{ ...having[0], values: ['10'] }]);
+    expect(having[0].values).toEqual([]);
+
+    const subject = { fields: [{ key: 'title', label: 'Title', type: 'TEXT' }] };
+    expect(askedQuestions({ ...definition, having }, subject).map((item) => item.label)).toEqual([
+      'Title contains',
+      'Count of records greater than',
+    ]);
+  });
+
+  it('mudar o filtro pelo resultado pede nova execução; definição antiga sem ele não', () => {
+    const having = [{ key: 'COUNT', operator: 'GT', values: ['10'] }];
+    expect(queryChanged(definition, { ...definition, having })).toBe(true);
+    expect(queryChanged(definition, { ...definition, having: [] })).toBe(false);
+    expect(queryChanged(definition, withAnswers(definition, {}))).toBe(false);
   });
 
   it('trocar só a forma de mostrar ou o período padrão não pede nova execução', () => {

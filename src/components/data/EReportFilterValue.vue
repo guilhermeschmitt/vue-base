@@ -11,7 +11,7 @@ import { isDateType, isListOperator, isUnaryOperator } from '../../utils/report'
  * EReportFilterValue — o campo de valor de um filtro de relatório, conforme o tipo do campo e a condição. O `v-model`
  * é sempre a lista de textos do contrato (`values`): data em `YYYY-MM-DD`, número com ponto, booleano `"true"`/
  * `"false"`, enum com o valor cru. Sem valor (`IS_NULL`/`NOT_NULL`) não mostra nada; `BETWEEN` mostra dois campos.
- * O `EReportBuilder` já o usa; a tela usa avulso pra pedir os filtros `askOnRun` antes de executar.
+ * O `EReportCondition` já o usa; a tela usa avulso pra pedir os filtros `askOnRun` antes de executar.
  *
  * @example
  * <EReportFilterValue v-model="filter.values" :field="catalogField" :operator="filter.operator" />

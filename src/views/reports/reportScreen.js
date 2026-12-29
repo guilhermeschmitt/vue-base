@@ -1,5 +1,13 @@
 import { parseApiDate, toIsoDate } from '../../utils/dateTimeFormatter';
-import { reportSubject, resolveReportPeriod } from '../../utils/report';
+import {
+  isUnaryOperator,
+  reportField,
+  reportHavingField,
+  reportHavingOperators,
+  reportOperators,
+  reportSubject,
+  resolveReportPeriod,
+} from '../../utils/report';
 
 /** Regras puras das telas de relatórios. O montador e o resultado são da vue-base. */
 
@@ -43,27 +51,56 @@ export function answerKey(filter, index) {
   return `${index}:${filter.field}:${filter.operator}`;
 }
 
-/** Filtros cujo valor é pedido na hora de executar (os sem valor, `IS_NULL`/`NOT_NULL`, não perguntam nada). */
+/** A dos filtros pelo resultado leva prefixo, pra não colidir com a de um filtro. */
+export function havingAnswerKey(item, index) {
+  return `having:${index}:${item.key}:${item.operator}`;
+}
+
+const ANSWER_KEYS = { filters: answerKey, having: havingAnswerKey };
+
+/**
+ * Condições cujo valor é pedido na hora de executar, dos filtros e depois dos filtros pelo resultado (as sem valor,
+ * `IS_NULL`/`NOT_NULL`, não perguntam nada): `{ zone, filter, index, key, errorKey }`, com `errorKey` sendo a chave do
+ * erro em `validateReportDefinition`.
+ */
 export function askedFilters(definition) {
-  return (definition?.filters ?? [])
-    .map((filter, index) => ({ filter, index, key: answerKey(filter, index) }))
-    .filter(({ filter }) => filter.askOnRun && !['IS_NULL', 'NOT_NULL'].includes(filter.operator));
+  return Object.entries(ANSWER_KEYS).flatMap(([zone, keyOf]) =>
+    (definition?.[zone] ?? [])
+      .map((filter, index) => ({ zone, filter, index, key: keyOf(filter, index), errorKey: `${zone}.${index}` }))
+      .filter(({ filter }) => filter.askOnRun && !isUnaryOperator(filter.operator)),
+  );
+}
+
+/**
+ * As perguntas prontas pra um `EReportFilterValue` cada: `askedFilters` com `field` e `label`. Fica de fora a de um
+ * campo que saiu do catálogo.
+ */
+export function askedQuestions(definition, subject) {
+  return askedFilters(definition)
+    .map((item) => {
+      const having = item.zone === 'having';
+      const field = having ? reportHavingField(item.filter.key, subject) : reportField(subject, item.filter.field);
+      if (!field) return null;
+      const operators = having ? reportHavingOperators(field.type) : reportOperators(field.type);
+      const operator = operators.find((option) => option.value === item.filter.operator);
+      return { ...item, field, label: `${field.label} ${operator?.label ?? ''}`.trim() };
+    })
+    .filter(Boolean);
 }
 
 /** A definição que vai para a execução: as respostas entram no lugar dos valores gravados. */
 export function withAnswers(definition, answers) {
-  return {
-    ...definition,
-    filters: (definition.filters ?? []).map((filter, index) =>
-      filter.askOnRun ? { ...filter, values: answers[answerKey(filter, index)] ?? filter.values ?? [] } : filter,
-    ),
-  };
+  const answered = (zone) =>
+    (definition[zone] ?? []).map((item, index) =>
+      item.askOnRun ? { ...item, values: answers[ANSWER_KEYS[zone](item, index)] ?? item.values ?? [] } : item,
+    );
+  return { ...definition, filters: answered('filters'), having: answered('having') };
 }
 
 /** Algo que muda os dados mudou? A forma de mostrar e o período padrão não pedem nova execução. */
 export function queryChanged(ran, current) {
-  const query = ({ subject, groupBy, values, columns, filters, sort }) =>
-    JSON.stringify([subject, groupBy, values, columns, filters, sort]);
+  const query = ({ subject, groupBy, values, columns, filters, having, sort }) =>
+    JSON.stringify([subject, groupBy, values, columns, filters, having ?? [], sort]);
   return query(ran) !== query(current);
 }
 

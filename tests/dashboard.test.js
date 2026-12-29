@@ -114,6 +114,21 @@ describe('DashboardBlock', () => {
     expect(service.run.mock.calls[0][0].definition.filters[0].values).toEqual(['Sales']);
   });
 
+  it('com filtro pelo resultado perguntado, espera a resposta e a envia', async () => {
+    const having = [{ key: 'COUNT', operator: 'GT', values: [], askOnRun: true }];
+    const service = { run: vi.fn().mockResolvedValue(numberResult) };
+    wrapper = show({ status: 'OK', report: report({ having }) }, service);
+    await flushPromises();
+    expect(service.run).not.toHaveBeenCalled();
+
+    expect(wrapper.text()).toContain('Count of records greater than');
+    await wrapper.find('form input').setValue('10');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(service.run.mock.calls[0][0].definition.having[0].values).toEqual(['10']);
+  });
+
   it('a falha fica no bloco, com nova tentativa', async () => {
     const service = { run: vi.fn().mockRejectedValue(new Error('down')) };
     wrapper = show({ status: 'OK', report: report() }, service);
