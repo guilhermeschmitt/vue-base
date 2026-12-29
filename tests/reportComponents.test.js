@@ -128,10 +128,27 @@ describe('EReportResult', () => {
     await vi.waitFor(() => expect(print).toHaveBeenCalled());
     const sheet = document.querySelector('body > .e-report-print');
     expect(sheet.textContent).toContain('Status is not Cancelled');
+    expect(sheet.textContent).not.toContain('Result filters');
     expect(document.title).toBe('Late');
     window.dispatchEvent(new Event('afterprint'));
     await wrapper.vm.$nextTick();
     expect(document.querySelector('.e-report-print')).toBeNull();
+    print.mockRestore();
+  });
+
+  it('a folha lista os filtros pelo resultado', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const having = [{ key: 'COUNT', operator: 'GT', values: ['10'] }];
+    wrapper = mount(EReportPrint, {
+      props: { catalog, definition: { ...definition, having }, result, output: 'TABLE' },
+      global: { plugins: [router] },
+    });
+    await wrapper.find('button').trigger('click');
+    await vi.waitFor(() => expect(print).toHaveBeenCalled());
+    const sheet = document.querySelector('body > .e-report-print');
+    expect(sheet.textContent).toContain('Result filters:');
+    expect(sheet.textContent).toContain('Count of records greater than 10');
+    window.dispatchEvent(new Event('afterprint'));
     print.mockRestore();
   });
 

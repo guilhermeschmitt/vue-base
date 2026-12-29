@@ -1,14 +1,14 @@
 <script setup>
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
-import { reportField, reportOperators, reportSubject, validateReportDefinition } from '../../utils/report';
+import { reportSubject, validateReportDefinition } from '../../utils/report';
 import ECard from '../../components/panel/ECard.vue';
 import ECallout from '../../components/panel/ECallout.vue';
 import EButton from '../../components/button/EButton.vue';
 import EActionMenu from '../../components/overlay/EActionMenu.vue';
 import EReportFilterValue from '../../components/data/EReportFilterValue.vue';
 import EReportResult from '../../components/data/EReportResult.vue';
-import { askedFilters, periodBody, periodDates, reportRoute, withAnswers } from './reportScreen';
+import { askedQuestions, periodBody, periodDates, reportRoute, withAnswers } from './reportScreen';
 
 /**
  * Um bloco da dashboard: executa o próprio relatório com o acesso de quem está vendo, sem depender dos outros. Sem
@@ -72,16 +72,7 @@ const result = shallowRef(null);
 const output = ref('TABLE');
 let request = 0;
 
-const asked = computed(() =>
-  askedFilters(definition.value)
-    .map((item) => {
-      const field = reportField(subject.value, item.filter.field);
-      if (!field) return null;
-      const operator = reportOperators(field.type).find((option) => option.value === item.filter.operator);
-      return { ...item, field, label: `${field.label} ${operator?.label ?? ''}`.trim() };
-    })
-    .filter(Boolean),
-);
+const asked = computed(() => askedQuestions(definition.value, subject.value));
 const askedErrors = computed(() =>
   attempted.value
     ? validateReportDefinition(withAnswers(definition.value, answers), props.catalog, { forRun: true })
@@ -94,7 +85,7 @@ async function run() {
   const filled = withAnswers(definition.value, answers);
   // Só o que foi perguntado é conferido aqui; o resto do relatório já foi validado ao gravar.
   const problems = validateReportDefinition(filled, props.catalog, { forRun: true });
-  if (asked.value.some((item) => problems[`filters.${item.index}`])) return;
+  if (asked.value.some((item) => problems[item.errorKey])) return;
   const period = props.period ?? periodBody(periodDates(filled.defaultPeriod, new Date()));
   const id = ++request;
   running.value = true;
@@ -155,7 +146,7 @@ watch(
             :field="item.field"
             :operator="item.filter.operator"
             :label="item.label"
-            :error="askedErrors[`filters.${item.index}`]"
+            :error="askedErrors[item.errorKey]"
             @update:model-value="answers[item.key] = $event"
           />
           <EButton

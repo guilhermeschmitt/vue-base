@@ -2,12 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import EButton from '../button/EButton.vue';
 import EReportResult from './EReportResult.vue';
-import { describeReportFilters, reportPeriodText, reportSubject } from '../../utils/report';
+import { describeReportFilters, describeReportHaving, reportPeriodText, reportSubject } from '../../utils/report';
 
 /**
- * EReportPrint — botão "Print / PDF" de um relatório executado. Monta uma folha própria (nome, período, filtros e o
- * resultado com todas as linhas) fora da tela, sempre no tema claro, e abre a impressão do navegador; na impressão
- * só a folha sai. O PDF é o "Salvar como PDF" do navegador, com o nome do relatório como nome sugerido do arquivo.
+ * EReportPrint — botão "Print / PDF" de um relatório executado. Monta uma folha própria (nome, período, filtros,
+ * filtros pelo resultado e o resultado com todas as linhas) fora da tela, sempre no tema claro, e abre a impressão do
+ * navegador; na impressão só a folha sai. O PDF é o "Salvar como PDF" do navegador, com o nome do relatório como nome sugerido do arquivo.
  *
  * Passe o que foi **executado** (definição e período), não o que está sendo editado.
  *
@@ -61,6 +61,7 @@ let previousTitle = null;
 const subject = computed(() => reportSubject(props.catalog, props.definition?.subject));
 const periodText = computed(() => reportPeriodText(props.period, subject.value));
 const filters = computed(() => describeReportFilters(props.definition, subject.value));
+const having = computed(() => describeReportHaving(props.definition, subject.value));
 
 function finish() {
   window.removeEventListener('afterprint', finish);
@@ -110,6 +111,12 @@ onBeforeUnmount(finish);
           <p>Filters:</p>
           <ul>
             <li v-for="(filter, index) in filters" :key="index">{{ filter }}</li>
+          </ul>
+        </template>
+        <template v-if="having.length">
+          <p>Result filters:</p>
+          <ul>
+            <li v-for="(item, index) in having" :key="index">{{ item }}</li>
           </ul>
         </template>
       </header>
