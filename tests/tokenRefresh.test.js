@@ -123,6 +123,20 @@ describe('renovação do token', () => {
     expect(location.href).toBe('/login');
   });
 
+  it('a sessão que venceu leva o destino para o login', async () => {
+    Object.assign(location, { pathname: '/my-services/5', search: '?client=2' });
+    const tokens = backend.issueTokens();
+    storeSession(tokens, { expiresInMs: 0 });
+    const auth = openTab();
+    backend.validRefreshTokens.clear();
+
+    await expect(auth.refreshToken()).rejects.toMatchObject({ response: { status: 401 } });
+
+    expect(auth.isAuthenticated).toBe(false);
+    expect(localStorage.getItem('e-auth-refresh-token')).toBeNull();
+    expect(location.href).toBe('/login?redirect=%2Fmy-services%2F5%3Fclient%3D2');
+  });
+
   it('logout revoga o refresh token e limpa a sessão', async () => {
     storeSession(backend.issueTokens());
     const auth = openTab();

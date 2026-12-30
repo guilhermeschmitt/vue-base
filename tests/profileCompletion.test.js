@@ -42,7 +42,7 @@ describe('completar o próprio cadastro', () => {
 
     await input.setValue('52998224725');
     await view.find('form').trigger('submit');
-    await wait();
+    await vi.waitFor(() => expect(useAppInfo().appInfo.user.pending).toEqual([]));
     await flushPromises();
 
     expect(backend.calls('PUT /auth/me/profile')[0].body).toEqual({
@@ -50,7 +50,6 @@ describe('completar o próprio cadastro', () => {
       document: '52998224725',
       email: 'ana@test.dev',
     });
-    expect(useAppInfo().appInfo.user.pending).toEqual([]);
     expect(view.find('form').exists()).toBe(false);
   });
 });

@@ -552,7 +552,7 @@ export default class AuthService extends ApiService {
 
     const usedRefreshToken = this._refreshTokenValue;
     if (!usedRefreshToken) {
-      this._forceLogout();
+      this._forceLogout({ keepDestination: true });
       throw new Error('Nenhum refresh token disponível.');
     }
 
@@ -571,7 +571,7 @@ export default class AuthService extends ApiService {
         return this._accessToken;
       }
 
-      if (isRefusal(error)) this._forceLogout();
+      if (isRefusal(error)) this._forceLogout({ keepDestination: true });
       throw error;
     }
   }
@@ -581,14 +581,17 @@ export default class AuthService extends ApiService {
   // também está vencido/inválido (sessão não tem mais como continuar).
   // Sempre limpa o estado local e manda pra tela de login, mesmo sem
   // resposta nenhuma do backend — é o "logout via front-end" pedido.
-  _forceLogout() {
+  // `keepDestination`: a sessão venceu (não foi a pessoa que saiu), então o login volta pra onde ela estava indo.
+  _forceLogout({ keepDestination = false } = {}) {
     // Outra conta entrou em outra aba: a página já está recarregando.
     if (this._reloading) return;
 
     this._clearTokens();
 
     if (typeof window !== 'undefined') {
-      window.location.href = '/login';
+      const { pathname, search } = window.location;
+      const destination = keepDestination && pathname && !['/', '/login'].includes(pathname) ? pathname + search : '';
+      window.location.href = destination ? `/login?redirect=${encodeURIComponent(destination)}` : '/login';
     }
   }
 }
