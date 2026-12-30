@@ -56,6 +56,12 @@ describe('troca de contexto', () => {
     expect(location.assign).toHaveBeenCalledWith('/');
   });
 
+  it('abre o caminho pedido no contexto novo', async () => {
+    await Core.auth.switchContext({ kind: 'MEMBER', clientId: 2 }, '/my-services/5?client=2');
+
+    expect(location.assign).toHaveBeenCalledWith('/my-services/5?client=2');
+  });
+
   it('um contexto que não é da pessoa deixa a sessão como estava', async () => {
     const before = localStorage.getItem('e-auth-access-token');
 
@@ -85,9 +91,8 @@ describe('troca de contexto', () => {
       expect.stringContaining('Gym · Member'),
     ]);
     options[1].click();
-    await new Promise((resolve) => setTimeout(resolve, 5));
 
-    expect(location.assign).toHaveBeenCalledWith('/');
+    await vi.waitFor(() => expect(location.assign).toHaveBeenCalledWith('/'));
     switcher.unmount();
   });
 

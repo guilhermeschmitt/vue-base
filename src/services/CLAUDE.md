@@ -27,6 +27,6 @@
 
 **DashboardService** (`DashboardService.js`, estende `CrudService`): as chamadas de `/dashboards` de um produto, ligado do mesmo jeito (`resource: 'dashboards'`, opção `dashboardService` do `reportRoutes`).
 
-**Contextos (conta única):** `AuthService.contexts()` e `switchContext({ kind, clientId })` (`/api/auth/contexts` e `/api/auth/context`). A lista vai para `appInfo.user.contexts` no login e na restauração da sessão. Trocar guarda os tokens novos (sob o mesmo lock da renovação) e recarrega a app em `/`, para nada do contexto anterior sobreviver; as outras abas percebem pela mudança de `clientId`/role e recarregam, como na troca de conta.
+**Contextos (conta única):** `AuthService.contexts()` e `switchContext({ kind, clientId })` (`/api/auth/contexts` e `/api/auth/context`). A lista vai para `appInfo.user.contexts` no login e na restauração da sessão. Trocar guarda os tokens novos (sob o mesmo lock da renovação) e recarrega a app em `/` (ou no caminho do segundo argumento), para nada do contexto anterior sobreviver; as outras abas percebem pela mudança de `clientId`/role e recarregam, como na troca de conta.
 
 **Completar o cadastro:** `me()` traz `document` e `pending` (vão para `appInfo.user`); a aba "Profile" das configurações (`views/settings/ProfileCompletion.vue`) preenche o que falta com `AuthService.completeProfile` (`PUT /api/auth/me/profile`).

@@ -271,11 +271,11 @@ export default class AuthService extends ApiService {
   }
 
   /**
-   * `POST /api/auth/context` — passa a sessão pro outro contexto, guarda os tokens novos e recarrega a app na raiz:
+   * `POST /api/auth/context` — passa a sessão pro outro contexto, guarda os tokens novos e recarrega a app em `path` (raiz):
    * nada do contexto anterior (usuário, notificações, conexões SSE, telas) sobrevive. Contexto que não é da
    * pessoa: rejeita com 404 e a sessão fica como estava.
    */
-  async switchContext({ kind, clientId }) {
+  async switchContext({ kind, clientId }, path = '/') {
     if (this.mustRefreshToken()) await this.refreshToken();
 
     const change = async () => {
@@ -293,7 +293,7 @@ export default class AuthService extends ApiService {
 
     const locks = globalThis.navigator?.locks;
     await (locks ? locks.request(REFRESH_LOCK, change) : change());
-    window.location.assign('/');
+    window.location.assign(path);
   }
 
   // Alimenta o seletor de contexto (`appInfo.user.contexts`). Best-effort, como `_syncUserFromApi`.

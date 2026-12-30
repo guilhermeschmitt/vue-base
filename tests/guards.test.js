@@ -50,6 +50,11 @@ describe('guarda de rota', () => {
     expect(await visit('/users')).toBe('base.login');
   });
 
+  it('leva o destino para o login', async () => {
+    await visit('/users?client=2');
+    expect(router.currentRoute.value.query.redirect).toBe('/users?client=2');
+  });
+
   it('manda quem não tem sessão de uma rota inexistente para o login', async () => {
     expect(await visit('/nada')).toBe('base.login');
   });

@@ -42,12 +42,18 @@ async function onSubmit() {
       challenge.value = result.challenge;
       useRecovery.value = false;
       resetCode();
-    } else router.push('/');
+    } else enter();
   } catch (error) {
     toast.error(error.response?.data?.message || 'E-mail ou senha inválidos.');
   } finally {
     loading.value = false;
   }
+}
+
+// O destino que o guarda de rota guardou, ou a raiz. `router.push` só navega dentro da app.
+function enter() {
+  const { redirect } = router.currentRoute.value.query;
+  router.push(typeof redirect === 'string' ? redirect : '/');
 }
 
 function resetCode() {
@@ -76,7 +82,7 @@ async function onSubmitCode() {
   codeError.value = '';
   try {
     await Core.auth.loginWithTwoFactor(challenge.value, typed);
-    router.push('/');
+    enter();
   } catch (error) {
     const status = error.response?.status;
     if (status === 401) {

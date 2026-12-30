@@ -28,14 +28,11 @@ export function registerRouterGuards(router, options = {}) {
     // `hasPermission` já cobre "não tem sessão" sozinho (role vem de
     // `appInfo.user?.role`, `undefined` sem sessão, nunca bate com nada
     // exceto uma checagem vazia), então não precisa de nenhuma checagem
-    // extra de sessão aqui: quem não está logado e tenta uma rota
-    // protegida cai no mesmo redirecionamento pra `base.not-found` que
-    // quem está logado mas sem a permissão — e, por já não ter sessão, o
-    // próximo `beforeEach` (o bloco acima, pra essa nova navegação) manda
-    // direto pro login em vez de mostrar a 404. Não revela se a rota existe
-    // nem se é só uma questão de permissão pra quem não está autenticado.
+    // extra de sessão aqui. Sem sessão vai pro login levando o destino em
+    // `?redirect=`, pra um link recebido (ex.: por e-mail) abrir depois de
+    // entrar.
     if (to.meta?.permission && !usePermission().hasPermission(to.meta.permission)) {
-      next({ name: 'base.not-found' });
+      next(hasSession() ? { name: 'base.not-found' } : { name: 'base.login', query: { redirect: to.fullPath } });
       return;
     }
 
